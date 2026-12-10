@@ -1,23 +1,65 @@
 @model IEnumerable<ServiceCore.Models.User>
 @{
-    ViewData["Title"] = "Users";
+    ViewData["Title"] = Localizer["Users"];
 }
 
-<h1>Users</h1>
+<h1>@Localizer["Users"]</h1>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclv-triangle me-2"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["Info"] != null)
+{
+    <div class="alert alert-info alert-dismissible fade show" role="alert">
+        <i class="bi bi-info-circle me-2"></i> @TempData["Info"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
 
 <p>
-    <a class="btn btn-primary" href="/UsersManager/Create">Create User</a>
-    <a class="btn btn-outline-secondary ms-2" href="/UsersManager/Export">Export CSV</a>
+    <a class="btn btn-primary" href="/UsersManager/Create">@Localizer["Create User"]</a>
+    <a class="btn btn-outline-secondary ms-2" href="/UsersManager/Export">@Localizer["Export CSV"]</a>
 </p>
+
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-sm-4 col-md-3">
+        <label class="form-label" for="roleFilter">Filter by role</label>
+        <select class="form-select" id="roleFilter" name="role" onchange="this.form.submit()">
+            <option value="">All roles</option>
+            @foreach (var role in (IEnumerable<string>)(ViewBag.Roles ?? Array.Empty<string>()))
+            {
+                <option value="@role" selected="@(string.Equals(role, ViewBag.SelectedRole as string, StringComparison.OrdinalIgnoreCase))">@role</option>
+            }
+        </select>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(ViewBag.SelectedRole as string))
+    {
+        <div class="col-auto"><a class="btn btn-outline-secondary" href="/UsersManager">Clear</a></div>
+    }
+</form>
 
 <table class="table table-hover">
     <thead>
         <tr>
-            <th>Id</th>
-            <th>Name</th>
-            <th>Role</th>
-            <th>Department</th>
-            <th class="text-end">Actions</th>
+            <th>@Localizer["Id"]</th>
+            <th>@Localizer["Name"]</th>
+            <th>@Localizer["Role"]</th>
+            <th>@Localizer["Department"]</th>
+            <th>@Localizer["Position"]</th>
+            <th class="text-end">@Localizer["Actions"]</th>
         </tr>
     </thead>
     <tbody>
@@ -26,12 +68,14 @@
         <tr>
             <td>@u.Id</td>
             <td>@u.Name</td>
-            <td>@u.Role</td>
+            <td>@Localizer[u.Role ?? "User"]</td>
             <td>@u.Department</td>
+            <td>@(string.IsNullOrWhiteSpace(u.Position) ? "-" : u.Position)</td>
             <td class="text-end">
-                <a class="btn btn-sm btn-outline-secondary" href="/UsersManager/Edit/@u.Id">Edit</a>
+                <a class="btn btn-sm btn-outline-info" href="/UsersManager/Details/@u.Id">@Localizer["Details"]</a>
+                <a class="btn btn-sm btn-outline-secondary" href="/UsersManager/Edit/@u.Id">@Localizer["Edit"]</a>
                 <form method="post" asp-action="Delete" asp-route-id="@u.Id" style="display:inline">
-                    <button class="btn btn-sm btn-danger">Delete</button>
+                    <button class="btn btn-sm btn-danger">@Localizer["Delete"]</button>
                 </form>
             </td>
         </tr>

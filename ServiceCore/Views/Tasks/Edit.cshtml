@@ -11,7 +11,7 @@
                 <h4 class="mb-0 fw-bold text-primary">Edit Task</h4>
             </div>
             <div class="card-body p-4">
-                <form asp-action="Edit">
+                <form asp-action="Edit" enctype="multipart/form-data">
                     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                     <input type="hidden" asp-for="Id" />
                     <input type="hidden" asp-for="ProjectId" />
@@ -24,7 +24,8 @@
 
                     <div class="mb-3">
                         <label asp-for="Description" class="form-label"></label>
-                        <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                        <textarea class="form-control bg-light border-0" asp-for="Description" rows="12"
+                              placeholder="Detailed Task steps..."></textarea>
                         <span asp-validation-for="Description" class="text-danger"></span>
                     </div>
 
@@ -52,11 +53,64 @@
                     </div>
 
                      <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="AssigneeId" class="form-label">Assignee</label>
-                            <select asp-for="AssigneeId" class="form-select" asp-items="ViewBag.AssigneeId">
-                                <option value="">Unassigned</option>
-                            </select>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label fw-bold">Team Assignments</label>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label class="form-label">Assignees</label>
+                                    <select name="assigneeIds" class="form-select" multiple style="height: 100px;">
+                                        @{
+                                            var availableAssignees = ViewData["AvailableAssignees"] as IEnumerable<ServiceCore.Models.User>;
+                                            var selectedAssignees = ViewData["SelectedAssignees"] as int[];
+                                        }
+                                        @if (availableAssignees != null)
+                                        {
+                                            foreach (var user in availableAssignees)
+                                            {
+                                                <option value="@user.Id" selected="@(selectedAssignees?.Contains(user.Id) == true)">@user.Name</option>
+                                            }
+                                        }
+                                    </select>
+                                    <small class="text-muted">Primary workers</small>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Follow-Up</label>
+                                    <select name="followUpIds" class="form-select" multiple style="height: 100px;">
+                                        @{
+                                            var selectedFollowUp = ViewData["SelectedFollowUpMembers"] as int[];
+                                            var followUpUsers = ViewData["FollowUpUsers"] as IEnumerable<ServiceCore.Models.User>;
+                                        }
+                                        @if (followUpUsers != null)
+                                        {
+                                            foreach (var user in followUpUsers)
+                                            {
+                                                <option value="@user.Id" selected="@(selectedFollowUp?.Contains(user.Id) == true)">@user.Name</option>
+                                            }
+                                        }
+                                    </select>
+                                    <small class="text-muted">Can view and follow up</small>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Executive</label>
+                                    <select name="execIds" class="form-select" multiple style="height: 100px;">
+                                        @{
+                                            var selectedExecs = ViewData["SelectedExecutiveMembers"] as int[];
+                                            var executiveUsers = ViewData["ExecutiveUsers"] as IEnumerable<ServiceCore.Models.User>;
+                                        }
+                                        @if (executiveUsers != null)
+                                        {
+                                            foreach (var user in executiveUsers)
+                                            {
+                                                <option value="@user.Id" selected="@(selectedExecs?.Contains(user.Id) == true)">@user.Name</option>
+                                            }
+                                        }
+                                    </select>
+                                    <small class="text-muted">High-level oversight</small>
+                                </div>
+                            </div>
+                            <div class="form-text mt-1 text-primary mb-3">
+                                <i class="bi bi-info-circle me-1"></i> Hold <strong>Ctrl</strong> (Windows) or <strong>Command</strong> (Mac) to select multiple users.
+                            </div>
                         </div>
                          <div class="col-md-6 mb-3">
                             <label asp-for="MilestoneId" class="form-label">Milestone</label>
@@ -68,12 +122,37 @@
 
                     <div class="mb-3">
                         <label asp-for="DueDate" class="form-label"></label>
-                        <input asp-for="DueDate" class="form-control" type="date" />
+                        <input asp-for="DueDate" class="form-control" type="datetime-local" />
                         <span asp-validation-for="DueDate" class="text-danger"></span>
                     </div>
 
+                    <div class="mb-3">
+                        <label class="form-label">Add files</label>
+                        <input type="file" name="files" class="form-control" multiple />
+                    </div>
+
+                    @if (Model.Attachments != null && Model.Attachments.Any())
+                    {
+                        <div class="mb-3">
+                            <label class="form-label">Current files</label>
+                            <div class="list-group">
+                                @foreach (var file in Model.Attachments.OrderByDescending(a => a.UploadedAt))
+                                {
+                                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                                       asp-action="DownloadAttachment"
+                                       asp-route-id="@file.Id">
+                                        <span><i class="bi bi-paperclip me-2"></i>@file.FileName</span>
+                                        <small class="text-muted">@file.UploadedAt.ToString("yyyy-MM-dd HH:mm")</small>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    }
+
                     <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save me-2"></i>Save Changes
+                        </button>
                         <a asp-action="Index" asp-route-projectId="@Model.ProjectId" class="btn btn-outline-secondary">Cancel</a>
                     </div>
                 </form>
@@ -83,5 +162,10 @@
 </div>
 
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script src="~/lib/tinymce/tinymce.min.js"></script>
+    <script src="~/js/tinymce-local-init.js" asp-append-version="true"></script>
+    <script src="~/js/task-title-validation.js" asp-append-version="true"></script>
 }

@@ -1,0 +1,83 @@
+@{ ViewData["Title"] = "Enterprise Directory Settings"; }
+
+<div class="content">
+    <div class="mb-5">
+        <h1 class="display-6 fw-bold mb-1">Enterprise Directory Settings</h1>
+        <p class="text-muted mb-0">Configuration parameters for your Active Directory integration.</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-8 col-lg-6">
+            <div class="card glass border-0 shadow-lg">
+                <div class="card-header bg-transparent border-bottom-0 pt-4 pb-0 px-4">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-gear-fill text-primary me-2"></i>Connection Parameters</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="alert alert-info border-0 shadow-sm d-flex align-items-center mb-4">
+                        <i class="bi bi-info-circle-fill fs-4 me-3"></i>
+                        <div class="smaller-1">
+                            <strong>Note:</strong> Active Directory connection settings are strictly read-only in this portal and must be configured via the <code>appsettings.json</code> or server environment variables under the <code>ActiveDirectory</code> section.
+                        </div>
+                    </div>
+
+                    <div class="list-group list-group-flush bg-transparent">
+                        <div class="list-group-item bg-transparent px-0 py-3 border-light">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1 fw-600">Integration Enabled</h6>
+                                    <div class="smaller-2 text-muted"><code>ActiveDirectory:Enabled</code></div>
+                                </div>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-check-circle me-1"></i>Active</span>
+                            </div>
+                        </div>
+                        <div class="list-group-item bg-transparent px-0 py-3 border-light">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1 fw-600">Domain / LdapServer</h6>
+                                    <div class="smaller-2 text-muted"><code>ActiveDirectory:Domain</code> / <code>LdapServer</code></div>
+                                </div>
+                                <span class="smaller-1 fw-500 font-monospace text-dark">Configured</span>
+                            </div>
+                        </div>
+                        <div class="list-group-item bg-transparent px-0 py-3 border-light">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1 fw-600">Base Distinguished Name (DN)</h6>
+                                    <div class="smaller-2 text-muted"><code>ActiveDirectory:BaseDn</code></div>
+                                </div>
+                                <span class="smaller-1 fw-500 font-monospace text-dark">Configured</span>
+                            </div>
+                        </div>
+                        <div class="list-group-item bg-transparent px-0 py-3 border-light">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1 fw-600">Authentication</h6>
+                                    <div class="smaller-2 text-muted"><code>Username</code>, <code>Password</code></div>
+                                </div>
+                                <span class="smaller-1 fw-500 text-dark"><i class="bi bi-lock-fill text-muted me-1"></i>Service Account</span>
+                            </div>
+                        </div>
+                        <div class="list-group-item bg-transparent px-0 py-3 border-light">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1 fw-600">Secure LDAP (LDAPS)</h6>
+                                    <div class="smaller-2 text-muted"><code>ActiveDirectory:UseSsl</code></div>
+                                </div>
+                                <span class="smaller-1 fw-500 text-dark">Port 636</span>
+                            </div>
+                        </div>
+                        <div class="list-group-item bg-transparent px-0 py-3 border-light">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1 fw-600">Automatic Sync Interval</h6>
+                                    <div class="smaller-2 text-muted"><code>ActiveDirectory:SyncIntervalMinutes</code></div>
+                                </div>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i class="bi bi-stopwatch me-1"></i>Every 30 Minutes</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -27,7 +27,26 @@ namespace ServiceCore.Models
         public string? Status { get; set; } // Available, In Use, Under Maintenance, Retired, Disposed
 
         [StringLength(200)]
-        public string? Location { get; set; }
+        public string? SpecificLocation { get; set; }
+
+        public string? Description { get; set; }
+
+        // Hardware Specifications
+        [StringLength(100)]
+        public string? CPU { get; set; }
+
+        [StringLength(100)]
+        public string? RAM { get; set; }
+
+        [StringLength(100)]
+        public string? Storage { get; set; }
+
+        [StringLength(100)]
+        public string? GraphicsCard { get; set; }
+
+        [StringLength(100)]
+        public string? OperatingSystem { get; set; }
+
 
         public int? CategoryId { get; set; }
         public AssetCategory? Category { get; set; }
@@ -60,11 +79,30 @@ namespace ServiceCore.Models
         public int? ContractId { get; set; }
         public Contract? Contract { get; set; }
 
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public int? LocationId { get; set; }
+        public Location? Location { get; set; }
+
+        public int? MonitoringAgentId { get; set; }
+        public MonitoringAgent? MonitoringAgent { get; set; }
+
+        [StringLength(255)]
+        public string? CustodyDocumentName { get; set; }
+
+        [StringLength(500)]
+        public string? CustodyDocumentPath { get; set; }
+
+        public long? CustodyDocumentSize { get; set; }
+
+        public DateTime? CustodyDocumentUploadedAt { get; set; }
+
+        public DateTime CreatedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
         
         // Navigation Properties
         public ICollection<AssetAssignment> Assignments { get; set; } = new List<AssetAssignment>();
         public ICollection<AssetMaintenance> Maintenances { get; set; } = new List<AssetMaintenance>();
         public ICollection<AssetHistory> Histories { get; set; } = new List<AssetHistory>();
+        public ICollection<Ticket> Tickets { get; set; } = new List<Ticket>();
+        public ICollection<Problem> Problems { get; set; } = new List<Problem>();
     }
 }
+

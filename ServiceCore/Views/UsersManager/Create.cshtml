@@ -26,7 +26,7 @@
                     <div class="col-md-6">
                         <label class="form-label fw-600 small">Role</label>
                         <select class="form-select" asp-for="Role">
-                            @foreach (var role in (string[])ViewBag.Roles)
+                            @foreach (var role in (IEnumerable<string>)ViewBag.Roles)
                             {
                                 <option value="@role">@role</option>
                             }
@@ -42,6 +42,40 @@
                                 <option value="@dept">@dept</option>
                             }
                         </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-600 small">Position / Job Title</label>
+                        <input class="form-control" asp-for="Position" placeholder="e.g. Senior Graphic Designer" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-600 small">Phone Number</label>
+                        <input class="form-control" asp-for="PhoneNumber" type="tel" />
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label fw-600 small">Location <span class="text-muted fw-normal">(Optional)</span></label>
+                        <select class="form-select" asp-for="LocationId">
+                            <option value="">-- All Locations (Global Access) --</option>
+                            @foreach (var loc in (List<ServiceCore.Models.Location>)ViewBag.Locations)
+                            {
+                                <option value="@loc.Id">@loc.Name</option>
+                            }
+                        </select>
+                        <div class="form-text smaller-2">Limits the user's view to tickets and assets for this location (unless they are Admin).</div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-600 small">Approval Manager</label>
+                        <select class="form-select" asp-for="ApprovalManagerId">
+                            <option value="">None (Approval routed to any Admin/Agent)</option>
+                            @foreach (var mgr in (List<ServiceCore.Models.User>)ViewBag.Managers)
+                            {
+                                <option value="@mgr.Id">@mgr.Name - @mgr.Role</option>
+                            }
+                        </select>
+                        <div class="form-text smaller-2">Direct ticket approval requests to this manager.</div>
                     </div>
 
                     <div class="col-12">

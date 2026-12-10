@@ -1,0 +1,60 @@
+@model IEnumerable<ServiceCore.Models.AdComputer>
+@{
+    ViewData["Title"] = "Active Directory Computers";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-0">@ViewData["Title"]</h2>
+            <p class="text-muted mb-0">Manage computers registered in the enterprise domain</p>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Operating System</th>
+                            <th>IP Address</th>
+                            <th>OU</th>
+                            <th>Last Logon</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var comp in Model)
+                        {
+                            <tr>
+                                <td><i class="bi bi-pc-display me-2 text-primary"></i> <strong>@comp.Name</strong></td>
+                                <td>@comp.OperatingSystem</td>
+                                <td>@comp.IpAddress</td>
+                                <td>@(comp.OrganizationalUnit?.Name ?? "-")</td>
+                                <td>@(comp.LastLogon?.ToString("g") ?? "Never")</td>
+                                <td>
+                                    @if (comp.IsEnabled)
+                                    {
+                                        <span class="badge bg-success bg-opacity-10 text-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger bg-opacity-10 text-danger">Disabled</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">No computers found in the directory.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

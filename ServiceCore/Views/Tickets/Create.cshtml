@@ -26,19 +26,74 @@
                         </div>
 
                         <div class="row">
-                            <div class="col-md-6 mb-3">
+                            <div class="col-md-4 mb-3">
                                 <label class="form-label fw-bold">Category</label>
                                 <select class="form-select" asp-for="CategoryId" asp-items="@(new SelectList(ViewBag.Categories, "Id", "Name"))" required>
                                     <option value="">-- Select Category --</option>
                                 </select>
                                 <span asp-validation-for="CategoryId" class="text-danger"></span>
                             </div>
-                            <div class="col-md-6 mb-3">
+                            <div class="col-md-4 mb-3">
                                 <label class="form-label fw-bold">Priority</label>
                                 <select class="form-select" asp-for="PriorityId" asp-items="@(new SelectList(ViewBag.Priorities, "Id", "Name"))" required>
                                     <option value="">-- Select Priority --</option>
                                 </select>
                                 <span asp-validation-for="PriorityId" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold">Related Asset</label>
+                                <select class="form-select" asp-for="AssetId">
+                                    <option value="">-- None --</option>
+                                    @if(ViewBag.UserAssets != null)
+                                    {
+                                        foreach (var asset in ViewBag.UserAssets)
+                                        {
+                                            <option value="@asset.Id">@asset.Name (@asset.Tag)</option>
+                                        }
+                                    }
+                                </select>
+                                <div class="form-text">Optional: Link this ticket to an asset you own.</div>
+                                <span asp-validation-for="AssetId" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Location</label>
+                                <select class="form-select" asp-for="LocationId">
+                                    <option value="">-- All Locations / Global --</option>
+                                    @if(ViewBag.Locations != null)
+                                    {
+                                        int? defaultLocId = ViewBag.UserLocationId;
+                                        foreach(var loc in ViewBag.Locations)
+                                        {
+                                            if (defaultLocId.HasValue && loc.Id == defaultLocId.Value)
+                                            {
+                                                <option value="@loc.Id" selected>@loc.Name</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@loc.Id">@loc.Name</option>
+                                            }
+                                        }
+                                    }
+                                </select>
+                                <div class="form-text">Your assigned location is pre-selected.</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Related Contract</label>
+                                <select class="form-select" asp-for="ContractId">
+                                    <option value="">-- No Contract --</option>
+                                    @if (ViewBag.Contracts != null)
+                                    {
+                                        foreach (var contract in ViewBag.Contracts)
+                                        {
+                                            <option value="@contract.Id">@contract.Name (@contract.Number)</option>
+                                        }
+                                    }
+                                </select>
+                                <div class="form-text">Optional: Link this ticket to an active contract.</div>
+                                <span asp-validation-for="ContractId" class="text-danger"></span>
                             </div>
                         </div>
 

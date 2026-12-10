@@ -1,0 +1,544 @@
+@model ServiceCore.Models.Contract?
+@inject ServiceCore.Services.IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Add Extra Limit / Credits";
+    var allContracts = ViewBag.AllContracts as List<ServiceCore.Models.Contract> ?? new();
+    var rates = ViewBag.Rates as Dictionary<string, decimal> ?? new();
+
+    string CurrencySymbol(string? cur) => cur switch {
+        "USD" => "$", "EUR" => "€", "GBP" => "£", "SAR" => "﷼", "AED" => "د.إ", _ => "EGP "
+    };
+
+    bool canEditEl = Model != null && (
+        await PermissionService.HasPermissionAsync(User, ServiceCore.Constants.Permissions.Contracts_Edit)
+        || await PermissionService.HasPermissionAsync(User, ServiceCore.Constants.Permissions.Contracts_Manage)
+        || User.IsInRole("Admin")
+    );
+}
+
+<div class="content">
+    <!-- Page Header -->
+    <div class="mb-4 d-flex justify-content-between align-items-end flex-wrap gap-2">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge bg-success-subtle text-success px-3 py-1">
+                    <i class="bi bi-plus-circle-fill me-1"></i>Extra Limit Management
+                </span>
+                @if (Model != null)
+                {
+                    <span class="text-muted smaller-1">#@Model.Number</span>
+                }
+            </div>
+            <h1 class="display-6 fw-bold mb-1">Add Extra Subscription Limit</h1>
+            <p class="text-muted mb-0">
+                Purchase and add extra limits, credits, or user seats to either the <strong>Current Subscription</strong> or an <strong>Old Subscription</strong>.
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            @if (Model != null)
+            {
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-primary shadow-sm">
+                    <i class="bi bi-eye me-2"></i>Contract Details
+                </a>
+            }
+            <a asp-action="Index" class="btn btn-outline-secondary shadow-sm">
+                <i class="bi bi-speedometer2 me-2"></i>Dashboard
+            </a>
+            <a asp-action="Reports" class="btn btn-outline-info shadow-sm">
+                <i class="bi bi-bar-chart-line me-2"></i>Reports
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Contract Selector Card -->
+    <div class="card glass border-0 shadow-sm mb-4 p-3">
+        <form method="get" asp-action="ExtraLimit" class="row g-2 align-items-center">
+            <div class="col-md-2 fw-700 text-muted smaller-1 uppercase">
+                <i class="bi bi-file-earmark-text me-1"></i>SELECT CONTRACT:
+            </div>
+            <div class="col-md-8">
+                <select name="contractId" class="form-select form-select-sm" onchange="this.form.submit()">
+                    @foreach (var c in allContracts)
+                    {
+                        if (Model != null && Model.Id == c.Id)
+                        {
+                            <option value="@c.Id" selected>@c.Name (@c.Vendor?.Name) — @c.Currency @c.TotalValue.ToString("N2")</option>
+                        }
+                        else
+                        {
+                            <option value="@c.Id">@c.Name (@c.Vendor?.Name) — @c.Currency @c.TotalValue.ToString("N2")</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 text-end">
+                <button type="submit" class="btn btn-sm btn-primary w-100">
+                    <i class="bi bi-arrow-repeat me-1"></i>Switch
+                </button>
+            </div>
+        </form>
+    </div>
+
+    @if (Model != null)
+    {
+        var latestRn = Model.Renewals?.OrderByDescending(r => r.RenewedAt).FirstOrDefault();
+        bool hasRn = latestRn != null;
+
+        decimal activeBase = hasRn ? latestRn.NewTotalCost : Model.Value;
+        decimal activeExtra = Model.ExtraLimits?.Where(el => el.ContractRenewalId == null).Sum(el => el.Price) ?? Model.ExtraSubscriptionPrice;
+        decimal activeTotal = activeBase + activeExtra;
+
+        var curRate = rates.TryGetValue(Model.Currency ?? "EGP", out var r) ? r : 1m;
+        var totalEgp = activeTotal * curRate;
+        var extraEgp = activeExtra * curRate;
+
+        <div class="row g-4 mb-4">
+            <!-- Contract Summary Card -->
+            <div class="col-12 col-lg-4">
+                <div class="card glass border-0 shadow-sm h-100 p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span class="badge bg-primary-subtle text-primary smaller-2 px-3 py-1">@Model.ContractType?.Name</span>
+                        <span class="badge bg-success smaller-2">@Model.Status</span>
+                    </div>
+                    <h4 class="fw-bold text-dark mb-1">@Model.Name</h4>
+                    <div class="smaller-1 text-muted mb-4"><i class="bi bi-building me-1"></i>Vendor: <strong>@Model.Vendor?.Name</strong></div>
+
+                    <div class="border-top pt-3 mt-auto">
+                        <div class="smaller-2 fw-700 text-muted uppercase mb-1">CURRENT ACTIVE FINANCIALS</div>
+                        <div class="d-flex justify-content-between align-items-baseline mb-2">
+                            <span class="text-muted smaller-1">Base Plan Cost:</span>
+                            <span class="fw-700">@CurrencySymbol(Model.Currency)@activeBase.ToString("N2")</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-baseline mb-2">
+                            <span class="text-success smaller-1"><i class="bi bi-plus-circle me-1"></i>Extra Limits Added:</span>
+                            <span class="fw-bold text-success">@CurrencySymbol(Model.Currency)@activeExtra.ToString("N2")</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-baseline border-top pt-2 mt-2">
+                            <span class="fw-bold text-dark">Total Active Value:</span>
+                            <span class="fw-bold text-primary fs-5">@CurrencySymbol(Model.Currency)@activeTotal.ToString("N2")</span>
+                        </div>
+                        @if (Model.Currency != "EGP")
+                        {
+                            <div class="text-end smaller-2 text-muted">
+                                &#x2248; <strong>EGP @totalEgp.ToString("N0")</strong> (estimated)
+                            </div>
+                        }
+                    </div>
+
+                    <div class="bg-light p-3 rounded-3 border mt-3 smaller-2">
+                        <div class="fw-700 text-dark mb-1"><i class="bi bi-info-circle text-primary me-1"></i>How It Works:</div>
+                        <ul class="mb-0 ps-3 text-muted">
+                            <li><strong>Current Subscription:</strong> Adds directly to the active contract's extra price &amp; updates dashboard active totals.</li>
+                            <li><strong>Old Subscription:</strong> Adds to the selected historical renewal record and updates that archived invoice cost.</li>
+                            <li>Both are logged in contract history and instantly reflected in reports.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Extra Limit Form Card -->
+            <div class="col-12 col-lg-8">
+                <div class="card glass border-0 shadow-lg p-4 p-md-5">
+                    <div class="d-flex align-items-center gap-2 mb-4">
+                        <div class="rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center" style="width:42px;height:42px;">
+                            <i class="bi bi-plus-lg fs-5"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-0">Add Extra Limit to @Model.Name</h5>
+                            <span class="text-muted smaller-2">Select whether this extra limit applies to current or a previous subscription invoice</span>
+                        </div>
+                    </div>
+
+                    <form asp-action="AddExtraLimit" method="post" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="contractId" value="@Model.Id" />
+
+                        <div class="row g-3">
+                            <!-- Target Subscription -->
+                            <div class="col-12">
+                                <label class="form-label fw-700 small">Target Subscription / Invoice <span class="text-danger">*</span></label>
+                                <select name="targetSubscription" class="form-select form-select-lg border-primary" required>
+                                    <optgroup label="Active / Current Subscription">
+                                        @if (hasRn)
+                                        {
+                                            <option value="renewal_@latestRn.Id" selected>
+                                                [CURRENT ACTIVE SUBSCRIPTION] @latestRn.Title | Period: @latestRn.NewStartDate.ToString("dd MMM yyyy") &rarr; @latestRn.NewEndDate.ToString("dd MMM yyyy") | Base: @Model.Currency @latestRn.NewTotalCost.ToString("N2") (Affects Dashboard Active Total)
+                                            </option>
+                                        }
+                                        else
+                                        {
+                                            <option value="current" selected>
+                                                [CURRENT SUBSCRIPTION] @Model.Name | Period: @Model.StartDate.ToString("dd MMM yyyy") &rarr; @Model.EndDate.ToString("dd MMM yyyy") | Total: @Model.Currency @Model.TotalValue.ToString("N2") (Affects Dashboard Active Total)
+                                            </option>
+                                        }
+                                    </optgroup>
+                                    @if (hasRn)
+                                    {
+                                        <optgroup label="Old Subscriptions (Archive)">
+                                            <option value="initial">
+                                                [OLD SUBSCRIPTION] Initial Registration (First Register) | Cost: @Model.Currency @latestRn.PreviousTotalCost.ToString("N2")
+                                            </option>
+                                            @foreach (var r in Model.Renewals.Where(x => x.Id != latestRn.Id).OrderByDescending(x => x.RenewedAt))
+                                            {
+                                                <option value="renewal_@r.Id">
+                                                    [OLD SUBSCRIPTION] @r.Title | Period: @r.NewStartDate.ToString("dd MMM yyyy") &rarr; @r.NewEndDate.ToString("dd MMM yyyy") | Cost: @r.Currency @r.NewTotalCost.ToString("N2")
+                                                </option>
+                                            }
+                                        </optgroup>
+                                    }
+                                </select>
+                                <div class="form-text smaller-2 text-muted">
+                                    Selecting <strong>Current Active Subscription</strong> automatically updates the active total value in the contract dashboard. Selecting an <strong>Old Subscription</strong> updates that historical renewal invoice.
+                                </div>
+                            </div>
+
+                            <!-- Limit Title -->
+                            <div class="col-md-7">
+                                <label class="form-label fw-600 small">Extra Limit Title / Package Name <span class="text-danger">*</span></label>
+                                <input type="text" name="title" class="form-control" required
+                                       placeholder="e.g. 1000 Extra Fast Tokens / Image Generations, 5 Extra Seats..." />
+                            </div>
+
+                            <!-- Limit Price -->
+                            <div class="col-md-5">
+                                <label class="form-label fw-600 small">Extra Cost / Price (@Model.Currency) <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text fw-bold">@CurrencySymbol(Model.Currency)</span>
+                                    <input type="number" step="0.01" min="0.01" name="price" class="form-control" required placeholder="0.00" />
+                                </div>
+                            </div>
+
+                            <!-- Date Added -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">Date Added <span class="text-danger">*</span></label>
+                                <input type="date" name="dateAdded" class="form-control" required
+                                       value="@ServiceCore.Helpers.CairoTime.Now.ToString("yyyy-MM-dd")" />
+                            </div>
+
+                            <!-- Invoice File -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">Upload Extra Limit Invoice / Receipt (Optional)</label>
+                                <input type="file" name="invoiceFile" class="form-control"
+                                       accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx" />
+                            </div>
+
+                            <!-- Details -->
+                            <div class="col-12">
+                                <label class="form-label fw-600 small">Details / Purpose (Optional)</label>
+                                <textarea name="details" class="form-control" rows="2"
+                                          placeholder="e.g. Purchased 1000 extra generation tokens for marketing campaign graphics..."></textarea>
+                            </div>
+
+                            <!-- Payment Section -->
+                            <div class="col-12">
+                                <div class="card p-3 border-0 bg-light rounded-3">
+                                    <div class="form-check form-switch mb-2">
+                                        <input type="checkbox" id="addElIsPaid" name="isPaid" value="true" class="form-check-input"
+                                               onchange="document.getElementById('addElPaidDetails').style.display=this.checked?'block':'none';" />
+                                        <label class="form-check-label fw-700 text-dark" for="addElIsPaid">
+                                            <i class="bi bi-check-circle-fill me-1 text-success"></i>Mark Extra Limit as Paid immediately
+                                        </label>
+                                    </div>
+                                    <div id="addElPaidDetails" style="display:none;">
+                                        <div class="row g-3 mt-1">
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-600 small">Paid Amount (@Model.Currency)</label>
+                                                <input type="number" step="0.01" name="paidAmount" class="form-control" placeholder="Leave empty to use Price" />
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-600 small">Payment Date</label>
+                                                <input type="date" name="paidDate" class="form-control" value="@ServiceCore.Helpers.CairoTime.Now.ToString("yyyy-MM-dd")" />
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-600 small">Payment Method</label>
+                                                <input type="text" name="paymentType" class="form-control" list="addElPaymentTypeList" placeholder="Visa, Cash, Bank Transfer..." />
+                                                <datalist id="addElPaymentTypeList">
+                                                    <option value="Visa" /><option value="Mastercard" /><option value="Cash" />
+                                                    <option value="Bank Transfer" /><option value="Instapay" /><option value="Vodafone Cash" />
+                                                    <option value="Cheque" /><option value="Online" /><option value="Mada" />
+                                                </datalist>
+                                            </div>
+                                            <div class="col-12">
+                                                <label class="form-label fw-600 small">Payment Reference / Transaction #</label>
+                                                <input type="text" name="paidReference" class="form-control" placeholder="e.g. Wire Transfer #..., CC Ref..." />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2 justify-content-end mt-4">
+                            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-success px-4 shadow-sm">
+                                <i class="bi bi-check-circle me-2"></i>Add Extra Limit &amp; Update Financial Cost
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Extra Limits Table / History -->
+        <div class="card glass border-0 shadow-lg overflow-hidden mb-5">
+            <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="fw-700 mb-0"><i class="bi bi-list-stars text-primary me-2"></i>All Extra Limits for @Model.Name</h5>
+                    <span class="text-muted smaller-2">Full log of additional limits and add-ons across current and previous subscriptions</span>
+                </div>
+                <span class="badge bg-primary-subtle text-primary px-3">@Model.ExtraLimits.Count total</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 smaller-1">
+                        <thead class="bg-light text-muted smaller-2 fw-700">
+                            <tr>
+                                <th class="ps-4">#</th>
+                                <th>TITLE &amp; DESCRIPTION</th>
+                                <th>APPLIED TO</th>
+                                <th class="text-end">PRICE</th>
+                                <th>DATE ADDED</th>
+                                <th>PAYMENT STATUS</th>
+                                <th>INVOICE</th>
+                                <th>ADDED BY</th>
+                                @if (canEditEl)
+                                {
+                                    <th>ACTION</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.ExtraLimits.Any())
+                            {
+                                <tr>
+                                    <td colspan="9" class="text-center py-5 text-muted">
+                                        <i class="bi bi-inbox fs-2 d-block mb-2 opacity-25"></i>
+                                        No extra limits have been added to this contract yet. Use the form above to add limits to current or old subscriptions.
+                                    </td>
+                                </tr>
+                            }
+                            @{int elIndex = 1;}
+                            @foreach (var el in Model.ExtraLimits.OrderByDescending(x => x.DateAdded))
+                            {
+                                bool isCurrent = el.ContractRenewalId == null;
+                                <tr>
+                                    <td class="ps-4 fw-600 text-muted">@elIndex</td>
+                                    <td>
+                                        <div class="fw-bold text-dark">@el.Title</div>
+                                        @if (!string.IsNullOrWhiteSpace(el.Details))
+                                        {
+                                            <div class="smaller-2 text-muted">@el.Details</div>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (isCurrent)
+                                        {
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle smaller-2">
+                                                <i class="bi bi-check-circle me-1"></i>Current Subscription
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary-subtle text-secondary border smaller-2">
+                                                <i class="bi bi-clock-history me-1"></i>Old: @(el.ContractRenewal?.Title ?? "Initial Registration")
+                                            </span>
+                                        }
+                                    </td>
+                                    <td class="text-end fw-bold text-success">
+                                        @CurrencySymbol(el.Currency)@el.Price.ToString("N2")
+                                    </td>
+                                    <td class="smaller-1">@el.DateAdded.ToString("dd MMM yyyy")</td>
+                                    <td>
+                                        @if (el.IsPaid)
+                                        {
+                                            var pAmt = el.PaidAmount.HasValue && el.PaidAmount.Value > 0 ? el.PaidAmount.Value : el.Price;
+                                            var pType = !string.IsNullOrWhiteSpace(el.PaymentType) ? $" ({el.PaymentType})" : "";
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle smaller-2">
+                                                <i class="bi bi-check-circle-fill me-1"></i>Paid: @CurrencySymbol(el.Currency)@pAmt.ToString("N2")@pType
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle smaller-2">
+                                                <i class="bi bi-hourglass-split me-1"></i>Unpaid
+                                            </span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(el.InvoiceFileName) && el.AttachmentId.HasValue)
+                                        {
+                                            <a asp-action="ViewAttachment" asp-route-id="@el.AttachmentId.Value" target="_blank" class="btn btn-sm btn-outline-danger py-0 px-2 smaller-2">
+                                                <i class="bi bi-file-earmark-pdf me-1"></i>Invoice
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted smaller-2">—</span>
+                                        }
+                                    </td>
+                                    <td class="smaller-2 text-muted">
+                                        @(el.CreatedBy?.Name ?? "Admin")
+                                    </td>
+                                    @if (canEditEl)
+                                    {
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 smaller-2"
+                                                    onclick="openElModal(@el.Id, '@el.Title.Replace("'","\\'")', @el.Price, '@el.DateAdded.ToString("yyyy-MM-dd")', '@(el.Details?.Replace("'","\\'")??"" )', @el.IsPaid.ToString().ToLower(), @(el.PaidAmount ?? el.Price), '@(el.PaidDate?.ToString("yyyy-MM-dd") ?? "")', '@(el.PaymentType ?? "")', '@(el.PaidReference?.Replace("'","\\'") ?? "")')">
+                                                <i class="bi bi-pencil"></i> Edit
+                                            </button>
+                                        </td>
+                                    }
+                                </tr>
+                                elIndex++;
+                            }
+                        </tbody>
+                        @if (Model.ExtraLimits.Any())
+                        {
+                            <tfoot class="bg-light fw-700 border-top">
+                                <tr>
+                                    <td colspan="3" class="ps-4 py-3">Total Extra Limits Added</td>
+                                    <td class="text-end py-3 text-success">
+                                        @CurrencySymbol(Model.Currency)@Model.ExtraLimits.Sum(x => x.Price).ToString("N2")
+                                    </td>
+                                    <td colspan="5" class="py-3 ps-3 smaller-1 text-muted">
+                                        Current: @CurrencySymbol(Model.Currency)@activeExtra.ToString("N2") |
+                                        Old: @CurrencySymbol(Model.Currency)@(Model.ExtraLimits.Sum(x => x.Price) - activeExtra).ToString("N2")
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        }
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (Model != null && canEditEl)
+{
+    <!-- Edit Extra Limit Modal -->
+    <div class="modal fade" id="elEditModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-0 pb-0 px-4">
+                    <div>
+                        <h5 class="modal-title fw-700 text-dark"><i class="bi bi-pencil-square text-success me-2"></i>Edit Extra Limit</h5>
+                        <p class="smaller-2 text-muted mb-0">Update the extra limit / add-on details.</p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form asp-action="EditExtraLimit" method="post" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="extraLimitId" id="elEditId" />
+                        <input type="hidden" name="contractId" value="@Model.Id" />
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">Title <span class="text-danger">*</span></label>
+                                <input type="text" id="elEditTitle" name="title" class="form-control" required />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-600 small">Price (@Model.Currency) <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text fw-bold">@CurrencySymbol(Model.Currency)</span>
+                                    <input type="number" step="0.01" min="0" id="elEditPrice" name="price" class="form-control" required />
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-600 small">Date Added</label>
+                                <input type="date" id="elEditDateAdded" name="dateAdded" class="form-control" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-600 small">Details / Notes</label>
+                                <textarea id="elEditDetails" name="details" class="form-control" rows="2"></textarea>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-600 small">Replace Invoice (Optional)</label>
+                                <input type="file" name="invoiceFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx" />
+                            </div>
+                            <div class="col-12">
+                                <div class="card p-3 border-0 bg-light rounded-3">
+                                    <div class="form-check form-switch mb-2">
+                                        <input type="checkbox" id="elEditIsPaid" name="isPaid" value="true" class="form-check-input"
+                                               onchange="document.getElementById('elEditPaidDetails').style.display=this.checked?'block':'none';" />
+                                        <label class="form-check-label fw-700 text-dark" for="elEditIsPaid">
+                                            <i class="bi bi-check-circle-fill me-1 text-success"></i>Mark Extra Limit as Paid
+                                        </label>
+                                    </div>
+                                    <div id="elEditPaidDetails" style="display:none;">
+                                        <div class="row g-3 mt-1">
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-600 small">Paid Amount</label>
+                                                <input type="number" step="0.01" id="elEditPaidAmount" name="paidAmount" class="form-control" />
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-600 small">Payment Date</label>
+                                                <input type="date" id="elEditPaidDate" name="paidDate" class="form-control" />
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-600 small">Payment Method</label>
+                                                <input type="text" id="elEditPaymentType" name="paymentType" class="form-control" list="addElPaymentTypeList" placeholder="Visa, Cash..." />
+                                            </div>
+                                            <div class="col-12">
+                                                <label class="form-label fw-600 small">Payment Reference</label>
+                                                <input type="text" id="elEditPaidRef" name="paidReference" class="form-control" placeholder="e.g. TRX-20012, Receipt #..." />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 justify-content-end mt-4">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-success px-4">
+                                <i class="bi bi-check2-circle me-1"></i>Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openElModal(id, title, price, dateAdded, details, isPaid, paidAmount, paidDate, paymentType, paidRef) {
+            document.getElementById('elEditId').value = id;
+            document.getElementById('elEditTitle').value = title;
+            document.getElementById('elEditPrice').value = price;
+            document.getElementById('elEditDateAdded').value = dateAdded;
+            document.getElementById('elEditDetails').value = details || '';
+
+            var isPaidChk = document.getElementById('elEditIsPaid');
+            if (isPaidChk) {
+                isPaidChk.checked = (isPaid === true || isPaid === 'true');
+                document.getElementById('elEditPaidDetails').style.display = isPaidChk.checked ? 'block' : 'none';
+            }
+            var pAmt = document.getElementById('elEditPaidAmount');
+            if (pAmt) pAmt.value = (paidAmount && paidAmount > 0) ? paidAmount : price;
+            var pDate = document.getElementById('elEditPaidDate');
+            if (pDate) pDate.value = paidDate || dateAdded || '';
+            var pType = document.getElementById('elEditPaymentType');
+            if (pType) pType.value = paymentType || '';
+            var pRef = document.getElementById('elEditPaidRef');
+            if (pRef) pRef.value = paidRef || '';
+
+            new bootstrap.Modal(document.getElementById('elEditModal')).show();
+        }
+    </script>
+}
+

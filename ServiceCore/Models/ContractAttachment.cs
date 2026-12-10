@@ -26,6 +26,7 @@ namespace ServiceCore.Models
         public int? UploadedById { get; set; }
         public User? UploadedBy { get; set; }
 
-        public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
+        public DateTime UploadedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
     }
 }
+

@@ -3,6 +3,9 @@
     ViewData["Title"] = "Edit Contract";
     var vendors = (List<ServiceCore.Models.Vendor>)ViewBag.Vendors;
     var types = (List<ServiceCore.Models.ContractType>)ViewBag.ContractTypes;
+    var users = (List<ServiceCore.Models.User>)ViewBag.Users;
+    var locations = ViewBag.Locations as List<ServiceCore.Models.Location> ?? new List<ServiceCore.Models.Location>();
+    var liveRates = ViewBag.LiveRates as Dictionary<string, decimal> ?? new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
 }
 
 <div class="content">
@@ -54,6 +57,27 @@
                                 }
                             </select>
                         </div>
+                        <div class="col-md-6">
+                            <label asp-for="AssignedToId" class="form-label fw-600 small">Assigned User / Owner</label>
+                            <select asp-for="AssignedToId" class="form-select">
+                                <option value="">-- No Assignment --</option>
+                                @foreach (var u in users)
+                                {
+                                    <option value="@u.Id">@u.Name (@u.Email)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="LocationId" class="form-label fw-600 small">Location / Branch</label>
+                            <select asp-for="LocationId" class="form-select">
+                                <option value="">-- Global (All Locations) --</option>
+                                @foreach (var loc in locations)
+                                {
+                                    <option value="@loc.Id">@loc.Name</option>
+                                }
+                            </select>
+                            <div class="form-text smaller-2 text-muted">Leave empty to make this contract visible to all locations.</div>
+                        </div>
                     </div>
 
                     <div class="row g-4 mb-5">
@@ -74,15 +98,31 @@
                             <input asp-for="RenewalDate" class="form-control" type="date" />
                         </div>
                         <div class="col-md-6">
-                            <label asp-for="Value" class="form-label fw-600 small">Value</label>
+                            <label asp-for="Value" class="form-label fw-600 small">Contract Value (Annual)</label>
                             <div class="input-group">
-                                <span class="input-group-text">$</span>
-                                <input asp-for="Value" class="form-control" type="number" step="0.01" required />
+                                <span class="input-group-text currency-symbol-badge" id="valCurrencyPrefix">@Model.Currency</span>
+                                <input asp-for="Value" id="contractValueInput" class="form-control" type="number" step="0.01" required />
                             </div>
+                            <span asp-validation-for="Value" class="text-danger smaller-2"></span>
+                            <div id="egpEquivalentHelp" class="form-text smaller-2 text-primary fw-600 mt-1"></div>
                         </div>
                         <div class="col-md-6">
-                            <label asp-for="Currency" class="form-label fw-600 small">Currency</label>
-                            <input asp-for="Currency" class="form-control" />
+                            <div class="d-flex justify-content-between align-items-center">
+                                <label asp-for="Currency" class="form-label fw-600 small mb-1">Currency</label>
+                                <span id="rateSyncStatus" class="badge bg-light text-muted border fw-normal smaller-2">
+                                    <i class="bi bi-cloud-check text-success me-1"></i>Live Rates Connected
+                                </span>
+                            </div>
+                            <select asp-for="Currency" id="contractCurrencySelect" class="form-select">
+                                <option value="EGP">EGP - Egyptian Pound (Base: 1.00)</option>
+                                <option value="USD">USD - US Dollar</option>
+                                <option value="EUR">EUR - Euro</option>
+                                <option value="GBP">GBP - British Pound</option>
+                                <option value="SAR">SAR - Saudi Riyal</option>
+                                <option value="AED">AED - UAE Dirham</option>
+                                <option value="KWD">KWD - Kuwaiti Dinar</option>
+                                <option value="QAR">QAR - Qatari Riyal</option>
+                            </select>
                         </div>
                     </div>
 
@@ -99,6 +139,91 @@
                             <label asp-for="PaymentTerms" class="form-label fw-600 small">Payment Terms</label>
                             <textarea asp-for="PaymentTerms" class="form-control" rows="4"></textarea>
                         </div>
+                        <div class="col-12 mt-3">
+                            <div class="card p-3 border-0 bg-light rounded-3">
+                                <div class="form-check form-switch mb-2">
+                                    <input asp-for="CanPurchaseExtraSubscription" class="form-check-input" type="checkbox" id="extraSubSwitchEdit" onchange="toggleExtraSubscriptionEdit(this.checked);" />
+                                    <label class="form-check-label fw-600 text-dark" for="extraSubSwitchEdit">
+                                        <i class="bi bi-plus-circle me-1 text-primary"></i>Can Purchase Extra Subscription / Seats
+                                    </label>
+                                </div>
+                                <div id="extraSubDetailsContainerEdit" style="display: @(Model.CanPurchaseExtraSubscription ? "block" : "none");">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label asp-for="ExtraSubscriptionPrice" class="form-label fw-600 small">Extra Subscription Price / Seats Cost</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text currency-symbol-badge" id="extraCurrencyPrefixEdit">@Model.Currency</span>
+                                                <input asp-for="ExtraSubscriptionPrice" id="contractExtraPriceInputEdit" class="form-control" type="number" step="0.01" />
+                                            </div>
+                                            <div id="extraEgpHelpEdit" class="form-text smaller-2 text-primary fw-600 mt-1"></div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label asp-for="ExtraSubscriptionDetails" class="form-label fw-600 small">Extra Subscription Terms & Details</label>
+                                            <input asp-for="ExtraSubscriptionDetails" class="form-control" placeholder="e.g. Additional seats, quota terms, or unit breakdown" />
+                                        </div>
+                                    </div>
+
+                                    <!-- Total Subscription Price Card -->
+                                    <div class="mt-3 p-3 bg-white border border-success-subtle rounded-3 shadow-sm d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <span class="text-muted smaller-2 text-uppercase fw-700 d-block">TOTAL SUBSCRIPTION VALUE (BASE + EXTRA)</span>
+                                            <span class="fs-5 fw-bold text-success" id="totalSubscriptionDisplayEdit">@Model.Currency @Model.TotalValue.ToString("N2")</span>
+                                        </div>
+                                        <div class="text-end" id="totalEgpEquivalentEdit">
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Auto-calculated</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment & Financial Status -->
+                    <div class="row g-4 mb-4">
+                        <div class="col-12">
+                            <h5 class="fw-700 mb-0"><i class="bi bi-cash-stack text-success me-2"></i>Payment &amp; Billing Status</h5>
+                            <hr class="mt-2 opacity-10" />
+                        </div>
+                        <div class="col-12">
+                            <div class="card p-3 border-0 bg-light rounded-3">
+                                <div class="form-check form-switch mb-3">
+                                    <input asp-for="IsPaid" class="form-check-input" type="checkbox" id="isPaidSwitchEdit" onchange="document.getElementById('paidDetailsContainerEdit').style.display = this.checked ? 'block' : 'none';" />
+                                    <label class="form-check-label fw-700 text-dark" for="isPaidSwitchEdit">
+                                        <i class="bi bi-check-circle-fill me-1 text-success"></i>Mark as Paid (Financial Paid)
+                                    </label>
+                                </div>
+                                <div id="paidDetailsContainerEdit" style="display: @(Model.IsPaid ? "block" : "none");">
+                                    <div class="row g-3">
+                                        <div class="col-md-4">
+                                            <label asp-for="LastPaidAmount" class="form-label fw-600 small">Paid Amount</label>
+                                            <input asp-for="LastPaidAmount" class="form-control" type="number" step="0.01" placeholder="@Model.TotalValue" />
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label asp-for="LastPaidDate" class="form-label fw-600 small">Payment Date</label>
+                                            <input asp-for="LastPaidDate" class="form-control" type="date" value="@(Model.LastPaidDate?.ToString("yyyy-MM-dd") ?? ServiceCore.Helpers.CairoTime.Now.ToString("yyyy-MM-dd"))" />
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label asp-for="PaymentType" class="form-label fw-600 small">Payment Method / Type</label>
+                                            <input asp-for="PaymentType" class="form-control" list="paymentTypesListEdit" placeholder="e.g. Visa, Cash, Bank Transfer..." />
+                                            <datalist id="paymentTypesListEdit">
+                                                <option value="Visa" />
+                                                <option value="Mastercard" />
+                                                <option value="Cash" />
+                                                <option value="Bank Transfer" />
+                                                <option value="Instapay" />
+                                                <option value="Vodafone Cash" />
+                                                <option value="Cheque" />
+                                                <option value="Online Gateway" />
+                                            </datalist>
+                                        </div>
+                                        <div class="col-12">
+                                            <label asp-for="PaidReference" class="form-label fw-600 small">Payment Reference / Transaction #</label>
+                                            <input asp-for="PaidReference" class="form-control" placeholder="e.g. Wire Transfer #98421, Visa Ref #4821..." />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="d-flex gap-3 justify-content-end mt-5 border-top pt-4">
@@ -110,3 +235,152 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function() {
+            // Server-provided live rates as base initial state
+            let rates = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(liveRates));
+            if (!rates || Object.keys(rates).length === 0) {
+                rates = { "EGP": 1.0, "USD": 50.0, "EUR": 54.0, "GBP": 63.0, "SAR": 13.5, "AED": 13.6 };
+            }
+
+            const valueInput = document.getElementById("contractValueInput");
+            const extraPriceInput = document.getElementById("contractExtraPriceInputEdit");
+            const extraSwitch = document.getElementById("extraSubSwitchEdit");
+            const currencySelect = document.getElementById("contractCurrencySelect");
+            const prefixBadge = document.getElementById("valCurrencyPrefix");
+            const extraPrefixBadge = document.getElementById("extraCurrencyPrefixEdit");
+            const helpText = document.getElementById("egpEquivalentHelp");
+            const extraHelpText = document.getElementById("extraEgpHelpEdit");
+            const totalDisplay = document.getElementById("totalSubscriptionDisplayEdit");
+            const totalEgpDisplay = document.getElementById("totalEgpEquivalentEdit");
+            const syncBadge = document.getElementById("rateSyncStatus");
+
+            window.toggleExtraSubscriptionEdit = function(checked) {
+                const container = document.getElementById('extraSubDetailsContainerEdit');
+                if (container) container.style.display = checked ? 'block' : 'none';
+                updateDisplay();
+            };
+
+            let previousCurrency = currencySelect ? currencySelect.value : "EGP";
+
+            function updateDisplay() {
+                if (!currencySelect) return;
+                const cur = currencySelect.value;
+                if (prefixBadge) prefixBadge.textContent = cur;
+                if (extraPrefixBadge) extraPrefixBadge.textContent = cur;
+
+                const rate = rates[cur] || 1.0;
+                const baseVal = parseFloat(valueInput?.value) || 0;
+                const hasExtra = extraSwitch?.checked;
+                const extraVal = hasExtra ? (parseFloat(extraPriceInput?.value) || 0) : 0;
+                const totalVal = baseVal + extraVal;
+
+                if (helpText) {
+                    if (cur === "EGP") {
+                        helpText.textContent = "";
+                    } else {
+                        const egp = (baseVal * rate).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        helpText.innerHTML = `<i class="bi bi-arrow-repeat me-1 text-success"></i>≈ <strong>${egp} EGP</strong> (Live Rate: 1 ${cur} = ${rate} EGP)`;
+                    }
+                }
+
+                if (extraHelpText) {
+                    if (cur === "EGP" || !hasExtra) {
+                        extraHelpText.textContent = "";
+                    } else {
+                        const egpExtra = (extraVal * rate).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        extraHelpText.innerHTML = `<i class="bi bi-arrow-repeat me-1 text-success"></i>≈ <strong>${egpExtra} EGP</strong>`;
+                    }
+                }
+
+                if (totalDisplay) {
+                    totalDisplay.textContent = `${cur} ${totalVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                }
+
+                if (totalEgpDisplay) {
+                    if (cur === "EGP") {
+                        totalEgpDisplay.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Base: ${baseVal.toFixed(2)} + Extra: ${extraVal.toFixed(2)}</span>`;
+                    } else {
+                        const totalEgp = totalVal * rate;
+                        totalEgpDisplay.innerHTML = `<span class="badge bg-success text-white px-2 py-1">≈ ${totalEgp.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EGP Total</span>`;
+                    }
+                }
+            }
+
+            if (currencySelect) {
+                currencySelect.addEventListener("change", function() {
+                    const newCur = this.value;
+                    const fromRate = rates[previousCurrency] || 1.0;
+                    const toRate = rates[newCur] || 1.0;
+
+                    if (valueInput) {
+                        const val = parseFloat(valueInput.value);
+                        if (!isNaN(val) && val > 0 && previousCurrency !== newCur) {
+                            const converted = (val * fromRate) / toRate;
+                            valueInput.value = converted.toFixed(2);
+                        }
+                    }
+
+                    if (extraPriceInput) {
+                        const extraVal = parseFloat(extraPriceInput.value);
+                        if (!isNaN(extraVal) && extraVal > 0 && previousCurrency !== newCur) {
+                            const convertedExtra = (extraVal * fromRate) / toRate;
+                            extraPriceInput.value = convertedExtra.toFixed(2);
+                        }
+                    }
+
+                    previousCurrency = newCur;
+                    updateDisplay();
+                });
+
+                if (valueInput) valueInput.addEventListener("input", updateDisplay);
+                if (extraPriceInput) extraPriceInput.addEventListener("input", updateDisplay);
+                updateDisplay();
+            }
+
+            // Client-side background sync directly from Fawaz Ahmed Exchange API CDN
+            async function syncLiveRatesFromApi() {
+                const endpoints = [
+                    "https://cdn.jsdelivr.net/npm/@@fawazahmed0/currency-api@latest/v1/currencies/egp.min.json",
+                    "https://latest.currency-api.pages.dev/v1/currencies/egp.min.json",
+                    "/Contracts/GetLiveRates"
+                ];
+
+                for (const url of endpoints) {
+                    try {
+                        const res = await fetch(url);
+                        if (!res.ok) continue;
+                        const data = await res.json();
+
+                        // If response came from our server endpoint
+                        if (data.USD || data.usd) {
+                            for (const k in data) {
+                                rates[k.toUpperCase()] = parseFloat(data[k]);
+                            }
+                        } else if (data.egp) {
+                            // Format: 1 EGP = x ForeignCurrency => 1 ForeignCurrency = (1 / x) EGP
+                            for (const code of ["usd", "eur", "gbp", "sar", "aed", "kwd", "qar"]) {
+                                if (data.egp[code] && data.egp[code] > 0) {
+                                    rates[code.toUpperCase()] = Math.round((1.0 / data.egp[code]) * 100) / 100;
+                                }
+                            }
+                        }
+
+                        if (syncBadge) {
+                            syncBadge.innerHTML = `<i class="bi bi-check-circle-fill text-success me-1"></i>Updated Rates`;
+                        }
+                        updateDisplay();
+                        break;
+                    } catch (e) {
+                        // Try next endpoint fallback
+                    }
+                }
+            }
+
+            syncLiveRatesFromApi();
+        })();
+    </script>
+}

@@ -12,30 +12,58 @@
             <div class="card-body p-4">
                 <form asp-action="Invite">
                     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                    
+
                     <div class="mb-3">
                         <label for="email" class="form-label">Email Address</label>
-                        <input type="email" name="email" class="form-control" required placeholder="colleague@example.com" />
+                        <input type="email" name="email" class="form-control" required
+                               placeholder="colleague@example.com" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="adUsername" class="form-label">Domain Username (AD)</label>
+                        <input type="text" name="adUsername" class="form-control"
+                               placeholder="e.g. m.hassan" />
+                        <div class="form-text">Optional: Link this invite to an Active Directory account.</div>
                     </div>
 
                     <div class="mb-3">
                         <label for="role" class="form-label">Role</label>
+                        @{
+                            var roles = ViewBag.Roles as List<string> ?? (ViewBag.Roles as string[])?.ToList() ?? new
+                        List<string> { "User" };
+                        }
                         <select name="role" class="form-select">
-                            @if(ViewBag.Roles != null) {
-                                foreach(var r in (List<string>)ViewBag.Roles) {
-                                    <option value="@r">@r</option>
-                                }
+                            @foreach (var r in roles)
+                            {
+                                <option value="@r">@r</option>
                             }
                         </select>
                     </div>
 
                     <div class="mb-3">
                         <label for="department" class="form-label">Department</label>
+                        @{
+                            var depts = ViewBag.Departments as List<string> ?? (ViewBag.Departments as string[])?.ToList()
+                        ?? new List<string> { "General" };
+                        }
                         <select name="department" class="form-select">
-                            @if(ViewBag.Departments != null) {
-                                foreach(var d in (List<string>)ViewBag.Departments) {
-                                    <option value="@d">@d</option>
-                                }
+                            @foreach (var d in depts)
+                            {
+                                <option value="@d">@d</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="locationId" class="form-label">Location (Optinal)</label>
+                        @{
+                            var locs = ViewBag.Locations as IEnumerable<ServiceCore.Models.Location> ?? new List<ServiceCore.Models.Location>();
+                        }
+                        <select name="locationId" class="form-select">
+                            <option value="">-- No Location / All --</option>
+                            @foreach (var l in locs)
+                            {
+                                <option value="@l.Id">@l.Name</option>
                             }
                         </select>
                     </div>
@@ -51,5 +79,7 @@
 </div>
 
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
 }

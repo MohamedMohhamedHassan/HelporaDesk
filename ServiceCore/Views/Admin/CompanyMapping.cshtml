@@ -1,0 +1,66 @@
+@model ServiceCore.Models.CompanyMappingViewModel
+@{
+    ViewData["Title"] = "Company Mapping";
+}
+<div class="content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="display-6 fw-bold mb-1">Company Mapping & Review</h1>
+            <p class="text-muted mb-0">Review suggestions and explicitly approve company ownership before isolation is enabled.</p>
+        </div>
+        <span class="badge @(Model.IsEnforcementEnabled ? "bg-danger" : "bg-success") p-2">
+            Company isolation: @(Model.IsEnforcementEnabled ? "Enabled" : "Disabled")
+        </span>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="card shadow-sm"><div class="card-body"><small>Employees</small><h3>@Model.Validation.MappedEmployees / @Model.Validation.TotalEmployees</h3></div></div></div>
+        <div class="col-md-3"><div class="card shadow-sm"><div class="card-body"><small>Departments</small><h3>@Model.Validation.MappedDepartments / @Model.Validation.TotalDepartments</h3></div></div></div>
+        <div class="col-md-3"><div class="card shadow-sm"><div class="card-body"><small>Locations</small><h3>@Model.Validation.MappedLocations / @Model.Validation.TotalLocations</h3></div></div></div>
+        <div class="col-md-3"><div class="card shadow-sm"><div class="card-body"><small>Projects</small><h3>@Model.Validation.MappedProjects / @Model.Validation.TotalProjects</h3></div></div></div>
+    </div>
+
+    @if (Model.Validation.Issues.Count > 0)
+    {
+        <div class="alert alert-warning"><strong>Unresolved mappings</strong><ul class="mb-0">@foreach (var issue in Model.Validation.Issues) { <li>@issue</li> }</ul></div>
+    }
+    else
+    {
+        <div class="alert alert-success">All mapping validation checks passed. Isolation remains disabled until explicitly activated.</div>
+    }
+    <div class="d-flex gap-2 mb-4">
+        <form asp-action="ValidateCompanyMappings" method="post"><button class="btn btn-outline-primary" type="submit">Validate mappings</button></form>
+        <form asp-action="ActivateCompanyIsolation" method="post" onsubmit="return confirm('Activate company isolation after validation?');"><button class="btn btn-danger" type="submit" @(Model.Validation.CanActivate && !Model.IsEnforcementEnabled ? null : "disabled")>Activate isolation</button></form>
+    </div>
+
+    <div class="card shadow-sm mb-4"><div class="card-body">
+        <h4>Companies</h4>
+        <p class="text-muted">Initial companies are seeded additively by migration. Organizational units remain separate concepts.</p>
+        <div class="d-flex flex-wrap gap-2">@foreach (var company in Model.Companies) { <span class="badge bg-secondary p-2">@company.Name (@company.Code)</span> }</div>
+    </div></div>
+
+    <div class="card shadow-sm mb-4"><div class="card-body"><h4>Department Mapping</h4><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Department</th><th>Locations</th><th>Employees</th><th>Suggested</th><th>Assigned</th><th>Status</th><th></th></tr></thead><tbody>
+    @foreach (var row in Model.Departments)
+    { <tr><td>@row.Name</td><td>@row.CurrentLocations</td><td>@row.EmployeeCount</td><td>@row.SuggestedCompany <small>(@row.Confidence)</small></td><td>@row.AssignedCompany</td><td>@row.Status</td><td><form asp-action="MapDepartment" method="post" class="d-flex gap-1"><input type="hidden" name="departmentId" value="@row.DepartmentId" /><select name="companyId" class="form-select form-select-sm"><option value="">Unassigned</option>@foreach (var c in Model.Companies) { <option value="@c.Id" selected="@(row.CompanyId == c.Id)">@c.Name</option> }</select><button class="btn btn-sm btn-primary">Save</button></form></td></tr> }
+    </tbody></table></div></div></div>
+
+    <div class="card shadow-sm mb-4"><div class="card-body"><h4>Location Mapping</h4><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Location</th><th>Employees</th><th>Projects</th><th>Suggested</th><th>Assigned</th><th>Status</th><th></th></tr></thead><tbody>
+    @foreach (var row in Model.Locations)
+    { <tr><td>@row.Name</td><td>@row.EmployeeCount</td><td>@row.ProjectCount</td><td>@row.SuggestedCompany <small>(@row.Confidence)</small></td><td>@row.AssignedCompany</td><td>@row.Status</td><td><form asp-action="MapLocation" method="post" class="d-flex gap-1"><input type="hidden" name="locationId" value="@row.LocationId" /><select name="companyId" class="form-select form-select-sm"><option value="">Unassigned</option>@foreach (var c in Model.Companies) { <option value="@c.Id" selected="@(row.CompanyId == c.Id)">@c.Name</option> }</select><button class="btn btn-sm btn-primary">Save</button></form></td></tr> }
+    </tbody></table></div></div></div>
+
+    <div class="card shadow-sm mb-4"><div class="card-body"><h4>Employee Mapping</h4><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Name</th><th>Role</th><th>Department</th><th>Location</th><th>Assigned Companies</th><th></th></tr></thead><tbody>
+    @foreach (var row in Model.Users)
+    { <tr><td>@row.Name</td><td>@row.Role</td><td>@row.Department</td><td>@row.Location</td><td>@row.AssignedCompanies</td><td><form asp-action="MapUserCompanies" method="post" class="d-flex gap-1"><input type="hidden" name="userId" value="@row.UserId" /><select name="companyIds" class="form-select form-select-sm" multiple size="2">@foreach (var c in Model.Companies) { <option value="@c.Id" selected="@(row.CompanyIds.Contains(c.Id))">@c.Name</option> }</select><button class="btn btn-sm btn-primary">Save</button></form></td></tr> }
+    </tbody></table></div></div></div>
+
+    <div class="card shadow-sm"><div class="card-body"><h4>Project Mapping</h4><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Project</th><th>Location</th><th>Creator</th><th>Tasks</th><th>Assigned</th><th></th></tr></thead><tbody>
+    @foreach (var row in Model.Projects)
+    { <tr><td>@row.Name</td><td>@row.Location</td><td>@row.Creator</td><td>@row.TaskCount</td><td>@row.AssignedCompany</td><td><form asp-action="MapProject" method="post" class="d-flex gap-1"><input type="hidden" name="projectId" value="@row.ProjectId" /><select name="companyId" class="form-select form-select-sm"><option value="">Unassigned</option>@foreach (var c in Model.Companies) { <option value="@c.Id" selected="@(row.CompanyId == c.Id)">@c.Name</option> }</select><button class="btn btn-sm btn-primary">Save</button></form></td></tr> }
+    </tbody></table></div></div></div>
+
+    <div class="card shadow-sm mt-4"><div class="card-body"><h4>Mapping Audit History</h4><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Time</th><th>Entity</th><th>Action</th><th>Company</th><th>Previous</th><th>New</th></tr></thead><tbody>
+    @foreach (var audit in Model.Audits)
+    { <tr><td>@audit.CreatedAt</td><td>@audit.EntityType #@audit.EntityId</td><td>@audit.Action</td><td>@(audit.Company?.Name ?? "-")</td><td>@audit.PreviousValue</td><td>@audit.NewValue</td></tr> }
+    </tbody></table></div></div></div>
+</div>

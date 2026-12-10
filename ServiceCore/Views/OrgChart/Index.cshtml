@@ -1,0 +1,1306 @@
+@model ServiceCore.Controllers.OrgChartController.OrgChartPageViewModel
+@{
+    ViewData["Title"] = "SG Group: Organization Chart";
+    bool canAdd = ViewBag.CanAdd == true;
+    bool canEdit = ViewBag.CanEdit == true;
+    bool canDelete = ViewBag.CanDelete == true;
+    bool canManageUsers = ViewBag.CanManageUsers == true;
+    var allUsers = ViewBag.AllUsers as List<ServiceCore.Models.User> ?? new List<ServiceCore.Models.User>();
+    var hiddenUsers = ViewBag.HiddenUsers as List<ServiceCore.Models.User> ?? new List<ServiceCore.Models.User>();
+    var departments = ViewBag.Departments as List<string> ?? new List<string>();
+    var locations = ViewBag.Locations as List<ServiceCore.Models.Location> ?? new List<ServiceCore.Models.Location>();
+    var roles = ViewBag.Roles as List<string> ?? new List<string>();
+
+    string GetInitials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "SG";
+        var parts = name.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length >= 2)
+            return $"{parts[0][0]}{parts[1][0]}".ToUpper();
+        return name.Substring(0, Math.Min(2, name.Length)).ToUpper();
+    }
+
+    var founderUser = allUsers.FirstOrDefault(u =>
+        u.Name.Contains("Samir Ghoraba", StringComparison.OrdinalIgnoreCase));
+    var topExecsFiltered = Model.TopExecutives
+        .Where(u => founderUser == null || u.Id != founderUser.Id)
+        .ToList();
+}
+
+<style>
+    .org-page-wrap {
+        min-height: calc(100vh - 70px);
+        padding-bottom: 3rem;
+        transition: background 0.2s ease;
+    }
+
+    .org-header-banner {
+        background: linear-gradient(135deg, var(--sc-primary) 0%, #1e3a8a 100%);
+        color: #ffffff;
+        padding: 1.35rem 2rem;
+        border-radius: 14px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+        margin-bottom: 1.5rem;
+    }
+
+    .org-logo-circle {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.85);
+        background: rgba(255, 255, 255, 0.12);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 1.15rem;
+        letter-spacing: 1px;
+        flex-shrink: 0;
+    }
+
+    .org-toolbar-btn {
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        color: #ffffff;
+        border-radius: 8px;
+        padding: 0.42rem 0.9rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        transition: all 0.15s ease;
+    }
+
+    .org-toolbar-btn:hover {
+        background: rgba(255, 255, 255, 0.25);
+        color: #ffffff;
+    }
+
+    /* ==================== DESIGN 1: CURRENT (TREE) ==================== */
+    .org-tree-canvas {
+        overflow-x: auto;
+        padding: 0.5rem 0.25rem 2rem;
+    }
+
+    .org-top-tier {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .org-founder-card {
+        background: var(--sc-surface-elevated, #ffffff);
+        border: 1px solid var(--sc-border, #e2e8f0);
+        border-top: 4px solid var(--sc-primary, #2563eb);
+        border-radius: 12px;
+        padding: 0.9rem 2.25rem;
+        min-width: 280px;
+        max-width: 380px;
+        text-align: center;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .org-founder-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(37, 99, 235, 0.16);
+        border-color: var(--sc-primary, #2563eb);
+    }
+
+    .org-exec-card {
+        background: var(--sc-primary, #2563eb);
+        color: #ffffff;
+        border-radius: 10px;
+        padding: 0.7rem 1.75rem;
+        min-width: 240px;
+        max-width: 340px;
+        text-align: center;
+        box-shadow: 0 4px 14px rgba(37, 99, 235, 0.22);
+        cursor: pointer;
+        transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .org-exec-card:hover {
+        transform: translateY(-2px);
+        filter: brightness(1.06);
+    }
+
+    .org-vline {
+        width: 2px;
+        height: 22px;
+        background: var(--sc-border, #cbd5e1);
+        margin: 0 auto;
+    }
+
+    .org-branches-row {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 1rem;
+        min-width: max-content;
+        margin: 0 auto;
+    }
+
+    .org-dept-branch {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        width: 285px;
+        flex-shrink: 0;
+        position: relative;
+        padding-top: 20px;
+    }
+
+    .org-dept-branch::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -0.5rem;
+        right: -0.5rem;
+        height: 2px;
+        background: var(--sc-border, #cbd5e1);
+    }
+
+    .org-dept-branch:first-child::before { left: 50%; }
+    .org-dept-branch:last-child::before { right: 50%; }
+    .org-dept-branch:only-child::before { display: none; }
+
+    .org-dept-branch::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 2px;
+        height: 20px;
+        background: var(--sc-border, #cbd5e1);
+        transform: translateX(-50%);
+    }
+
+    .org-dept-box {
+        background: linear-gradient(135deg, #1e293b 0%, var(--sc-primary, #2563eb) 100%);
+        color: #ffffff;
+        border-radius: 10px;
+        padding: 0.75rem 0.9rem;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+        transition: filter 0.15s ease;
+        user-select: none;
+    }
+
+    .org-dept-box:hover { filter: brightness(1.07); }
+
+    .org-dept-count {
+        background: rgba(255, 255, 255, 0.2);
+        color: #ffffff;
+        border-radius: 999px;
+        padding: 0.15rem 0.55rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+    }
+
+    .org-dept-body {
+        padding-top: 0.65rem;
+        position: relative;
+    }
+
+    .org-dept-body::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 2px;
+        height: 0.65rem;
+        background: var(--sc-border, #cbd5e1);
+        transform: translateX(-50%);
+    }
+
+    .org-node-card {
+        background: var(--sc-surface-elevated, #ffffff);
+        border: 1px solid var(--sc-border, #e2e8f0);
+        border-left: 3.5px solid var(--sc-primary, #2563eb);
+        border-radius: 10px;
+        padding: 0.65rem 0.75rem;
+        margin-bottom: 0.5rem;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .org-node-card:hover {
+        border-color: var(--sc-primary, #2563eb);
+        box-shadow: 0 5px 14px var(--sc-primary-glass, rgba(37, 99, 235, 0.15));
+        transform: translateY(-1px);
+    }
+
+    .org-node-card.org-match {
+        border-color: #f59e0b !important;
+        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35) !important;
+    }
+
+    .org-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: var(--sc-primary, #2563eb);
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.78rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .org-team-pill {
+        background: var(--sc-primary-glass, rgba(37, 99, 235, 0.1));
+        border: 1px solid var(--sc-border, #cbd5e1);
+        color: var(--sc-primary, #2563eb);
+        border-radius: 999px;
+        padding: 0.12rem 0.5rem;
+        font-size: 0.7rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .org-email-btn {
+        background: var(--sc-surface, #f8fafc);
+        border: 1px solid var(--sc-border, #e2e8f0);
+        color: var(--sc-text-muted, #64748b);
+        border-radius: 6px;
+        width: 26px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+    }
+
+    .org-email-btn:hover {
+        background: var(--sc-primary, #2563eb);
+        color: #ffffff;
+        border-color: var(--sc-primary, #2563eb);
+    }
+
+    .org-children-wrap {
+        margin-left: 0.85rem;
+        padding-left: 0.65rem;
+        border-left: 2px solid var(--sc-border, #cbd5e1);
+        margin-top: 0.25rem;
+        margin-bottom: 0.45rem;
+    }
+
+    .org-tag-pill {
+        display: inline-block;
+        background: var(--sc-primary-glass, rgba(37, 99, 235, 0.08));
+        color: var(--sc-primary, #2563eb);
+        border-radius: 5px;
+        padding: 0.08rem 0.4rem;
+        font-size: 0.68rem;
+        font-weight: 600;
+        margin-top: 0.2rem;
+    }
+
+    /* ==================== DESIGN 2: SG GROUP CORPORATE (REFERENCE SCREENSHOTS) ==================== */
+    .org-page-wrap.design-corporate {
+        background: #f5f2ed;
+    }
+
+    .design-corporate .org-header-banner {
+        background: #7c0a18;
+        box-shadow: 0 6px 20px rgba(124, 10, 24, 0.2);
+    }
+
+    .corp-top-tier {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin: 0.75rem auto 1.25rem;
+    }
+
+    .corp-exec-card {
+        background: #ffffff;
+        border: 1px solid #e5dfd5;
+        border-top: 4px solid #7c0a18;
+        border-radius: 12px;
+        padding: 0.85rem 2.25rem;
+        min-width: 290px;
+        max-width: 390px;
+        text-align: center;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .corp-exec-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(124, 10, 24, 0.15);
+        border-color: #7c0a18;
+    }
+
+    .corp-connector {
+        width: 2px;
+        height: 20px;
+        background: #c8bfb2;
+    }
+
+    .corp-group-bar {
+        background: #8b0c1c;
+        color: #ffffff;
+        border-radius: 10px 10px 0 0;
+        padding: 0.9rem 1.35rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .corp-group-container {
+        background: #faf8f5;
+        border: 1px solid #e4ddd2;
+        border-top: none;
+        border-radius: 0 0 12px 12px;
+        padding: 1.25rem;
+    }
+
+    .corp-dept-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1rem;
+        align-items: start;
+    }
+
+    .corp-dept-col {
+        background: #ffffff;
+        border: 1px solid #e6dfd5;
+        border-radius: 12px;
+        padding: 1rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    }
+
+    .corp-dept-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding-bottom: 0.75rem;
+        margin-bottom: 0.75rem;
+        border-bottom: 1px solid #efe9e0;
+        cursor: pointer;
+    }
+
+    .corp-dept-count {
+        background: #f3efe8;
+        color: #5a5146;
+        border-radius: 999px;
+        padding: 0.15rem 0.55rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+    .design-corporate .org-node-card {
+        background: #ffffff;
+        border: 1px solid #e3dcd2;
+        border-left: 3.5px solid #8b0c1c;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+    }
+
+    .design-corporate .org-node-card:hover {
+        border-color: #8b0c1c;
+        box-shadow: 0 4px 12px rgba(124, 10, 24, 0.12);
+    }
+
+    .design-corporate .org-avatar {
+        background: #8b0c1c;
+    }
+
+    .design-corporate .org-team-pill {
+        background: #f5f2ed;
+        border-color: #e2dbd0;
+        color: #7c0a18;
+    }
+
+    .design-corporate .org-email-btn {
+        background: #f5f2ed;
+        border-color: #e2dbd0;
+        color: #555;
+    }
+
+    .design-corporate .org-email-btn:hover {
+        background: #8b0c1c;
+        border-color: #8b0c1c;
+        color: #fff;
+    }
+
+    .design-corporate .org-children-wrap {
+        border-left: 1.5px solid #d9d0c3;
+    }
+
+    .design-corporate .org-tag-pill {
+        background: #f4f1ea;
+        color: #6b6154;
+    }
+</style>
+
+@{
+    void RenderNode(ServiceCore.Controllers.OrgChartController.OrgNodeViewModel node, bool showInTeamLabel)
+    {
+        var u = node.User;
+        var pos = string.IsNullOrWhiteSpace(u.Position) ? (u.Role ?? "Staff") : u.Position;
+        var hasChildren = node.Children.Any();
+        var teamCount = node.TotalTeamCount;
+        var collapseId = $"org-team-{(showInTeamLabel ? "corp" : "tree")}-{u.Id}";
+
+        <div class="org-node-wrapper"
+             data-name="@u.Name?.ToLowerInvariant()"
+             data-position="@pos.ToLowerInvariant()"
+             data-dept="@(u.Department?.ToLowerInvariant() ?? "")"
+             data-email="@u.Email?.ToLowerInvariant()">
+            <div class="org-node-card"
+                 onclick="openUserModal(this)"
+                 data-id="@u.Id"
+                 data-name="@u.Name"
+                 data-initials="@GetInitials(u.Name)"
+                 data-position="@pos"
+                 data-raw-position="@(u.Position ?? "")"
+                 data-email="@u.Email"
+                 data-phone="@(u.PhoneNumber ?? "")"
+                 data-dept="@(u.Department ?? "")"
+                 data-location-id="@(u.LocationId?.ToString() ?? "")"
+                 data-location="@(u.Location?.Name ?? "")"
+                 data-role="@(u.Role ?? "User")"
+                 data-reports-to-id="@(u.ReportsToId?.ToString() ?? "")"
+                 data-reports-to="@(u.ReportsTo?.Name ?? "")"
+                 data-is-top="@u.IsOrgTop.ToString().ToLower()"
+                 data-order="@u.OrgChartOrder">
+                <div class="d-flex align-items-start gap-2">
+                    <div class="org-avatar">@GetInitials(u.Name)</div>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="fw-bold text-dark text-truncate" style="font-size: 0.86rem;">@u.Name</div>
+                        <div class="text-muted small text-truncate" style="font-size: 0.75rem;">@pos</div>
+                        @if (u.Location != null)
+                        {
+                            <span class="org-tag-pill"><i class="bi bi-geo-alt me-1"></i>@u.Location.Name</span>
+                        }
+                    </div>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0" onclick="event.stopPropagation();">
+                        @if (hasChildren)
+                        {
+                            <button type="button" class="org-team-pill" onclick="toggleTeam('@collapseId', this)">
+                                @teamCount @(showInTeamLabel ? "in team" : "") <span class="org-caret">▲</span>
+                            </button>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(u.Email))
+                        {
+                            <a href="mailto:@u.Email" class="org-email-btn" title="@u.Email">
+                                <i class="bi bi-envelope"></i>
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            @if (hasChildren)
+            {
+                <div class="org-children-wrap" id="@collapseId">
+                    @foreach (var child in node.Children)
+                    {
+                        RenderNode(child, showInTeamLabel);
+                    }
+                </div>
+            }
+        </div>
+    }
+}
+
+<div class="container-fluid py-3 org-page-wrap" id="orgPageWrap">
+    <!-- Header Banner -->
+    <div class="org-header-banner">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="org-logo-circle">SG</div>
+                <div>
+                    <h1 class="h4 fw-bold mb-0">@Localizer["SG Group: Organization Chart"]</h1>
+                    <div class="small opacity-75">
+                        SG Group for Aesthetic Medicine · Opal New Cairo, Al-Jamal Tanta &amp; Surgical Practice · @Model.TotalMembers @Localizer["people"]
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                @if (canAdd)
+                {
+                    <button type="button" class="btn btn-light btn-sm fw-bold text-primary px-3" id="addMemberBtn" data-bs-toggle="modal" data-bs-target="#addMemberModal">
+                        <i class="bi bi-person-plus me-1"></i>@Localizer["Add Member"]
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="flex-grow-1" style="max-width: 420px;">
+                <input type="text" id="orgSearchInput" class="form-control form-control-sm border-0 py-2 px-3"
+                       placeholder="@Localizer["Search a person, position, or department..."]"
+                       oninput="filterOrgChart(this.value)" />
+            </div>
+            <button type="button" class="org-toolbar-btn" onclick="expandAllTeams()">
+                <i class="bi bi-arrows-expand me-1"></i>@Localizer["Expand all"]
+            </button>
+            <button type="button" class="org-toolbar-btn" onclick="collapseAllTeams()">
+                <i class="bi bi-arrows-collapse me-1"></i>@Localizer["Collapse all"]
+            </button>
+            <button type="button" class="org-toolbar-btn" id="switchDesignBtn" onclick="toggleOrgDesign()">
+                <i class="bi bi-palette me-1"></i><span id="switchDesignLabel">@Localizer["Switch Design: Corporate"]</span>
+            </button>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- ==================== VIEW 1: CURRENT SERVICE CORE TREE DESIGN ==================== -->
+    <div id="orgDesignCurrent" class="org-tree-canvas">
+        <div class="org-top-tier">
+            @if (founderUser != null)
+            {
+                <div class="org-founder-card org-node-wrapper"
+                     data-name="@founderUser.Name.ToLowerInvariant()"
+                     data-position="founder and medical director"
+                     data-dept="@(founderUser.Department?.ToLowerInvariant() ?? "")"
+                     data-email="@founderUser.Email?.ToLowerInvariant()"
+                     onclick="openUserModal(this)"
+                     data-id="@founderUser.Id"
+                     data-name="@founderUser.Name"
+                     data-initials="SG"
+                     data-position="@(string.IsNullOrWhiteSpace(founderUser.Position) ? "Founder and Medical Director" : founderUser.Position)"
+                     data-raw-position="@(founderUser.Position ?? "Founder and Medical Director")"
+                     data-email="@founderUser.Email"
+                     data-phone="@(founderUser.PhoneNumber ?? "")"
+                     data-dept="@(founderUser.Department ?? "Executive")"
+                     data-location-id="@(founderUser.LocationId?.ToString() ?? "")"
+                     data-location="@(founderUser.Location?.Name ?? "")"
+                     data-role="@(founderUser.Role ?? "Admin")"
+                     data-reports-to=""
+                     data-is-top="true"
+                     data-order="@founderUser.OrgChartOrder">
+                    <div class="fw-bold fs-5">Prof. Samir Ghoraba</div>
+                    <div class="text-muted small">Founder and Medical Director</div>
+                </div>
+            }
+            else
+            {
+                <div class="org-founder-card">
+                    <div class="fw-bold fs-5">Prof. Samir Ghoraba</div>
+                    <div class="text-muted small">Founder and Medical Director</div>
+                </div>
+            }
+            <div class="org-vline"></div>
+
+            @foreach (var exec in topExecsFiltered)
+            {
+                var execPos = string.IsNullOrWhiteSpace(exec.Position) ? (exec.Role ?? "Executive") : exec.Position;
+                <div class="org-exec-card org-node-wrapper"
+                     data-name="@exec.Name?.ToLowerInvariant()"
+                     data-position="@execPos.ToLowerInvariant()"
+                     data-dept="@(exec.Department?.ToLowerInvariant() ?? "")"
+                     data-email="@exec.Email?.ToLowerInvariant()"
+                     onclick="openUserModal(this)"
+                     data-id="@exec.Id"
+                     data-name="@exec.Name"
+                     data-initials="@GetInitials(exec.Name)"
+                     data-position="@execPos"
+                     data-raw-position="@(exec.Position ?? "")"
+                     data-email="@exec.Email"
+                     data-phone="@(exec.PhoneNumber ?? "")"
+                     data-dept="@(exec.Department ?? "")"
+                     data-location-id="@(exec.LocationId?.ToString() ?? "")"
+                     data-location="@(exec.Location?.Name ?? "")"
+                     data-role="@(exec.Role ?? "User")"
+                     data-reports-to-id="@(exec.ReportsToId?.ToString() ?? "")"
+                     data-reports-to="@(exec.ReportsTo?.Name ?? "Prof. Samir Ghoraba")"
+                     data-is-top="@exec.IsOrgTop.ToString().ToLower()"
+                     data-order="@exec.OrgChartOrder">
+                    <div class="fw-bold fs-6">@exec.Name</div>
+                    <div class="small opacity-90">@execPos</div>
+                </div>
+                <div class="org-vline"></div>
+            }
+        </div>
+
+        @if (Model.Departments.Any())
+        {
+            <div class="org-branches-row">
+                @foreach (var dept in Model.Departments)
+                {
+                    var deptId = "tree-dept-body-" + System.Text.RegularExpressions.Regex.Replace(dept.DepartmentName, @"[^a-zA-Z0-9]", "_");
+                    <div class="org-dept-branch">
+                        <div class="org-dept-box d-flex justify-content-between align-items-center" onclick="toggleDept('@deptId', this)">
+                            <div class="min-w-0">
+                                <div class="fw-bold text-truncate">@dept.DepartmentName</div>
+                                @if (!string.IsNullOrWhiteSpace(dept.HeadName))
+                                {
+                                    <div class="smaller-2 opacity-75 text-truncate">@dept.HeadName</div>
+                                }
+                            </div>
+                            <div class="d-flex align-items-center gap-1 flex-shrink-0 ms-2">
+                                <span class="org-dept-count">@dept.TotalCount</span>
+                                <span class="dept-caret small">▲</span>
+                            </div>
+                        </div>
+
+                        <div class="org-dept-body" id="@deptId">
+                            @foreach (var root in dept.Roots)
+                            {
+                                RenderNode(root, false);
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (Model.BiovitaDepartments.Any())
+        {
+            <div class="mt-5 pt-3 border-top">
+                <div class="d-flex justify-content-between align-items-center mb-3 px-2">
+                    <div>
+                        <h4 class="fw-bold mb-0"><i class="bi bi-diagram-3 me-2 text-primary"></i>Biovita</h4>
+                        <div class="small text-muted">Biovita, Tiaa &amp; iGenetx</div>
+                    </div>
+                    <span class="badge bg-primary rounded-pill px-3 py-2">@Model.BiovitaTotalMembers @Localizer["people"]</span>
+                </div>
+                <div class="org-branches-row">
+                    @foreach (var dept in Model.BiovitaDepartments)
+                    {
+                        var bioDeptId = "tree-bio-body-" + System.Text.RegularExpressions.Regex.Replace(dept.DepartmentName, @"[^a-zA-Z0-9]", "_");
+                        <div class="org-dept-branch">
+                            <div class="org-dept-box d-flex justify-content-between align-items-center" onclick="toggleDept('@bioDeptId', this)">
+                                <div class="min-w-0">
+                                    <div class="fw-bold text-truncate">@dept.DepartmentName</div>
+                                    @if (!string.IsNullOrWhiteSpace(dept.HeadName))
+                                    {
+                                        <div class="smaller-2 opacity-75 text-truncate">@dept.HeadName</div>
+                                    }
+                                </div>
+                                <div class="d-flex align-items-center gap-1 flex-shrink-0 ms-2">
+                                    <span class="org-dept-count">@dept.TotalCount</span>
+                                    <span class="dept-caret small">▲</span>
+                                </div>
+                            </div>
+                            <div class="org-dept-body" id="@bioDeptId">
+                                @foreach (var root in dept.Roots)
+                                {
+                                    RenderNode(root, false);
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- ==================== VIEW 2: SG CORPORATE DESIGN (REFERENCE SCREENSHOTS) ==================== -->
+    <div id="orgDesignCorporate" style="display: none;">
+        <div class="corp-top-tier">
+            @if (founderUser != null)
+            {
+                <div class="corp-exec-card org-node-wrapper"
+                     data-name="@founderUser.Name.ToLowerInvariant()"
+                     data-position="founder and medical director"
+                     data-dept="@(founderUser.Department?.ToLowerInvariant() ?? "")"
+                     data-email="@founderUser.Email?.ToLowerInvariant()"
+                     onclick="openUserModal(this)"
+                     data-id="@founderUser.Id"
+                     data-name="@founderUser.Name"
+                     data-initials="SG"
+                     data-position="@(string.IsNullOrWhiteSpace(founderUser.Position) ? "Founder and Medical Director" : founderUser.Position)"
+                     data-raw-position="@(founderUser.Position ?? "Founder and Medical Director")"
+                     data-email="@founderUser.Email"
+                     data-phone="@(founderUser.PhoneNumber ?? "")"
+                     data-dept="@(founderUser.Department ?? "Executive")"
+                     data-location-id="@(founderUser.LocationId?.ToString() ?? "")"
+                     data-location="@(founderUser.Location?.Name ?? "")"
+                     data-role="@(founderUser.Role ?? "Admin")"
+                     data-reports-to=""
+                     data-is-top="true"
+                     data-order="@founderUser.OrgChartOrder">
+                    <div class="fw-bold text-dark fs-5">Prof. Samir Ghoraba</div>
+                    <div class="text-muted small">Founder and Medical Director</div>
+                </div>
+            }
+            else
+            {
+                <div class="corp-exec-card">
+                    <div class="fw-bold text-dark fs-5">Prof. Samir Ghoraba</div>
+                    <div class="text-muted small">Founder and Medical Director</div>
+                </div>
+            }
+            <div class="corp-connector"></div>
+
+            @foreach (var exec in topExecsFiltered)
+            {
+                var execPos = string.IsNullOrWhiteSpace(exec.Position) ? (exec.Role ?? "Chief Executive Officer") : exec.Position;
+                <div class="corp-exec-card org-node-wrapper"
+                     data-name="@exec.Name?.ToLowerInvariant()"
+                     data-position="@execPos.ToLowerInvariant()"
+                     data-dept="@(exec.Department?.ToLowerInvariant() ?? "")"
+                     data-email="@exec.Email?.ToLowerInvariant()"
+                     onclick="openUserModal(this)"
+                     data-id="@exec.Id"
+                     data-name="@exec.Name"
+                     data-initials="@GetInitials(exec.Name)"
+                     data-position="@execPos"
+                     data-raw-position="@(exec.Position ?? "")"
+                     data-email="@exec.Email"
+                     data-phone="@(exec.PhoneNumber ?? "")"
+                     data-dept="@(exec.Department ?? "")"
+                     data-location-id="@(exec.LocationId?.ToString() ?? "")"
+                     data-location="@(exec.Location?.Name ?? "")"
+                     data-role="@(exec.Role ?? "User")"
+                     data-reports-to-id="@(exec.ReportsToId?.ToString() ?? "")"
+                     data-reports-to="@(exec.ReportsTo?.Name ?? "Prof. Samir Ghoraba")"
+                     data-is-top="@exec.IsOrgTop.ToString().ToLower()"
+                     data-order="@exec.OrgChartOrder">
+                    <div class="fw-bold text-dark fs-6">@exec.Name</div>
+                    <div class="text-muted small">@execPos</div>
+                </div>
+                <div class="corp-connector"></div>
+            }
+        </div>
+
+        <div class="corp-group-bar">
+            <div>
+                <div class="fw-bold fs-5">SG Group</div>
+                <div class="small opacity-75">Opal New Cairo, Al-Jamal Tanta, customer service and clinic marketing, plus Prof. Samir Ghoraba's practice</div>
+            </div>
+            <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3 py-2">
+                @Model.SgGroupTotalMembers @Localizer["people"]
+            </span>
+        </div>
+
+        <div class="corp-group-container">
+            @if (Model.Departments.Any())
+            {
+                <div class="corp-dept-grid">
+                    @foreach (var dept in Model.Departments)
+                    {
+                        var corpDeptId = "corp-dept-body-" + System.Text.RegularExpressions.Regex.Replace(dept.DepartmentName, @"[^a-zA-Z0-9]", "_");
+                        <div class="corp-dept-col">
+                            <div class="corp-dept-header" onclick="toggleDept('@corpDeptId', this)">
+                                <div>
+                                    <div class="fw-bold text-dark">@dept.DepartmentName</div>
+                                    @if (!string.IsNullOrWhiteSpace(dept.HeadName))
+                                    {
+                                        <div class="small text-muted">@dept.HeadName</div>
+                                    }
+                                </div>
+                                <div class="d-flex align-items-center gap-1">
+                                    <span class="corp-dept-count">@dept.TotalCount</span>
+                                    <span class="dept-caret small text-muted">▲</span>
+                                </div>
+                            </div>
+
+                            <div class="org-dept-body-corp" id="@corpDeptId">
+                                @foreach (var root in dept.Roots)
+                                {
+                                    RenderNode(root, true);
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        @if (Model.BiovitaDepartments.Any())
+        {
+            <div class="corp-group-bar mt-4">
+                <div>
+                    <div class="fw-bold fs-5">Biovita</div>
+                    <div class="small opacity-75">Biovita, Tiaa &amp; iGenetx</div>
+                </div>
+                <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3 py-2">
+                    @Model.BiovitaTotalMembers @Localizer["people"]
+                </span>
+            </div>
+
+            <div class="corp-group-container">
+                <div class="corp-dept-grid">
+                    @foreach (var dept in Model.BiovitaDepartments)
+                    {
+                        var corpBioDeptId = "corp-bio-body-" + System.Text.RegularExpressions.Regex.Replace(dept.DepartmentName, @"[^a-zA-Z0-9]", "_");
+                        <div class="corp-dept-col">
+                            <div class="corp-dept-header" onclick="toggleDept('@corpBioDeptId', this)">
+                                <div>
+                                    <div class="fw-bold text-dark">@dept.DepartmentName</div>
+                                    @if (!string.IsNullOrWhiteSpace(dept.HeadName))
+                                    {
+                                        <div class="small text-muted">@dept.HeadName</div>
+                                    }
+                                </div>
+                                <div class="d-flex align-items-center gap-1">
+                                    <span class="corp-dept-count">@dept.TotalCount</span>
+                                    <span class="dept-caret small text-muted">▲</span>
+                                </div>
+                            </div>
+
+                            <div class="org-dept-body-corp" id="@corpBioDeptId">
+                                @foreach (var root in dept.Roots)
+                                {
+                                    RenderNode(root, true);
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- User Details Modal -->
+<div class="modal fade" id="orgUserModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <div class="modal-header border-0 text-white" style="background: linear-gradient(135deg, var(--sc-primary) 0%, #1e3a8a 100%); border-radius: 16px 16px 0 0;">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="org-avatar bg-white text-primary" id="modalUserInitials" style="width:44px;height:44px;font-size:1rem;">SG</div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="modalUserName">User Name</h5>
+                        <div class="small opacity-75" id="modalUserPosition">Position</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <div class="text-muted small fw-semibold">@Localizer["Position"]</div>
+                        <div class="fw-bold" id="modalDetailPosition">-</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-muted small fw-semibold">@Localizer["Email"]</div>
+                        <a href="#" id="modalDetailEmail" class="text-decoration-none fw-medium">-</a>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-muted small fw-semibold">@Localizer["Phone"]</div>
+                        <a href="#" id="modalDetailPhone" class="text-decoration-none fw-medium">-</a>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-muted small fw-semibold">@Localizer["Department"]</div>
+                        <div id="modalDetailDept">-</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-muted small fw-semibold">@Localizer["Location"]</div>
+                        <div id="modalDetailLocation">-</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-muted small fw-semibold">@Localizer["Reports To"]</div>
+                        <div id="modalDetailReportsTo">-</div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-muted small fw-semibold">@Localizer["System Role"]</div>
+                        <span class="badge bg-light text-dark border" id="modalDetailRole">-</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0 px-4 pb-4 d-flex justify-content-between">
+                <div class="d-flex gap-2">
+                    @if (canEdit)
+                    {
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="openEditFromDetails()">
+                            <i class="bi bi-pencil me-1"></i>@Localizer["Edit"]
+                        </button>
+                    }
+                    @if (canDelete)
+                    {
+                        <form asp-action="RemoveMember" method="post" id="removeMemberForm" onsubmit="return confirm('@Localizer["Remove this member from the Organization Chart?"]');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" id="removeMemberId" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-trash me-1"></i>@Localizer["Remove"]
+                            </button>
+                        </form>
+                    }
+                </div>
+                <a href="#" id="modalShowProfileBtn" class="btn btn-primary px-4">
+                    <i class="bi bi-person-badge me-1"></i>@Localizer["Show Profile"]
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (canAdd)
+{
+    <div class="modal fade" id="addMemberModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                <div class="modal-header border-0 text-white" style="background: linear-gradient(135deg, var(--sc-primary) 0%, #1e3a8a 100%); border-radius: 16px 16px 0 0;">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-person-plus me-2"></i>@Localizer["Add to Organization Chart"]</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form asp-action="AddMember" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-body p-4">
+                        @if (hiddenUsers.Any())
+                        {
+                            <div class="mb-3">
+                                <label class="form-label fw-600 small">@Localizer["Select Existing User (Optional)"]</label>
+                                <select name="existingUserId" id="addExistingUserSelect" class="form-select" onchange="toggleNewUserFields(this.value)">
+                                    <option value="">-- @Localizer["Create New User"] --</option>
+                                    @foreach (var hu in hiddenUsers)
+                                    {
+                                        <option value="@hu.Id">@hu.Name (@hu.Email)</option>
+                                    }
+                                </select>
+                            </div>
+                        }
+                        <div class="row g-3" id="newUserFields">
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Full Name"]</label>
+                                <input type="text" name="name" class="form-control" placeholder="e.g. Mohamed El Shenawy" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Email"]</label>
+                                <input type="email" name="email" class="form-control" placeholder="name@sggroup.com" />
+                            </div>
+                        </div>
+                        <div class="row g-3 mt-1">
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Position"]</label>
+                                <input type="text" name="position" class="form-control" placeholder="e.g. Marketing Director" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Phone"]</label>
+                                <input type="text" name="phoneNumber" class="form-control" placeholder="+20..." />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-600 small">@Localizer["Department"]</label>
+                                <select name="department" class="form-select">
+                                    <option value="">General</option>
+                                    @foreach (var d in departments)
+                                    {
+                                        <option value="@d">@d</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-600 small">@Localizer["Location"]</label>
+                                <select name="locationId" class="form-select">
+                                    <option value="0">-- All / None --</option>
+                                    @foreach (var l in locations)
+                                    {
+                                        <option value="@l.Id">@l.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-600 small">@Localizer["Role"]</label>
+                                <select name="role" class="form-select">
+                                    @foreach (var r in roles)
+                                    {
+                                        <option value="@r" selected="@(r == "User")">@r</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Reports To"]</label>
+                                <select name="reportsToId" class="form-select">
+                                    <option value="">-- @Localizer["Department Root / Top"] --</option>
+                                    @foreach (var u in allUsers)
+                                    {
+                                        <option value="@u.Id">@u.Name (@(string.IsNullOrWhiteSpace(u.Position) ? u.Role : u.Position))</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-600 small">@Localizer["Sort Order"]</label>
+                                <input type="number" name="orgChartOrder" class="form-control" value="0" />
+                            </div>
+                            <div class="col-md-3 d-flex align-items-end">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" name="isOrgTop" value="true" id="addIsOrgTop" />
+                                    <label class="form-check-label fw-600 small" for="addIsOrgTop">@Localizer["Set as Top Chart"]</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Localizer["Cancel"]</button>
+                        <button type="submit" class="btn btn-primary px-4">@Localizer["Save Member"]</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@if (canEdit)
+{
+    <div class="modal fade" id="editMemberModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                <div class="modal-header border-0 text-white" style="background: linear-gradient(135deg, var(--sc-primary) 0%, #1e3a8a 100%); border-radius: 16px 16px 0 0;">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2"></i>@Localizer["Edit Organization Chart Member"]</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form asp-action="UpdateMember" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" id="editOrgId" />
+                    <div class="modal-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Full Name"]</label>
+                                <input type="text" name="name" id="editOrgName" class="form-control" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Email"]</label>
+                                <input type="email" name="email" id="editOrgEmail" class="form-control" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Position"]</label>
+                                <input type="text" name="position" id="editOrgPosition" class="form-control" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Phone"]</label>
+                                <input type="text" name="phoneNumber" id="editOrgPhone" class="form-control" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Department"]</label>
+                                <select name="department" id="editOrgDept" class="form-select">
+                                    <option value="">General</option>
+                                    @foreach (var d in departments)
+                                    {
+                                        <option value="@d">@d</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Location"]</label>
+                                <select name="locationId" id="editOrgLocation" class="form-select">
+                                    <option value="0">-- All / None --</option>
+                                    @foreach (var l in locations)
+                                    {
+                                        <option value="@l.Id">@l.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Reports To"]</label>
+                                <select name="reportsToId" id="editOrgReportsTo" class="form-select">
+                                    <option value="">-- @Localizer["Department Root / Top"] --</option>
+                                    @foreach (var u in allUsers)
+                                    {
+                                        <option value="@u.Id">@u.Name (@(string.IsNullOrWhiteSpace(u.Position) ? u.Role : u.Position))</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-600 small">@Localizer["Sort Order"]</label>
+                                <input type="number" name="orgChartOrder" id="editOrgOrder" class="form-control" value="0" />
+                            </div>
+                            <div class="col-md-3 d-flex align-items-end">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" name="isOrgTop" value="true" id="editOrgIsTop" />
+                                    <label class="form-check-label fw-600 small" for="editOrgIsTop">@Localizer["Set as Top Chart"]</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Localizer["Cancel"]</button>
+                        <button type="submit" class="btn btn-primary px-4">@Localizer["Save Changes"]</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+<script>
+    let currentSelectedUser = null;
+    let activeDesign = localStorage.getItem('orgChartDesign') || 'current';
+
+    function applyOrgDesign(mode) {
+        activeDesign = mode === 'corporate' ? 'corporate' : 'current';
+        localStorage.setItem('orgChartDesign', activeDesign);
+
+        const wrap = document.getElementById('orgPageWrap');
+        const currentView = document.getElementById('orgDesignCurrent');
+        const corpView = document.getElementById('orgDesignCorporate');
+        const label = document.getElementById('switchDesignLabel');
+        const addBtn = document.getElementById('addMemberBtn');
+
+        if (activeDesign === 'corporate') {
+            wrap.classList.add('design-corporate');
+            currentView.style.display = 'none';
+            corpView.style.display = '';
+            label.textContent = '@Localizer["Switch Design: Current"]';
+            if (addBtn) {
+                addBtn.classList.remove('text-primary');
+                addBtn.classList.add('text-danger');
+            }
+        } else {
+            wrap.classList.remove('design-corporate');
+            currentView.style.display = '';
+            corpView.style.display = 'none';
+            label.textContent = '@Localizer["Switch Design: Corporate"]';
+            if (addBtn) {
+                addBtn.classList.remove('text-danger');
+                addBtn.classList.add('text-primary');
+            }
+        }
+    }
+
+    function toggleOrgDesign() {
+        applyOrgDesign(activeDesign === 'current' ? 'corporate' : 'current');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        applyOrgDesign(activeDesign);
+    });
+
+    function toggleDept(id, boxEl) {
+        const body = document.getElementById(id);
+        if (!body) return;
+        const isHidden = body.style.display === 'none';
+        body.style.display = isHidden ? '' : 'none';
+        const caret = boxEl.querySelector('.dept-caret');
+        if (caret) caret.textContent = isHidden ? '▲' : '▼';
+    }
+
+    function toggleTeam(id, btn) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const isHidden = el.style.display === 'none';
+        el.style.display = isHidden ? '' : 'none';
+        const caret = btn.querySelector('.org-caret');
+        if (caret) caret.textContent = isHidden ? '▲' : '▼';
+    }
+
+    function expandAllTeams() {
+        document.querySelectorAll('.org-dept-body, .org-dept-body-corp').forEach(el => el.style.display = '');
+        document.querySelectorAll('.dept-caret').forEach(c => c.textContent = '▲');
+        document.querySelectorAll('.org-children-wrap').forEach(el => el.style.display = '');
+        document.querySelectorAll('.org-caret').forEach(c => c.textContent = '▲');
+    }
+
+    function collapseAllTeams() {
+        document.querySelectorAll('.org-dept-body, .org-dept-body-corp').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.dept-caret').forEach(c => c.textContent = '▼');
+        document.querySelectorAll('.org-children-wrap').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.org-caret').forEach(c => c.textContent = '▼');
+    }
+
+    function filterOrgChart(term) {
+        const q = (term || '').trim().toLowerCase();
+        const wrappers = document.querySelectorAll('.org-node-wrapper');
+        if (!q) {
+            wrappers.forEach(w => {
+                const card = (w.classList.contains('org-founder-card') || w.classList.contains('org-exec-card') || w.classList.contains('corp-exec-card'))
+                    ? w
+                    : w.querySelector(':scope > .org-node-card');
+                if (card) card.classList.remove('org-match');
+            });
+            return;
+        }
+        expandAllTeams();
+        wrappers.forEach(w => {
+            const name = w.dataset.name || '';
+            const pos = w.dataset.position || '';
+            const dept = w.dataset.dept || '';
+            const email = w.dataset.email || '';
+            const match = name.includes(q) || pos.includes(q) || dept.includes(q) || email.includes(q);
+            const card = (w.classList.contains('org-founder-card') || w.classList.contains('org-exec-card') || w.classList.contains('corp-exec-card'))
+                ? w
+                : w.querySelector(':scope > .org-node-card');
+            if (card) card.classList.toggle('org-match', match);
+        });
+    }
+
+    function openUserModal(el) {
+        const d = el.dataset;
+        const name = d.name || d.rawName || '';
+        const position = d.position || d.rawPosition || d.role || '';
+        const email = d.email || '';
+        const phone = d.phone || '';
+        const dept = d.dept || '-';
+        const loc = d.location || '-';
+        const reportsTo = d.reportsTo || 'Top Level';
+        const role = d.role || 'User';
+
+        currentSelectedUser = {
+            id: d.id,
+            name: name,
+            email: email,
+            rawPosition: d.rawPosition || '',
+            phone: phone,
+            dept: d.dept || '',
+            locationId: d.locationId || '0',
+            reportsToId: d.reportsToId || '',
+            isTop: d.isTop === 'true',
+            order: d.order || '0'
+        };
+
+        document.getElementById('modalUserInitials').textContent = d.initials || 'SG';
+        document.getElementById('modalUserName').textContent = name;
+        document.getElementById('modalUserPosition').textContent = position;
+        document.getElementById('modalDetailPosition').textContent = position || '-';
+
+        const emailEl = document.getElementById('modalDetailEmail');
+        emailEl.textContent = email || '-';
+        emailEl.href = email ? ('mailto:' + email) : '#';
+
+        const phoneEl = document.getElementById('modalDetailPhone');
+        phoneEl.textContent = phone || 'Not provided';
+        phoneEl.href = phone ? ('tel:' + phone) : '#';
+
+        document.getElementById('modalDetailDept').textContent = dept || '-';
+        document.getElementById('modalDetailLocation').textContent = loc || '-';
+        document.getElementById('modalDetailReportsTo').textContent = reportsTo || 'Top Level';
+        document.getElementById('modalDetailRole').textContent = role;
+
+        const profileHref = @(canManageUsers ? "true" : "false")
+            ? ('/UsersManager/Details/' + d.id)
+            : ('/OrgChart/Profile/' + d.id);
+        document.getElementById('modalShowProfileBtn').href = profileHref;
+
+        const removeIdEl = document.getElementById('removeMemberId');
+        if (removeIdEl) removeIdEl.value = d.id;
+
+        new bootstrap.Modal(document.getElementById('orgUserModal')).show();
+    }
+
+    function openEditFromDetails() {
+        if (!currentSelectedUser) return;
+        const detailsModal = bootstrap.Modal.getInstance(document.getElementById('orgUserModal'));
+        if (detailsModal) detailsModal.hide();
+
+        document.getElementById('editOrgId').value = currentSelectedUser.id;
+        document.getElementById('editOrgName').value = currentSelectedUser.name;
+        document.getElementById('editOrgEmail').value = currentSelectedUser.email;
+        document.getElementById('editOrgPosition').value = currentSelectedUser.rawPosition;
+        document.getElementById('editOrgPhone').value = currentSelectedUser.phone;
+        document.getElementById('editOrgDept').value = currentSelectedUser.dept;
+        document.getElementById('editOrgLocation').value = currentSelectedUser.locationId || '0';
+        document.getElementById('editOrgReportsTo').value = currentSelectedUser.reportsToId || '';
+        document.getElementById('editOrgIsTop').checked = currentSelectedUser.isTop;
+        document.getElementById('editOrgOrder').value = currentSelectedUser.order || '0';
+
+        new bootstrap.Modal(document.getElementById('editMemberModal')).show();
+    }
+
+    function toggleNewUserFields(val) {
+        const box = document.getElementById('newUserFields');
+        if (box) box.style.display = val ? 'none' : '';
+    }
+</script>

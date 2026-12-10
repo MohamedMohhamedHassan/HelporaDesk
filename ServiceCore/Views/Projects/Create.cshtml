@@ -9,7 +9,10 @@
         <div class="col-md-8">
             <div class="card shadow-sm border-0">
                 <div class="card-header bg-white py-3">
-                    <h5 class="mb-0 fw-bold">Create New Project</h5>
+                    <div class="section-signature">
+                        <div class="section-signature__eyebrow">Project workspace</div>
+                        <h1 class="section-signature__title">Create New Project</h1>
+                    </div>
                 </div>
                 <div class="card-body">
                     <form asp-action="Create">
@@ -23,7 +26,8 @@
 
                         <div class="mb-3">
                             <label asp-for="Description" class="form-label">Description</label>
-                            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                            <textarea class="form-control bg-light border-0" asp-for="Description" rows="12"
+                              placeholder="Detailed Project steps..."></textarea>
                             <span asp-validation-for="Description" class="text-danger"></span>
                         </div>
 
@@ -48,37 +52,100 @@
                             </div>
                         </div>
 
-                        <div class="mb-3">
-                            <label asp-for="TeamLeadId" class="form-label">Team Lead</label>
-                            <select asp-for="TeamLeadId" class="form-select" asp-items="ViewBag.TeamLeadId">
-                                <option value="">Select Team Lead...</option>
-                            </select>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Team Members</label>
-                            <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto;">
-                                @foreach (var user in (List<ServiceCore.Models.User>)ViewData["AllUsers"])
-                                {
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="teamMemberIds" value="@user.Id" id="team_@user.Id">
-                                        <label class="form-check-label" for="team_@user.Id">
-                                            @user.Name (@user.Role)
-                                        </label>
-                                    </div>
-                                }
+                        @if (ViewBag.ForceTeamLead == true)
+                        {
+                            <div class="mb-3">
+                                <label class="form-label text-muted">Team Lead</label>
+                                <input type="text" class="form-control" value="Assigned to Creator by Policy" disabled />
+                                <!-- Controller will enforce this on the backend -->
                             </div>
-                            <small class="text-muted">Select users who can be assigned tasks in this project</small>
+                        }
+                        else
+                        {
+                            <div class="mb-3">
+                                <label asp-for="TeamLeadId" class="form-label">Team Lead</label>
+                                <select asp-for="TeamLeadId" class="form-select" asp-items="ViewBag.TeamLeadId">
+                                    <option value="">Select Team Lead...</option>
+                                </select>
+                            </div>
+                        }
+
+                        @if (ViewBag.Locations != null)
+                        {
+                            <div class="mb-3">
+                                <label asp-for="LocationId" class="form-label">Location</label>
+                                <select asp-for="LocationId" class="form-select" asp-items="ViewBag.Locations">
+                                    <option value="">-- All Locations / Global --</option>
+                                </select>
+                            </div>
+                        }
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Team Members</label>
+                                <div class="border rounded p-3 bg-light" style="max-height: 200px; overflow-y: auto;">
+                                    @foreach (var user in (List<ServiceCore.Models.User>)ViewData["AllUsers"])
+                                    {
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="teamMemberIds" value="@user.Id" id="team_@user.Id">
+                                            <label class="form-check-label" for="team_@user.Id">
+                                                @user.Name (@user.Role)
+                                            </label>
+                                        </div>
+                                    }
+                                </div>
+                                <small class="text-muted">Can be assigned tasks</small>
+                            </div>
+                            
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Follow-Up Members</label>
+                                <div class="border rounded p-3 bg-light" style="max-height: 200px; overflow-y: auto;">
+                                    @foreach (var group in ((List<ServiceCore.Models.User>)ViewData["FollowUpUsers"]).GroupBy(u => u.Department))
+                                    {
+                                        <h6 class="mt-2 mb-1 border-bottom pb-1" style="font-size:0.85rem; color:var(--text-secondary);">@(string.IsNullOrEmpty(group.Key) ? "No Department" : group.Key)</h6>
+                                        @foreach(var user in group)
+                                        {
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="followUpIds" value="@user.Id" id="fu_@user.Id">
+                                                <label class="form-check-label" for="fu_@user.Id">
+                                                    @user.Name (@user.Role)
+                                                </label>
+                                            </div>
+                                        }
+                                    }
+                                </div>
+                                <small class="text-muted">Can view and follow up</small>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Executive Members</label>
+                                <div class="border rounded p-3 bg-light" style="max-height: 200px; overflow-y: auto;">
+                                    @foreach (var group in ((List<ServiceCore.Models.User>)ViewData["ExecutiveUsers"]).GroupBy(u => u.Department))
+                                    {
+                                        <h6 class="mt-2 mb-1 border-bottom pb-1" style="font-size:0.85rem; color:var(--text-secondary);">@(string.IsNullOrEmpty(group.Key) ? "No Department" : group.Key)</h6>
+                                        @foreach(var user in group)
+                                        {
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="execIds" value="@user.Id" id="exec_@user.Id">
+                                                <label class="form-check-label" for="exec_@user.Id">
+                                                    @user.Name (@user.Role)
+                                                </label>
+                                            </div>
+                                        }
+                                    }
+                                </div>
+                                <small class="text-muted">High-level oversight</small>
+                            </div>
                         </div>
 
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label asp-for="StartDate" class="form-label">Start Date</label>
-                                <input asp-for="StartDate" class="form-control" type="date" />
+                                <input asp-for="StartDate" class="form-control" type="datetime-local" />
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label asp-for="EndDate" class="form-label">End Date</label>
-                                <input asp-for="EndDate" class="form-control" type="date" />
+                                <input asp-for="EndDate" class="form-control" type="datetime-local" />
                             </div>
                         </div>
 
@@ -92,3 +159,11 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script src="~/lib/tinymce/tinymce.min.js"></script>
+    <script src="~/js/tinymce-local-init.js" asp-append-version="true"></script>
+}

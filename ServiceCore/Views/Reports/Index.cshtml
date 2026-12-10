@@ -7,6 +7,8 @@
     var userWorkload = ViewBag.UserWorkload;
     var velocity = ViewBag.Velocity;
     var solutionStats = ViewBag.SolutionStats;
+    var problemStats = ViewBag.ProblemStats;
+    var changeStats = ViewBag.ChangeStats;
 }
 
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-5 d-print-none">
@@ -24,6 +26,11 @@
             </div>
         </div>
         <div class="d-flex gap-2">
+            <secure-content asp-authorize="@ServiceCore.Constants.Permissions.UI_PrintReport">
+            <button class="btn btn-outline-primary" onclick="handleSelectivePrint()">
+                <i class="bi bi-printer"></i> Print Report
+            </button>
+            </secure-content>
             <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#reportOptionsModal">
                 <i class="bi bi-gear"></i> Report Options
             </button>
@@ -61,15 +68,25 @@
                             <label class="form-check-label fw-600" for="checkSolutions">Knowledge Base & Solutions</label>
                             <input class="form-check-input" type="checkbox" id="checkSolutions" checked>
                         </div>
+                        <div class="form-check form-switch p-0 d-flex align-items-center justify-content-between">
+                            <label class="form-check-label fw-600" for="checkProblems">Problem Analysis & RCA</label>
+                            <input class="form-check-input" type="checkbox" id="checkProblems" checked>
+                        </div>
+                        <div class="form-check form-switch p-0 d-flex align-items-center justify-content-between">
+                            <label class="form-check-label fw-600" for="checkChanges">Change Risk & Success</label>
+                            <input class="form-check-input" type="checkbox" id="checkChanges" checked>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0 d-flex gap-2">
                     <button type="button" class="btn btn-outline-primary btn-sm" onclick="handleSelectiveExport()">
                         <i class="bi bi-file-earmark-csv"></i> CSV
                     </button>
+                    <secure-content asp-authorize="@ServiceCore.Constants.Permissions.UI_PrintReport">
                     <button type="button" class="btn btn-primary btn-sm flex-grow-1" onclick="handleModernPdfExport()">
                         <i class="bi bi-file-earmark-pdf"></i> Download PDF Report
                     </button>
+                    </secure-content>
                 </div>
             </div>
         </div>
@@ -80,7 +97,7 @@
             <div>
                 <img src="~/images/helpora-desk-logo.png" style="height: 36px; width: auto;" alt="Helpora Desk" class="mb-2" />
                 <h1 class="h2 fw-bold mb-0">System Analytics Report</h1>
-                <p class="text-muted">Generated on @DateTime.Now.ToString("f")</p>
+                <p class="text-muted">Generated on @ServiceCore.Helpers.CairoTime.Now.ToString("f")</p>
             </div>
         </div>
     </div>
@@ -99,41 +116,50 @@
 
     <!-- Top Level Metrics -->
     <div class="row g-4 mb-4" id="sectionMetrics">
-        <div class="col-12 col-md-6 col-xl-3" id="metricAssets">
+        <div class="col-12 col-md-6 col-xl-2" id="metricAssets">
             <div class="card glass shadow-sm border-0 h-100 p-2">
                 <div class="card-body">
-                    <div class="text-secondary small text-uppercase fw-bold mb-1">Total Assets Value</div>
-                    <div class="h3 fw-bold mb-0 text-primary">$@assetStats.TotalValue.ToString("N0")</div>
-                    <div class="small text-muted mt-1">@assetStats.TotalCount total tracked items</div>
+                    <div class="text-secondary small text-uppercase fw-bold mb-1">Assets Value</div>
+                    <div class="h3 fw-bold mb-0 text-primary">EGP @assetStats.TotalValue.ToString("N0")</div>
+                    <div class="small text-muted mt-1">@assetStats.TotalCount total</div>
                 </div>
             </div>
         </div>
-        <div class="col-12 col-md-6 col-xl-3" id="metricContracts">
+        <div class="col-12 col-md-6 col-xl-2" id="metricContracts">
             <div class="card glass shadow-sm border-0 h-100 p-2">
                 <div class="card-body">
                     <div class="text-secondary small text-uppercase fw-bold mb-1">Contract Value</div>
-                    <div class="h3 fw-bold mb-0 text-success">$@contractStats.TotalValue.ToString("N0")</div>
+                    <div class="h3 fw-bold mb-0 text-success">EGP @contractStats.TotalValue.ToString("N0")</div>
                     <div class="small text-danger mt-1">
-                        <i class="bi bi-exclamation-circle text-danger"></i> @contractStats.UpcomingExpirations exp. soon
+                        <i class="bi bi-clock"></i> @contractStats.UpcomingExpirations exp.
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-12 col-md-6 col-xl-3" id="metricTickets">
+        <div class="col-12 col-md-6 col-xl-2" id="metricTickets">
             <div class="card glass shadow-sm border-0 h-100 p-2">
                 <div class="card-body">
-                    <div class="text-secondary small text-uppercase fw-bold mb-1">Ticket Resolution</div>
+                    <div class="text-secondary small text-uppercase fw-bold mb-1">Ticket Res.</div>
                     <div class="h3 fw-bold mb-0">@ticketStats.ResolvedLast30Days</div>
                     <div class="small text-muted mt-1">Last 30 days</div>
                 </div>
             </div>
         </div>
-        <div class="col-12 col-md-6 col-xl-3" id="metricMaintenance">
+        <div class="col-12 col-md-6 col-xl-2" id="metricProblems">
             <div class="card glass shadow-sm border-0 h-100 p-2">
                 <div class="card-body">
-                    <div class="text-secondary small text-uppercase fw-bold mb-1">Asset Maintenance</div>
-                    <div class="h3 fw-bold mb-0 text-warning">@assetStats.MaintenanceCount</div>
-                    <div class="small text-muted mt-1">Active tasks</div>
+                    <div class="text-secondary small text-uppercase fw-bold mb-1">Active Problems</div>
+                    <div class="h3 fw-bold mb-0 text-danger">@problemStats.Open</div>
+                    <div class="small text-muted mt-1">@problemStats.KnownErrors known errors</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-2" id="metricChanges">
+            <div class="card glass shadow-sm border-0 h-100 p-2">
+                <div class="card-body">
+                    <div class="text-secondary small text-uppercase fw-bold mb-1">Changes Tracked</div>
+                    <div class="h3 fw-bold mb-0 text-brand-blue">@changeStats.Total</div>
+                    <div class="small text-muted mt-1">@changeStats.EmergencyCount emergency type</div>
                 </div>
             </div>
         </div>
@@ -268,6 +294,69 @@
             </div>
         </div>
 
+        <div class="col-12 col-lg-6" id="sectionProblems">
+            <div class="card glass shadow-sm border-0 h-100">
+                <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0">Problem Analysis</h5>
+                    <span class="badge @(problemStats.WithRCA >= problemStats.Total * 0.8 ? "bg-success" : "bg-warning")">
+                        RCA IDENTIFIED: @(problemStats.Total > 0 ? (problemStats.WithRCA * 100 / problemStats.Total) : 100)%
+                    </span>
+                </div>
+                <div class="card-body px-4 pb-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <canvas id="problemStatusChart" style="max-height: 220px;"></canvas>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded-4 border">
+                                <div class="small fw-bold text-muted text-uppercase mb-2">Key Metrics</div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>Known Errors</span>
+                                    <span class="fw-bold text-primary">@problemStats.KnownErrors</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>Resolution Rate</span>
+                                    <span class="fw-bold text-success">@(problemStats.Total > 0 ? (problemStats.Resolved * 100 / problemStats.Total) : 100)%</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span>Open Impact</span>
+                                    <span class="fw-bold text-danger">High</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6" id="sectionChanges">
+            <div class="card glass shadow-sm border-0 h-100">
+                <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0">Change Risk & Success</h5>
+                    <div class="text-end text-muted small">
+                        Implementation Success: <span class="fw-bold text-success">@changeStats.ImplementationSuccessRate.ToString("0")%</span>
+                    </div>
+                </div>
+                <div class="card-body px-4 pb-4">
+                    <div class="row g-4 mb-3">
+                         <div class="col-6">
+                            <div class="p-2 border rounded text-center">
+                                <div class="small text-muted mb-1">Emergency</div>
+                                <div class="h4 fw-bold mb-0 text-danger">@changeStats.EmergencyCount</div>
+                            </div>
+                         </div>
+                         <div class="col-6">
+                            <div class="p-2 border rounded text-center">
+                                <div class="small text-muted mb-1">Total PRs</div>
+                                <div class="h4 fw-bold mb-0 text-primary">@changeStats.Total</div>
+                            </div>
+                         </div>
+                    </div>
+                    <canvas id="changeRiskChart" style="max-height: 200px;"></canvas>
+                </div>
+            </div>
+        </div>
+
         <div class="col-12" id="sectionSolutions">
             <div class="card glass shadow-sm border-0">
                 <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
@@ -312,16 +401,41 @@
     .fw-600 { font-weight: 600; }
     
     @@media print {
-        body { background: white !important; color: black !important; }
+        body { background: white !important; color: black !important; font-size: 10pt; }
         .sidebar, .topbar, .btn, .d-print-none { display: none !important; }
         .content { padding: 0 !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; }
-        .card { border: 1px solid #eee !important; box-shadow: none !important; break-inside: avoid; }
-        .glass { background: transparent !important; backdrop-filter: none !important; }
+        
+        .card { 
+            border: 1px solid #ddd !important; 
+            box-shadow: none !important; 
+            background: white !important;
+            break-inside: avoid; 
+        }
+        
+        .glass, .card-header, .card-body, .bg-light, .bg-primary-subtle, .bg-danger-subtle {
+            background: white !important;
+            background-color: white !important;
+            backdrop-filter: none !important;
+            border-color: #ddd !important;
+        }
+
+        .avatar {
+            background: white !important;
+            color: black !important;
+            border: 1px solid #ddd !important;
+        }
+
         .row { display: flex !important; flex-wrap: wrap !important; }
         .col-lg-6, .col-xl-3, .col-md-6 { width: 48% !important; display: inline-block !important; margin: 1% !important; }
         .col-lg-8 { width: 64% !important; display: inline-block !important; }
         .col-lg-4 { width: 32% !important; display: inline-block !important; }
         canvas { max-width: 100% !important; height: auto !important; }
+        
+        .badge {
+            border: 1px solid #000 !important;
+            color: #000 !important;
+            background: #fff !important;
+        }
     }
 </style>
 
@@ -339,12 +453,17 @@
         const workloadData     = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(userWorkload));
         const contractData     = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(contractStats.ByStatus));
         const solutionTopics   = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(solutionStats.TopTopics));
+        const problemMetrics   = { total: @problemStats.Total, open: @problemStats.Open, resolved: @problemStats.Resolved, knownErrors: @problemStats.KnownErrors, withRca: @problemStats.WithRCA };
+        const changeRiskData   = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(changeStats.ByRisk));
+        
         const reportSummary = {
             tickets:   { total: @ticketStats.Total, resolved30: @ticketStats.ResolvedLast30Days,
                          aging: { d1: @ticketStats.Aging.Day1, d3: @ticketStats.Aging.Day3, d7: @ticketStats.Aging.Day7, old: @ticketStats.Aging.Older } },
             assets:    { count: @assetStats.TotalCount, value: @assetStats.TotalValue, maintenance: @assetStats.MaintenanceCount },
             contracts: { value: @contractStats.TotalValue, expiring: @contractStats.UpcomingExpirations },
             solutions: { total: @solutionStats.Total, published: @solutionStats.Published, views: @solutionStats.TotalViews },
+            problems:  { total: @problemStats.Total, open: @problemStats.Open, resolved: @problemStats.Resolved },
+            changes:   { total: @changeStats.Total, success: @changeStats.ImplementationSuccessRate, emergency: @changeStats.EmergencyCount },
             health:    @ViewBag.HealthScore
         };
 
@@ -356,7 +475,9 @@
                 'checkProjects': ['sectionProjects'],
                 'checkAssets': ['sectionAssets', 'assetCategoryChart', 'metricAssets', 'metricMaintenance'],
                 'checkContracts': ['metricContracts'],
-                'checkSolutions': ['sectionSolutions']
+                'checkSolutions': ['sectionSolutions'],
+                'checkProblems': ['sectionProblems', 'metricProblems'],
+                'checkChanges': ['sectionChanges', 'metricChanges']
             };
 
             Object.keys(sections).forEach(id => {
@@ -393,8 +514,10 @@
             const a = document.getElementById('checkAssets').checked;
             const c = document.getElementById('checkContracts').checked;
             const s = document.getElementById('checkSolutions').checked;
+            const pb = document.getElementById('checkProblems').checked;
+            const ch = document.getElementById('checkChanges').checked;
             
-            const url = `@Url.Action("ExportCsv")?includeTickets=${t}&includeProjects=${p}&includeAssets=${a}&includeContracts=${c}&includeSolutions=${s}`;
+            const url = `@Url.Action("ExportCsv")?includeTickets=${t}&includeProjects=${p}&includeAssets=${a}&includeContracts=${c}&includeSolutions=${s}&includeProblems=${pb}&includeChanges=${ch}`;
             window.location.href = url;
         }
 
@@ -405,6 +528,8 @@
             const selA = document.getElementById('checkAssets').checked;
             const selC = document.getElementById('checkContracts').checked;
             const selS = document.getElementById('checkSolutions').checked;
+            const selPb = document.getElementById('checkProblems').checked;
+            const selCh = document.getElementById('checkChanges').checked;
 
             const modal = bootstrap.Modal.getInstance(document.getElementById('reportOptionsModal'));
             if (modal) modal.hide();
@@ -482,7 +607,7 @@
 
             // -- Modules selected summary row --
             doc.setFontSize(8).setTextColor(80).setFont(undefined, 'normal');
-            const selectedModules = [selT && 'Tickets', selP && 'Projects', selA && 'Assets', selC && 'Contracts', selS && 'Knowledge Base'].filter(Boolean);
+            const selectedModules = [selT && 'Tickets', selP && 'Projects', selA && 'Assets', selC && 'Contracts', selS && 'Knowledge Base', selPb && 'Problems', selCh && 'Changes'].filter(Boolean);
             doc.text(`Modules Included: ${selectedModules.join('  ·  ')}`, margin, y);
             y += 10;
 
@@ -492,7 +617,7 @@
             const stats = [
                 { label: 'Total Tickets', value: reportSummary.tickets.total },
                 { label: 'Assets Tracked', value: reportSummary.assets.count },
-                { label: 'Contract Value', value: `$${Number(reportSummary.contracts.value).toLocaleString()}` },
+                { label: 'Contract Value', value: `EGP ${Number(reportSummary.contracts.value).toLocaleString()}` },
                 { label: 'KB Articles', value: `${reportSummary.solutions.published} / ${reportSummary.solutions.total}` }
             ];
             stats.forEach((s, i) => kv(s.label, s.value, col1 + i * colW, colW));
@@ -547,7 +672,7 @@
                 sectionTitle('Asset Inventory');
 
                 doc.setFontSize(8).setFont(undefined, 'normal').setTextColor(60);
-                doc.text(`Total Assets: ${reportSummary.assets.count}   |   Total Value: $${Number(reportSummary.assets.value).toLocaleString()}   |   Under Maintenance: ${reportSummary.assets.maintenance}`, col1, y);
+                doc.text(`Total Assets: ${reportSummary.assets.count}   |   Total Value: EGP ${Number(reportSummary.assets.value).toLocaleString()}   |   Under Maintenance: ${reportSummary.assets.maintenance}`, col1, y);
                 y += 7;
 
                 if (assetCatData.length > 0) {
@@ -564,7 +689,7 @@
                 sectionTitle('Contracts & Financials');
 
                 doc.setFontSize(8).setFont(undefined, 'normal').setTextColor(60);
-                doc.text(`Total Portfolio: $${Number(reportSummary.contracts.value).toLocaleString()}   |   Expiring Within 30 Days: ${reportSummary.contracts.expiring}`, col1, y);
+                doc.text(`Total Portfolio: EGP ${Number(reportSummary.contracts.value).toLocaleString()}   |   Expiring Within 30 Days: ${reportSummary.contracts.expiring}`, col1, y);
                 y += 7;
 
                 if (contractData.length > 0) {
@@ -588,6 +713,39 @@
                     autoTable(
                         ['Topic', 'Article Count'],
                         solutionTopics.map(t => [t.Name, t.Count])
+                    );
+                }
+            }
+
+            // ── PROBLEMS ────────────────────────────────────────────────
+            if (selPb) {
+                checkY(30);
+                sectionTitle('Problem Management');
+                doc.setFontSize(8).setFont(undefined, 'normal').setTextColor(60);
+                doc.text(`Active Problems: ${reportSummary.problems.open}   |   Resolved: ${reportSummary.problems.resolved}   |   Percentage Identified: ${Math.round(problemMetrics.withRca / problemMetrics.total * 100)}%`, col1, y);
+                y += 7;
+                autoTable(
+                    ['Metric', 'Count/Rate'],
+                    [
+                        ['Total Problem Records', problemMetrics.total],
+                        ['Open & Active', problemMetrics.open],
+                        ['Root Cause Analysis Completed', problemMetrics.withRca],
+                        ['Known Errors Recorded', problemMetrics.knownErrors]
+                    ]
+                );
+            }
+
+            // ── CHANGES ─────────────────────────────────────────────────
+            if (selCh) {
+                checkY(30);
+                sectionTitle('Change Risk Analysis');
+                doc.setFontSize(8).setFont(undefined, 'normal').setTextColor(60);
+                doc.text(`Total Changes: ${reportSummary.changes.total}   |   Implementation Success: ${Math.round(reportSummary.changes.success)}%   |   Emergency PRs: ${reportSummary.changes.emergency}`, col1, y);
+                y += 7;
+                if (changeRiskData.length > 0) {
+                    autoTable(
+                        ['Risk Level', 'Request Count'],
+                        changeRiskData.map(d => [d.Name, d.Count])
                     );
                 }
             }
@@ -695,5 +853,41 @@
                 }
             }
         });
+
+        // 5. Problem Status Chart (Doughnut)
+        new Chart(document.getElementById('problemStatusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Open/Active', 'Resolved'],
+                datasets: [{
+                    data: [problemMetrics.open, problemMetrics.resolved],
+                    backgroundColor: ['#ef4444', '#10b981'],
+                    borderWidth: 0
+                }]
+            },
+            options: { cutout: '60%', plugins: { legend: { position: 'bottom' } } }
+        });
+
+        // 6. Change Risk Chart (Bar)
+        new Chart(document.getElementById('changeRiskChart'), {
+            type: 'bar',
+            data: {
+                labels: changeRiskData.map(d => d.Name),
+                datasets: [{
+                    label: 'Requests by Risk',
+                    data: changeRiskData.map(d => d.Count),
+                    backgroundColor: ['#10b981', '#f59e0b', '#ef4444', '#7f1d1d'],
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                plugins: { legend: { display: false } },
+                scales: { 
+                    y: { beginAtZero: true, ticks: { stepSize: 1 } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
     </script>
 }
+

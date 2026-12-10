@@ -20,6 +20,7 @@ namespace ServiceCore.Models
         public string? Comments { get; set; }
 
         public DateTime? DecisionDate { get; set; }
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
     }
 }
+

@@ -1,0 +1,59 @@
+@model ServiceCore.Models.SearchViewModel
+@inject ServiceCore.Services.JsonStringLocalizer Localizer
+
+@{
+    ViewData["Title"] = Localizer["Global Search"];
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0">@Localizer["Search Results for"] "@Model.Query"</h2>
+        <span class="badge bg-primary fs-6">@Model.TotalResults @Localizer["Results"]</span>
+    </div>
+
+    @if (string.IsNullOrWhiteSpace(Model.Query))
+    {
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle me-2"></i> @Localizer["Please enter a search term above."]
+        </div>
+    }
+    else if (Model.TotalResults == 0)
+    {
+        <div class="text-center py-5">
+            <div class="display-1 text-muted mb-3"><i class="bi bi-search"></i></div>
+            <h4 class="text-muted">@Localizer["No results found"]</h4>
+            <p class="text-muted">@Localizer["Try adjusting your search query or filters."]</p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var group in Model.Results.GroupBy(r => r.Type))
+            {
+                <div class="col-12">
+                    <h4 class="border-bottom pb-2 mb-3">@group.Key (@group.Count())</h4>
+                    <div class="list-group">
+                        @foreach (var item in group)
+                        {
+                            <a href="@item.Url" class="list-group-item list-group-item-action d-flex align-items-start">
+                                <div class="me-3 mt-1">
+                                    <i class="bi @item.Icon fs-4 text-primary"></i>
+                                </div>
+                                <div class="w-100">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <h6 class="mb-0 fw-bold">@item.Title</h6>
+                                        @if (!string.IsNullOrEmpty(item.Status))
+                                        {
+                                            <span class="badge bg-secondary">@item.Status</span>
+                                        }
+                                    </div>
+                                    <p class="mb-0 text-muted small">@item.Description</p>
+                                </div>
+                            </a>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

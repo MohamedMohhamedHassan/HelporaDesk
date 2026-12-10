@@ -30,7 +30,7 @@
             <span class="badge text-bg-success">Live</span>
           </div>
           <div class="text-muted small fw-600 text-uppercase letter-spacing-1">Total Tickets</div>
-          <div class="h3 fw-700 mb-0">@ViewBag.TotalTickets</div>
+          <div class="h3 fw-700 mb-0" id="total-tickets-metric">@ViewBag.TotalTickets</div>
         </div>
       </div>
     </div>
@@ -44,7 +44,7 @@
             <span class="badge text-bg-warning">Pending</span>
           </div>
           <div class="text-muted small fw-600 text-uppercase letter-spacing-1">Open Tickets</div>
-          <div class="h3 fw-700 mb-0">@ViewBag.OpenTickets</div>
+          <div class="h3 fw-700 mb-0" id="open-tickets-metric">@ViewBag.OpenTickets</div>
         </div>
       </div>
     </div>
@@ -58,7 +58,7 @@
             <span class="badge text-bg-primary">Analysis</span>
           </div>
           <div class="text-muted small fw-600 text-uppercase letter-spacing-1">SLA Compliance</div>
-          <div class="h3 fw-700 mb-0">@ViewBag.SlaCompliance.ToString("0.0")%</div>
+          <div class="h3 fw-700 mb-0" id="sla-compliance-metric">@ViewBag.SlaCompliance.ToString("0.0")%</div>
         </div>
       </div>
     </div>
@@ -119,15 +119,97 @@
         </div>
       </div>
     </div>
-    <div class="col-12 col-md-6 col-xl-3">
+    <div class="col-12 col-md-6 col-xl-2">
       <div class="card glass border-0 shadow-sm p-3">
         <div class="d-flex align-items-center gap-3">
-          <div class="avatar-sm bg-danger text-white rounded p-2">
-            <i class="bi bi-calendar-x"></i>
+          <div class="avatar-sm bg-danger text-white rounded p-1">
+            <i class="bi bi-shield-exclamation fs-5"></i>
           </div>
           <div>
-            <div class="small text-muted">Overdue Tasks</div>
-            <div class="fw-bold fs-5">@ViewBag.OverdueTasks</div>
+            <div class="small text-muted">Active Problems</div>
+            <div class="fw-bold fs-6">@ViewBag.ActiveProblems</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-2">
+      <div class="card glass border-0 shadow-sm p-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="avatar-sm bg-warning text-white rounded p-1">
+            <i class="bi bi-journal-check fs-5"></i>
+          </div>
+          <div>
+            <div class="small text-muted">Known Errors</div>
+            <div class="fw-bold fs-6">@ViewBag.KnownErrors</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-2">
+      <div class="card glass border-0 shadow-sm p-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="avatar-sm bg-brand-blue text-white rounded p-1">
+            <i class="bi bi-file-earmark-diff fs-5"></i>
+          </div>
+          <div>
+            <div class="small text-muted">Active Changes</div>
+            <div class="fw-bold fs-6">@ViewBag.ActiveChanges</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-2">
+      <div class="card glass border-0 shadow-sm p-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="avatar-sm bg-danger text-white rounded p-1">
+            <i class="bi bi-lightning-fill fs-5"></i>
+          </div>
+          <div>
+            <div class="small text-muted">Emergency</div>
+            <div class="fw-bold fs-6">@ViewBag.EmergencyChanges</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inventory & Knowledge Metrics -->
+  <div class="row g-4 mb-4">
+    <div class="col-12 col-md-4 col-xl-4">
+      <div class="card glass border-0 shadow-sm p-3 h-100">
+        <div class="d-flex align-items-center gap-3">
+          <div class="avatar-sm bg-success text-white rounded p-2">
+            <i class="bi bi-pc-display fs-4"></i>
+          </div>
+          <div>
+            <div class="small text-muted fw-bold">Total Assets</div>
+            <div class="h4 mb-0 fw-bold">@ViewBag.TotalAssets</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4 col-xl-4">
+      <div class="card glass border-0 shadow-sm p-3 h-100">
+        <div class="d-flex align-items-center gap-3">
+          <div class="avatar-sm bg-primary text-white rounded p-2">
+            <i class="bi bi-file-earmark-ruled fs-4"></i>
+          </div>
+          <div>
+            <div class="small text-muted fw-bold">Active Contracts</div>
+            <div class="h4 mb-0 fw-bold">@ViewBag.ActiveContracts</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4 col-xl-4">
+      <div class="card glass border-0 shadow-sm p-3 h-100">
+        <div class="d-flex align-items-center gap-3">
+          <div class="avatar-sm bg-info text-white rounded p-2">
+            <i class="bi bi-journal-text fs-4"></i>
+          </div>
+          <div>
+            <div class="small text-muted fw-bold">Published Solutions</div>
+            <div class="h4 mb-0 fw-bold">@ViewBag.PublishedSolutions</div>
           </div>
         </div>
       </div>
@@ -228,4 +310,86 @@
       </div>
     </div>
   </div>
+
+  <!-- Online Users Section -->
+  <div class="row g-4 mb-4 mt-2">
+    <div class="col-12">
+      <div class="card glass-elevated">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span class="fw-bold"><i class="bi bi-people text-success"></i> @Localizer["Online Users (Last 5 Mins)"]</span>
+          <span class="badge bg-success rounded-pill" id="online-users-count">@ViewBag.OnlineUsersCount</span>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 custom-table">
+              <thead class="table-light">
+                <tr>
+                  <th class="ps-4">@Localizer["User"]</th>
+                  <th>@Localizer["Role"]</th>
+                  <th>@Localizer["Department"]</th>
+                  <th class="pe-4 text-end">@Localizer["Last Active"]</th>
+                </tr>
+              </thead>
+              <tbody id="online-users-tbody">
+                @if (ViewBag.OnlineUsers != null && ViewBag.OnlineUsersCount > 0)
+                {
+                  foreach (var user in ViewBag.OnlineUsers)
+                  {
+                    <tr>
+                      <td class="ps-4">
+                        <div class="d-flex align-items-center">
+                          <img src="@(string.IsNullOrEmpty(user.AvatarUrl) ? "/images/default-avatar.png" : user.AvatarUrl)" class="rounded-circle me-3 border shadow-sm" width="40" height="40" style="object-fit: cover;" alt="Avatar" />
+                          <div>
+                            <div class="fw-bold">@user.Name</div>
+                            <div class="smaller text-muted">@user.Email</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="badge bg-secondary-subtle text-secondary border">@(string.IsNullOrEmpty(user.Role) ? "User" : user.Role)</span>
+                      </td>
+                      <td>@(string.IsNullOrEmpty(user.Department) ? "-" : user.Department)</td>
+                      <td class="pe-4 text-end">
+                        <div class="smaller text-muted">@user.LastSeenAt?.ToString("hh:mm tt")</div>
+                      </td>
+                    </tr>
+                  }
+                }
+                else
+                {
+                  <tr>
+                    <td colspan="4" class="text-center py-4 text-muted">@Localizer["No users are currently online."]</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </div>
+
+@section Scripts {
+    <script>
+        function updateLiveMetrics() {
+            fetch('/Home/GetLiveMetrics')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('total-tickets-metric').innerText = data.totalTickets;
+                    document.getElementById('open-tickets-metric').innerText = data.openTickets;
+                    document.getElementById('sla-compliance-metric').innerText = data.slaCompliance + '%';
+                    
+                    var onlineUsersEl = document.getElementById('online-users-count');
+                    if (onlineUsersEl) {
+                        onlineUsersEl.innerText = data.onlineUsersCount;
+                    }
+                })
+                .catch(error => console.error('Error fetching live metrics:', error));
+        }
+        
+        // Update live metrics every 15 seconds
+        setInterval(updateLiveMetrics, 15000);
+    </script>
+}

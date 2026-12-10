@@ -1,28 +1,148 @@
 @model IEnumerable<ServiceCore.Models.ProjectTask>
 
 @{
-    ViewData["Title"] = "Tasks";
+    ViewData["Title"] = Localizer["Tasks"];
     int projectId = ViewData["ProjectId"] as int? ?? 0;
+    var selectedStatus = ViewData["StatusFilter"] as string ?? "";
+    var selectedPriority = ViewData["PriorityFilter"] as string ?? "";
+    // "Not Started" and "To Do" are treated as the same filter; display them as one option
+    var statuses = new[] { "Not Started", "In Progress", "Done", "Cancelled", "On Hold" };
+    // Normalize selectedStatus so both values highlight the same dropdown option
+    if (selectedStatus == "To Do") selectedStatus = "Not Started";
+    var priorities = new[] { "Critical", "High", "Medium", "Low" };
+    var pageNumber = ViewData["PageNumber"] as int? ?? 1;
+    var pageSize = ViewData["PageSize"] as int? ?? 20;
+    var totalPages = ViewData["TotalPages"] as int? ?? 1;
+    var totalCount = ViewData["TotalCount"] as int? ?? 0;
+    var hasPreviousPage = ViewData["HasPreviousPage"] as bool? == true;
+    var hasNextPage = ViewData["HasNextPage"] as bool? == true;
 }
 
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="h3 mb-1 fw-bold">Tasks</h1>
-            <p class="text-secondary small mb-0">Track and manage project deliverables.</p>
+            <h1 class="h3 mb-1 fw-bold">@Localizer["Tasks"]</h1>
+            <p class="text-secondary small mb-0">@Localizer["Track and manage project deliverables."]</p>
         </div>
         <div class="d-flex gap-2">
+            <secure-content asp-authorize="@ServiceCore.Constants.Permissions.Tasks_Create">
             @if(projectId != 0) {
             <a asp-action="Create" asp-route-projectId="@projectId" class="btn btn-primary d-flex align-items-center gap-2 shadow-sm">
-                <i class="bi bi-plus-lg"></i> New Task
+                <i class="bi bi-plus-lg"></i> @Localizer["New Task"]
             </a>
             } else {
              <a asp-action="Create" class="btn btn-primary d-flex align-items-center gap-2 shadow-sm">
-                <i class="bi bi-plus-lg"></i> New Task
+                <i class="bi bi-plus-lg"></i> @Localizer["New Task"]
             </a>   
             }
+            </secure-content>
         </div>
     </div>
+
+    @{
+        var availableUsers = ViewData["AvailableUsers"] as IEnumerable<ServiceCore.Models.User> ?? Enumerable.Empty<ServiceCore.Models.User>();
+        var startDateFilter = ViewData["StartDateFilter"] as string ?? "";
+        var endDateFilter = ViewData["EndDateFilter"] as string ?? "";
+        var isUnassigned = ViewData["UnassignedFilter"] as bool? == true;
+        var selectedAssigneeId = ViewData["AssigneeFilter"] as int?;
+    }
+
+    <form asp-action="Index" method="get" class="row g-2 align-items-end mb-4 bg-white p-3 rounded shadow-sm border" id="taskFiltersForm">
+        @if (projectId != 0)
+        {
+            <input type="hidden" name="projectId" value="@projectId" />
+        }
+        @if (ViewData["AssignedToMe"] as bool? == true)
+        {
+            <input type="hidden" name="assignedToMe" value="true" />
+        }
+        <input type="hidden" name="page" id="taskPageInput" value="@pageNumber" />
+        <input type="hidden" name="pageSize" value="@pageSize" />
+
+        <div class="col-md-2 col-sm-6">
+            <label class="form-label small fw-bold text-secondary mb-1">@Localizer["Status"]</label>
+            <select name="statusFilter" class="form-select form-select-sm" onchange="applyTaskFilter()">
+                <option value="">@Localizer["All Statuses"]</option>
+                <option value="Active" selected="@(selectedStatus == "Active")">@Localizer["Not Started / In Progress / On Hold"]</option>
+                @foreach (var status in statuses)
+                {
+                    // "Not Started" encompasses "To Do" as well — show combined label
+                    var displayLabel = (status == "Not Started") ? Localizer["Not Started"] + " / " + Localizer["To Do"] : Localizer[status];
+                    if (selectedStatus == status)
+                    {
+                        <option value="@status" selected>@displayLabel</option>
+                    }
+                    else
+                    {
+                        <option value="@status">@displayLabel</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-2 col-sm-6">
+            <label class="form-label small fw-bold text-secondary mb-1">@Localizer["Sort By"]</label>
+            <select name="sortBy" class="form-select form-select-sm" onchange="applyTaskFilter()">
+                <option value="">@Localizer["Default"]</option>
+                <option value="date_desc" selected="@(ViewData["SortBy"] as string == "date_desc")">@Localizer["Newest First"]</option>
+                <option value="date_asc" selected="@(ViewData["SortBy"] as string == "date_asc")">@Localizer["Oldest First"]</option>
+            </select>
+        </div>
+        <div class="col-md-2 col-sm-6">
+            <label class="form-label small fw-bold text-secondary mb-1">@Localizer["Priority"]</label>
+            <select name="priorityFilter" class="form-select form-select-sm" onchange="applyTaskFilter()">
+                <option value="">@Localizer["All Priorities"]</option>
+                @foreach (var priority in priorities)
+                {
+                    if (selectedPriority == priority)
+                    {
+                        <option value="@priority" selected>@Localizer[priority]</option>
+                    }
+                    else
+                    {
+                        <option value="@priority">@Localizer[priority]</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-2 col-sm-6">
+            <label class="form-label small fw-bold text-secondary mb-1">@Localizer["Team Member"]</label>
+            <select name="assigneeId" class="form-select form-select-sm" onchange="applyTaskFilter()">
+                <option value="">@Localizer["All Members"]</option>
+                @foreach (var u in availableUsers)
+                {
+                    if (selectedAssigneeId == u.Id)
+                    {
+                        <option value="@u.Id" selected>@u.Name</option>
+                    }
+                    else
+                    {
+                        <option value="@u.Id">@u.Name</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-2 col-sm-6">
+            <label class="form-label small fw-bold text-secondary mb-1">@Localizer["Start Date"]</label>
+            <input type="date" name="startDate" value="@startDateFilter" class="form-control form-control-sm" onchange="applyTaskFilter()" />
+        </div>
+        <div class="col-md-2 col-sm-6">
+            <label class="form-label small fw-bold text-secondary mb-1">@Localizer["End Date"]</label>
+            <input type="date" name="endDate" value="@endDateFilter" class="form-control form-control-sm" onchange="applyTaskFilter()" />
+        </div>
+        <div class="col-md-2 col-sm-6 d-flex align-items-center mb-1">
+            <div class="form-check mt-3">
+                <input class="form-check-input" type="checkbox" name="unassigned" value="true" id="unassignedCheck" @(isUnassigned ? "checked" : "") onchange="applyTaskFilter()" />
+                <label class="form-check-label small fw-bold text-secondary" for="unassignedCheck">
+                    @Localizer["Unassigned Only"]
+                </label>
+            </div>
+        </div>
+        <div class="col-12 text-end mt-2">
+            <a asp-action="Index" asp-route-projectId="@(projectId != 0 ? projectId : null)" asp-route-reset="true" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-circle me-1"></i>@Localizer["Reset Filters"]
+            </a>
+        </div>
+    </form>
 
     <div class="card border-0 shadow-sm">
         <div class="card-body p-0">
@@ -30,12 +150,13 @@
                 <table class="table table-hover align-middle mb-0">
                     <thead class="bg-light">
                         <tr>
-                            <th class="ps-4">Title</th>
-                            <th>Status</th>
-                            <th>Priority</th>
-                            <th>Assignee</th>
-                            <th>Due Date</th>
-                            <th class="pe-4 text-end">Actions</th>
+                            <th class="ps-4">@Localizer["Title"]</th>
+                            <th>@Localizer["Status"]</th>
+                            <th>@Localizer["Priority"]</th>
+                            <th>@Localizer["Assignee"]</th>
+                            <th>@Localizer["Created At"]</th>
+                            <th>@Localizer["Due Date"]</th>
+                            <th class="pe-4 text-end">@Localizer["Actions"]</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -49,29 +170,39 @@
                                         }
                                     </div>
                                 </td>
-                                <td><span class="badge bg-light text-dark border">@item.Status</span></td>
+                                <td><span class="badge bg-light text-dark border">@Localizer[item.Status ?? "Open"]</span></td>
                                 <td>
                                     @if(item.Priority == "High" || item.Priority == "Critical") {
-                                        <span class="badge bg-danger">@item.Priority</span>
+                                        <span class="badge bg-danger">@Localizer[item.Priority]</span>
                                     } else {
-                                        <span class="badge bg-light text-dark border">@item.Priority</span>
+                                        <span class="badge bg-light text-dark border">@Localizer[item.Priority ?? "Medium"]</span>
                                     }
                                 </td>
                                 <td>
-                                    @if(item.Assignee != null) {
-                                        <div class="d-flex align-items-center gap-2">
-                                            <div class="avatar-xs bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center" style="width:24px;height:24px;font-size:10px;">
+                                    <div class="d-flex align-items-center flex-wrap gap-1">
+                                        @if(item.Assignees.Any()) {
+                                            foreach(var user in item.Assignees) {
+                                                <div class="avatar-xs bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width:24px;height:24px;font-size:10px;" title="@user.Name">
+                                                    @user.Name.Substring(0,1)
+                                                </div>
+                                            }
+                                        } else if(item.Assignee != null) {
+                                            <div class="avatar-xs bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center" style="width:24px;height:24px;font-size:10px;" title="@item.Assignee.Name">
                                                 @item.Assignee.Name.Substring(0,1)
                                             </div>
-                                            <span class="small">@item.Assignee.Name</span>
-                                        </div>
-                                    } else {
-                                        <span class="text-muted small">Unassigned</span>
-                                    }
+                                        } else {
+                                            <span class="text-muted small">@Localizer["Unassigned"]</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="text-muted small d-inline-flex align-items-center gap-1">
+                                        <i class="bi bi-clock-history"></i> @item.CreatedAt.ToString("dd/MM/yyyy hh:mm tt")
+                                    </span>
                                 </td>
                                 <td>
                                     @if(item.DueDate.HasValue) {
-                                        <span class="@(item.DueDate < DateTime.Now ? "text-danger fw-bold" : "")">
+                                        <span class="@(item.DueDate < ServiceCore.Helpers.CairoTime.Now ? "text-danger fw-bold" : "")">
                                             @item.DueDate.Value.ToShortDateString()
                                         </span>
                                     } else {
@@ -79,8 +210,13 @@
                                     }
                                 </td>
                                 <td class="pe-4 text-end">
-                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-light">Edit</a>
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-light">@Localizer["Edit"]</a>
                                 </td>
+                            </tr>
+                        }
+                        @if (!Model.Any()) {
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">@Localizer["No tasks match the selected filters."]</td>
                             </tr>
                         }
                     </tbody>
@@ -88,4 +224,97 @@
             </div>
         </div>
     </div>
+
+    @if (totalPages > 1)
+    {
+        var startItem = ((pageNumber - 1) * pageSize) + 1;
+        var endItem = Math.Min(pageNumber * pageSize, totalCount);
+        var firstPage = Math.Max(1, pageNumber - 2);
+        var lastPage = Math.Min(totalPages, pageNumber + 2);
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
+            <div class="small text-muted">
+                @Localizer["Showing"] @startItem-@endItem @Localizer["of"] @totalCount
+            </div>
+            <nav aria-label="@Localizer["Task pages"]">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(hasPreviousPage ? "" : "disabled")">
+                        <a class="page-link"
+                           asp-action="Index"
+                           asp-route-projectId="@(projectId != 0 ? projectId : null)"
+                           asp-route-statusFilter="@selectedStatus"
+                           asp-route-priorityFilter="@selectedPriority"
+                           asp-route-startDate="@startDateFilter"
+                           asp-route-endDate="@endDateFilter"
+                           asp-route-unassigned="@(isUnassigned ? true : null)"
+                           asp-route-assigneeId="@selectedAssigneeId"
+                           asp-route-assignedToMe="@(ViewData["AssignedToMe"] as bool? == true ? true : null)"
+                           asp-route-sortBy="@(ViewData["SortBy"] as string)"
+                           asp-route-page="@(pageNumber - 1)"
+                           asp-route-pageSize="@pageSize"
+                           onclick="submitTaskPage(@(pageNumber - 1)); return false;">@Localizer["Previous"]</a>
+                    </li>
+                    @for (var p = firstPage; p <= lastPage; p++)
+                    {
+                        <li class="page-item @(p == pageNumber ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-projectId="@(projectId != 0 ? projectId : null)"
+                               asp-route-statusFilter="@selectedStatus"
+                               asp-route-priorityFilter="@selectedPriority"
+                               asp-route-startDate="@startDateFilter"
+                               asp-route-endDate="@endDateFilter"
+                               asp-route-unassigned="@(isUnassigned ? true : null)"
+                               asp-route-assigneeId="@selectedAssigneeId"
+                               asp-route-sortBy="@(ViewData["SortBy"] as string)"
+                               asp-route-page="@p"
+                               asp-route-pageSize="@pageSize"
+                               onclick="submitTaskPage(@p); return false;">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(hasNextPage ? "" : "disabled")">
+                        <a class="page-link"
+                           asp-action="Index"
+                           asp-route-projectId="@(projectId != 0 ? projectId : null)"
+                           asp-route-statusFilter="@selectedStatus"
+                           asp-route-priorityFilter="@selectedPriority"
+                           asp-route-startDate="@startDateFilter"
+                           asp-route-endDate="@endDateFilter"
+                           asp-route-unassigned="@(isUnassigned ? true : null)"
+                           asp-route-assigneeId="@selectedAssigneeId"
+                           asp-route-assignedToMe="@(ViewData["AssignedToMe"] as bool? == true ? true : null)"
+                           asp-route-sortBy="@(ViewData["SortBy"] as string)"
+                           asp-route-page="@(pageNumber + 1)"
+                           asp-route-pageSize="@pageSize"
+                           onclick="submitTaskPage(@(pageNumber + 1)); return false;">@Localizer["Next"]</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
 </div>
+
+<script>
+    function applyTaskFilter() {
+        var pageInput = document.getElementById('taskPageInput');
+        if (pageInput) {
+            pageInput.value = '1';
+        }
+        var form = document.getElementById('taskFiltersForm');
+        if (form) {
+            form.submit();
+        }
+    }
+
+    function submitTaskPage(targetPage) {
+        if (!targetPage || targetPage < 1) return;
+        var pageInput = document.getElementById('taskPageInput');
+        if (pageInput) {
+            pageInput.value = targetPage;
+        }
+        var form = document.getElementById('taskFiltersForm');
+        if (form) {
+            form.submit();
+        }
+    }
+</script>

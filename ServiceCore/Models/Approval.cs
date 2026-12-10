@@ -29,9 +29,10 @@ namespace ServiceCore.Models
         public int? ApproverId { get; set; }
         public User? Approver { get; set; }
 
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
         public DateTime? ActedAt { get; set; }
 
         public string? Comments { get; set; }
     }
 }
+

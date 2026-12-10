@@ -8,7 +8,7 @@ namespace ServiceCore.Services
 
         public async Task SendEmailAsync(string to, string subject, string body)
         {
-            var emailContent = $"--- EMAIL SENT AT {DateTime.Now} ---\n" +
+            var emailContent = $"--- EMAIL SENT AT {ServiceCore.Helpers.CairoTime.Now} ---\n" +
                                $"To: {to}\n" +
                                $"Subject: {subject}\n" +
                                $"Body:\n{body}\n" +
@@ -18,3 +18,4 @@ namespace ServiceCore.Services
         }
     }
 }
+

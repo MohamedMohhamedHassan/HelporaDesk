@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using System.Linq;
 using Microsoft.AspNetCore.Mvc;
+using ServiceCore.Helpers;
 using ServiceCore.Data;
 using ServiceCore.Models;
 using Microsoft.EntityFrameworkCore;
@@ -11,20 +12,52 @@ namespace ServiceCore.Controllers
     public class SolutionsController : Controller
     {
         private readonly ServiceCoreDbContext _db;
+        private readonly IWebHostEnvironment _env;
+        private readonly ServiceCore.Services.ISharedFileStorage _fileStorage;
+        private readonly ServiceCore.Services.IPermissionService _permissionService;
+        private readonly ServiceCore.Services.IAccessScopeService _accessScopeService;
 
-        public SolutionsController(ServiceCoreDbContext db)
+        public SolutionsController(
+            ServiceCoreDbContext db,
+            IWebHostEnvironment env,
+            ServiceCore.Services.ISharedFileStorage fileStorage,
+            ServiceCore.Services.IPermissionService permissionService,
+            ServiceCore.Services.IAccessScopeService accessScopeService)
         {
             _db = db;
+            _env = env;
+            _fileStorage = fileStorage;
+            _permissionService = permissionService;
+            _accessScopeService = accessScopeService;
         }
 
         // GET: Solutions
         public IActionResult Index(string search = "", int? topicId = null, string status = "Published")
         {
+            var userIdString = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var userId = int.TryParse(userIdString, out int id) ? id : 0;
+            var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? string.Empty;
+
+            var currentUser = _db.Users.AsNoTracking().FirstOrDefault(u => u.Id == userId);
+            int? userLocationId = HttpContext.ResolveEffectiveLocationId(currentUser?.LocationId);
+
             var query = _db.Solutions
                 .Include(s => s.Topic)
                 .Include(s => s.Creator)
                 .Include(s => s.Owner)
                 .AsQueryable();
+
+            if (!User.IsInRole("Admin"))
+            {
+                var scopeLocations = _accessScopeService.GetAllowedLocationIdsAsync(User, "Solutions").GetAwaiter().GetResult();
+                query = scopeLocations.Count == 0 ? query.Where(_ => false) : query.Where(s => s.LocationId.HasValue && scopeLocations.Contains(s.LocationId.Value));
+            }
+
+            // Apply Location Filter
+            if (userLocationId.HasValue)
+            {
+                query = query.Where(s => s.LocationId == userLocationId.Value);
+            }
 
             // Admins can see all statuses, regular users only Published
             if (!User.IsInRole("Admin"))
@@ -35,13 +68,23 @@ namespace ServiceCore.Controllers
             else
             {
                 if (!string.IsNullOrEmpty(status))
+                {
                     query = query.Where(s => s.Status == status);
-                ViewBag.SelectedStatus = status;
+                    ViewBag.SelectedStatus = status;
+                }
+                else
+                {
+                    // For admins, show everything by default if no status specified
+                    ViewBag.SelectedStatus = "All";
+                }
             }
 
             // Filter by topic
             if (topicId.HasValue)
-                query = query.Where(s => s.TopicId == topicId.Value);
+            {
+                int tId = topicId.Value;
+                query = query.Where(s => s.TopicId == tId);
+            }
 
             // Search by title, content, or keywords
             if (!string.IsNullOrWhiteSpace(search))
@@ -89,7 +132,7 @@ namespace ServiceCore.Controllers
                 .ToList();
 
             var needsReview = _db.Solutions
-                .Where(s => s.ReviewDate.HasValue && s.ReviewDate.Value <= DateTime.Now && s.Status != "Expired")
+                .Where(s => s.ReviewDate.HasValue && s.ReviewDate.Value <= ServiceCore.Helpers.CairoTime.Now && s.Status != "Expired")
                 .Include(s => s.Topic)
                 .OrderBy(s => s.ReviewDate)
                 .ToList();
@@ -129,11 +172,26 @@ namespace ServiceCore.Controllers
 
         // GET: Solutions/Create
         [Authorize]
-        public IActionResult Create()
+        public IActionResult Create(int? ticketId, string? title)
         {
             ViewBag.Topics = _db.SolutionTopics.ToList();
             ViewBag.Users = _db.Users.ToList();
-            return View();
+
+            var model = new Solution();
+            var userIdString = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (int.TryParse(userIdString, out int currentUserId))
+            {
+                model.OwnerId = currentUserId;
+            }
+
+            if (!string.IsNullOrEmpty(title))
+            {
+                model.Title = title;
+            }
+
+            // expose ticketId for the view if needed
+            ViewBag.RelatedTicketId = ticketId;
+            return View(model);
         }
 
         // POST: Solutions/Create
@@ -159,8 +217,15 @@ namespace ServiceCore.Controllers
             }
 
             solution.CreatedBy = userId;
-            solution.CreatedAt = DateTime.Now;
-            
+            solution.CreatedAt = ServiceCore.Helpers.CairoTime.Now;
+
+            // Auto-set LocationId if not provided
+            if (solution.LocationId == null || solution.LocationId == 0)
+            {
+                var currentUser = _db.Users.AsNoTracking().FirstOrDefault(u => u.Id == userId);
+                solution.LocationId = HttpContext.ResolveEffectiveLocationId(currentUser?.LocationId);
+            }
+
             if (!string.IsNullOrEmpty(status))
             {
                 solution.Status = status;
@@ -172,7 +237,7 @@ namespace ServiceCore.Controllers
             // Handle file uploads
             if (attachments != null && attachments.Any())
             {
-                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "solutions");
+                var uploadsFolder = Path.Combine(_env.WebRootPath, "uploads", "solutions");
                 Directory.CreateDirectory(uploadsFolder);
 
                 foreach (var file in attachments.Take(5)) // Max 5 files
@@ -193,7 +258,7 @@ namespace ServiceCore.Controllers
                             SolutionId = solution.Id,
                             FileName = fileName,
                             FilePath = $"/uploads/solutions/{uniqueFileName}",
-                            UploadedAt = DateTime.Now,
+                            UploadedAt = ServiceCore.Helpers.CairoTime.Now,
                             UserId = userId
                         };
 
@@ -297,6 +362,66 @@ namespace ServiceCore.Controllers
             _db.SaveChanges();
 
             return RedirectToAction(nameof(Index));
+        }
+        [HttpGet]
+        public async Task<IActionResult> ViewAttachment(int id)
+        {
+            var attachment = await _db.SolutionAttachments.FindAsync(id);
+            if (attachment == null) return NotFound();
+
+            bool canView = await _permissionService.HasPermissionAsync(User, ServiceCore.Constants.Permissions.Solutions_ViewAttachment)
+                || await _permissionService.HasPermissionAsync(User, ServiceCore.Constants.Permissions.Solutions_View)
+                || User.IsInRole("Admin");
+
+            if (!canView) return Forbid();
+
+            var physicalPath = _fileStorage.ResolvePhysicalPath(attachment.FilePath);
+            if (string.IsNullOrEmpty(physicalPath) || !System.IO.File.Exists(physicalPath))
+            {
+                return NotFound($"Solution attachment not found on storage: {attachment.FileName}");
+            }
+
+            var ext = Path.GetExtension(attachment.FileName).ToLowerInvariant();
+            var contentType = ext switch
+            {
+                ".pdf" => "application/pdf",
+                ".jpg" or ".jpeg" => "image/jpeg",
+                ".png" => "image/png",
+                ".gif" => "image/gif",
+                ".txt" => "text/plain",
+                ".doc" => "application/msword",
+                ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                ".xls" => "application/vnd.ms-excel",
+                ".xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                _ => "application/octet-stream"
+            };
+
+            return PhysicalFile(physicalPath, contentType, attachment.FileName, enableRangeProcessing: true);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteAttachment(int id)
+        {
+            var attachment = await _db.SolutionAttachments.FindAsync(id);
+            if (attachment == null) return NotFound();
+
+            bool canDelete = await _permissionService.HasPermissionAsync(User, ServiceCore.Constants.Permissions.Solutions_DeleteAttachment)
+                || await _permissionService.HasPermissionAsync(User, ServiceCore.Constants.Permissions.Solutions_Manage)
+                || User.IsInRole("Admin");
+
+            if (!canDelete) return Forbid();
+
+            var solutionId = attachment.SolutionId;
+            var fileName = attachment.FileName;
+
+            _fileStorage.DeleteFile(attachment.FilePath);
+
+            _db.SolutionAttachments.Remove(attachment);
+            await _db.SaveChangesAsync();
+
+            TempData["Success"] = $"Attachment '{fileName}' has been deleted.";
+            return RedirectToAction(nameof(Details), new { id = solutionId });
         }
     }
 }

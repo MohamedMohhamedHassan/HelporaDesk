@@ -1,0 +1,230 @@
+@{
+    ViewData["Title"] = "My Department Dashboard";
+}
+@inject ServiceCore.Services.JsonStringLocalizer Localizer
+
+<div class="print-report-header">
+    <h1>@Localizer["My Department Dashboard"]</h1>
+    <p>@Localizer["Generated on"] @ServiceCore.Helpers.CairoTime.Now.ToString("f")</p>
+</div>
+
+<div class="container-fluid py-4">
+
+    @* Page Header *@
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h2 class="fw-bold mb-0 fs-4" id="departmentName">@ViewBag.DepartmentName</h2>
+            <p class="text-muted small mb-0">
+                @Localizer["Projects and tasks for your department"]
+                <span class="text-primary fw-semibold">(@ViewBag.DepartmentUsersCount @Localizer["users"])</span>
+            </p>
+        </div>
+        <a asp-controller="Projects" asp-action="Index" class="btn btn-primary btn-sm">
+            <i class="bi bi-folder2-open me-2"></i>@Localizer["View All Projects"]
+        </a>
+    </div>
+
+    @* Summary Cards *@
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center" style="width:52px;height:52px;flex-shrink:0;">
+                        <i class="bi bi-folder2 text-primary fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="fs-2 fw-bold lh-1" id="totalProjects">@ViewBag.TotalProjects</div>
+                        <div class="text-muted small">@Localizer["Total Projects"]</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-success bg-opacity-10 d-flex align-items-center justify-content-center" style="width:52px;height:52px;flex-shrink:0;">
+                        <i class="bi bi-folder-check text-success fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="fs-2 fw-bold lh-1 text-success" id="activeProjects">@ViewBag.ActiveProjects</div>
+                        <div class="text-muted small">@Localizer["Active Projects"]</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-info bg-opacity-10 d-flex align-items-center justify-content-center" style="width:52px;height:52px;flex-shrink:0;">
+                        <i class="bi bi-list-task text-info fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="fs-2 fw-bold lh-1" id="totalTasks">@ViewBag.TotalTasks</div>
+                        <div class="text-muted small">@Localizer["Total Tasks"]</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-danger bg-opacity-10 d-flex align-items-center justify-content-center" style="width:52px;height:52px;flex-shrink:0;">
+                        <i class="bi bi-exclamation-triangle text-danger fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="fs-2 fw-bold lh-1 text-danger" id="overdueTasks">@ViewBag.OverdueTasks</div>
+                        <div class="text-muted small">@Localizer["Overdue Tasks"]</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        @* Long-Running Tasks *@
+        <div class="col-xl-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 py-3 d-flex align-items-center justify-content-between">
+                    <h6 class="fw-bold mb-0">
+                        <i class="bi bi-clock-history text-warning me-2"></i>@Localizer["Long-Running Tasks"]
+                        <span class="badge bg-warning text-dark ms-2 fw-normal" style="font-size:0.7rem;">@Localizer["over 7 days open"]</span>
+                    </h6>
+                </div>
+                <div class="card-body p-0">
+                    @{
+                        var longTasks = ViewBag.LongTimeTasks as IEnumerable<ServiceCore.Models.ProjectTask>;
+                    }
+                    @if (longTasks != null && longTasks.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0 small">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-3">@Localizer["Task"]</th>
+                                        <th>@Localizer["Project"]</th>
+                                        <th>@Localizer["Status"]</th>
+                                        <th>@Localizer["Created"]</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var task in longTasks)
+                                    {
+                                        var daysOpen = (int)(ServiceCore.Helpers.CairoTime.Now - task.CreatedAt).TotalDays;
+                                        <tr>
+                                            <td class="ps-3 fw-medium">@task.Title</td>
+                                            <td class="text-muted">@(task.Project?.Name ?? "-")</td>
+                                            <td>
+                                                @{
+                                                    var badgeClass = task.Status switch {
+                                                        "In Progress" => "bg-warning text-dark",
+                                                        "Done" => "bg-success",
+                                                        "Blocked" => "bg-danger",
+                                                        _ => "bg-secondary"
+                                                    };
+                                                }
+                                                <span class="badge @badgeClass">@task.Status</span>
+                                            </td>
+                                            <td class="text-muted">
+                                                @task.CreatedAt.ToShortDateString()
+                                                <span class="badge bg-danger ms-1" style="font-size:0.65rem;">@daysOpen d</span>
+                                            </td>
+                                            <td>
+                                                <a asp-controller="Tasks" asp-action="Details" asp-route-id="@task.Id"
+                                                   class="btn btn-sm btn-outline-primary py-0 px-2" title="View Task">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-check-circle fs-1 text-success opacity-50 d-block mb-2"></i>
+                            @Localizer["No long-running tasks - great work!"]
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @* Overdue / At-Risk Projects *@
+        <div class="col-xl-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 py-3">
+                    <h6 class="fw-bold mb-0">
+                        <i class="bi bi-calendar-x text-danger me-2"></i>@Localizer["At-Risk Projects"]
+                    </h6>
+                </div>
+                <div class="card-body p-0">
+                    @{
+                        var longProjects = ViewBag.LongTimeProjects as IEnumerable<ServiceCore.Models.Project>;
+                    }
+                    @if (longProjects != null && longProjects.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0 small">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-3">@Localizer["Project"]</th>
+                                        <th>@Localizer["Status"]</th>
+                                        <th>@Localizer["End Date"]</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var proj in longProjects)
+                                    {
+                                        <tr>
+                                            <td class="ps-3 fw-medium">
+                                                <a asp-controller="Projects" asp-action="Details" asp-route-id="@proj.Id"
+                                                   class="text-decoration-none">@proj.Name</a>
+                                            </td>
+                                            <td><span class="badge bg-warning text-dark">@proj.Status</span></td>
+                                            <td class="text-danger fw-medium">
+                                                @proj.EndDate.ToShortDateString()
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-folder-check fs-1 text-success opacity-50 d-block mb-2"></i>
+                            @Localizer["All projects are on schedule."]
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        async function refreshDepartmentMetrics() {
+            try {
+                const response = await fetch('/Home/GetTeamLeaderLiveMetrics', { headers: { 'Accept': 'application/json' } });
+                if (!response.ok) return;
+                const data = await response.json();
+
+                document.getElementById('departmentName').textContent = data.departmentName || 'My Department';
+                document.getElementById('totalProjects').textContent = data.totalProjects ?? 0;
+                document.getElementById('activeProjects').textContent = data.activeProjects ?? 0;
+                document.getElementById('totalTasks').textContent = data.totalTasks ?? 0;
+                document.getElementById('overdueTasks').textContent = data.overdueTasks ?? 0;
+            } catch {
+                // Keep the server-rendered values if live refresh is unavailable.
+            }
+        }
+
+        refreshDepartmentMetrics();
+        setInterval(refreshDepartmentMetrics, 60000);
+    </script>
+}

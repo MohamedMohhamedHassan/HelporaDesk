@@ -20,7 +20,7 @@ namespace ServiceCore.Models
         [StringLength(50)]
         public string? Priority { get; set; } // Low, Medium, High
 
-        [DataType(DataType.Date)]
+        [DataType(DataType.DateTime)]
         public DateTime? DueDate { get; set; }
 
         public int ProjectId { get; set; }
@@ -29,7 +29,20 @@ namespace ServiceCore.Models
         public int? AssigneeId { get; set; }
         public User? Assignee { get; set; }
 
+        public byte[]? RowVersion { get; set; }
+
+        public int? CreatedById { get; set; }
+        public User? Creator { get; set; }
+
+        public DateTime CreatedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
+
+        public DateTime? UpdatedAt { get; set; }
+
         public ICollection<User> Assignees { get; set; } = new List<User>();
+
+        // Follow-Up and Executive teams
+        public ICollection<User> FollowUpMembers { get; set; } = new List<User>();
+        public ICollection<User> ExecutiveMembers { get; set; } = new List<User>();
 
         public int? MilestoneId { get; set; }
         public Milestone? Milestone { get; set; }

@@ -4,6 +4,7 @@
     var roles = (List<string>)ViewBag.Roles;
     var features = (List<string>)ViewBag.Features;
     var selectedRole = (string)ViewBag.SelectedRole;
+    var featureLabels = ViewBag.FeatureLabels as Dictionary<string, string> ?? new Dictionary<string, string>();
 }
 
 <div class="content">
@@ -13,8 +14,11 @@
             <p class="text-muted mb-0">Configuring permissions for role: <span class="text-primary fw-700">@selectedRole</span></p>
         </div>
         <div>
-            <button onclick="savePermissions(this, '@selectedRole')" class="btn btn-primary shadow-sm me-2">
+            <button onclick="savePermissions(this, '@selectedRole')" class="btn btn-primary shadow-sm me-2" @(ViewBag.AppendOnlyHistoryEnabled == true ? null : "disabled") title="Permission history must be deployed and enabled before changes can be saved.">
                 <i class="bi bi-save me-2"></i>Save Changes
+            </button>
+            <button type="button" class="btn btn-outline-secondary shadow-sm me-2" disabled title="Permission deletion is disabled; changes are stored as history.">
+                <i class="bi bi-shield-check me-2"></i>Deletion Disabled
             </button>
             <a asp-action="ManageRoles" class="btn btn-outline-primary btn-sm me-2">Manage Roles</a>
             <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to Admin</a>
@@ -53,12 +57,14 @@
                         @foreach (var feature in features)
                         {
                             var perm = Model.FirstOrDefault(p => p.FeatureKey == feature);
+                            var featureLabel = featureLabels.TryGetValue(feature, out var label) ? label : feature.Replace("_", " ");
                             <tr>
                                 <td class="ps-4">
-                                    <div class="fw-700 text-dark">@feature.Replace("_", " ")</div>
+                                    <div class="fw-700 text-dark">@featureLabel</div>
+                                    <div class="smaller-1 text-muted">@feature</div>
                                 </td>
                                 <td>
-                                    <div class="smaller-1 text-muted">Grant access to the @feature.ToLower() system components.</div>
+                                    <div class="smaller-1 text-muted">Grant access to @featureLabel.</div>
                                 </td>
                                 <td class="text-center pe-4">
                                     <div class="form-check form-switch d-inline-block">

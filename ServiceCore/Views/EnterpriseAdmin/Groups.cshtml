@@ -1,0 +1,83 @@
+@model IEnumerable<ServiceCore.Models.ActiveDirectoryGroup>
+@{ ViewData["Title"] = "Active Directory Groups"; }
+
+<div class="content">
+    <div class="mb-5 d-flex justify-content-between align-items-end">
+        <div>
+            <h1 class="display-6 fw-bold mb-1">Active Directory Groups</h1>
+            <p class="text-muted mb-0">Total of @Model.Count() synchronized groups from your domain.</p>
+        </div>
+        <div class="w-25">
+            <input type="text" id="searchInput" class="form-control shadow-sm" placeholder="Search groups...">
+        </div>
+    </div>
+
+    <div class="card glass border-0 shadow-lg overflow-hidden">
+        <div class="card-body p-0">
+            <div class="table-responsive" style="max-height: 70vh;">
+                <table class="table table-hover align-middle mb-0" id="groupsTable">
+                    <thead class="bg-light text-muted smaller-1 fw-700 sticky-top">
+                        <tr>
+                            <th class="ps-4">GROUP NAME</th>
+                            <th>TYPE</th>
+                            <th>DESCRIPTION</th>
+                            <th>DISTINGUISHED NAME</th>
+                            <th class="pe-4 text-end">LAST SYNC</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="5" class="text-center py-5 text-muted italic">No groups synchronized.</td></tr>
+                        }
+                        @foreach (var group in Model)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar bg-info-subtle text-info fw-bold me-3 rounded d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                            <i class="bi bi-people-fill fs-5"></i>
+                                        </div>
+                                        <div>
+                                            <div class="fw-700 text-dark">@group.Name</div>
+                                            <div class="smaller-2 text-muted font-monospace">@group.SamAccountName</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary-subtle text-secondary">@group.GroupType</span>
+                                </td>
+                                <td>
+                                    <div class="smaller-1 text-muted text-truncate" style="max-width: 250px;" title="@group.Description">
+                                        @(string.IsNullOrEmpty(group.Description) ? "-" : group.Description)
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="smaller-2 text-muted text-truncate font-monospace" style="max-width: 300px;" title="@group.DistinguishedName">
+                                        @group.DistinguishedName
+                                    </div>
+                                </td>
+                                <td class="pe-4 text-end smaller-2 text-muted">
+                                    @group.LastSyncedAt.ToLocalTime().ToString("MMM dd, yyyy HH:mm")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.getElementById('searchInput')?.addEventListener('keyup', function() {
+    let filter = this.value.toLowerCase();
+    let rows = document.querySelectorAll('#groupsTable tbody tr');
+    rows.forEach(row => {
+        let text = row.innerText.toLowerCase();
+        row.style.display = text.includes(filter) ? '' : 'none';
+    });
+});
+</script>
+}

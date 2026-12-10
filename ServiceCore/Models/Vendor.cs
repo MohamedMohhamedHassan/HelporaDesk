@@ -31,9 +31,10 @@ namespace ServiceCore.Models
 
         public string? Description { get; set; }
 
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
 
         // Navigation properties
         public ICollection<Contract> Contracts { get; set; } = new List<Contract>();
     }
 }
+

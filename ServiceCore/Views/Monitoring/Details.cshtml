@@ -1,0 +1,936 @@
+@model ServiceCore.Models.MonitoringAgent
+@using System.Text.Json
+@{
+    ViewData["Title"] = $"Monitoring - {Model.DeviceName}";
+    var logs = ViewBag.Logs as IEnumerable<ServiceCore.Models.MonitoringLog> ?? new List<ServiceCore.Models.MonitoringLog>();
+    
+    // Parse telemetry
+    JsonDocument telemetryDoc = null;
+    if (!string.IsNullOrEmpty(Model.LatestStateJson)) {
+        try { telemetryDoc = JsonDocument.Parse(Model.LatestStateJson); } catch {}
+    }
+}
+
+<link rel="stylesheet" href="~/css/monitoring-dark.css" asp-append-version="true" />
+<div class="monitoring-dark">
+    <div class="row g-0">
+        <!-- Sidebar -->
+        <div class="col-md-2 d-none d-md-block sidebar">
+            <div class="mb-4 d-flex align-items-center">
+                <i class="bi bi-shield-check text-warning fs-3 me-2"></i>
+                <span class="fw-bold fs-5 tracking-tight">HELORA<span class="text-warning">DESK</span></span>
+            </div>
+            
+            <div class="text-uppercase x-small text-muted fw-bold mb-3 ls-wider">Dashboards</div>
+            <a href="~/Monitoring" class="nav-side-item"><i class="bi bi-grid-1x2"></i> Overview</a>
+            <a href="~/Monitoring/AIUsage" class="nav-side-item"><i class="bi bi-graph-up"></i> AI Usage</a>
+            <a href="~/Monitoring/AppsAndSites" class="nav-side-item"><i class="bi bi-browser-chrome"></i> Apps & Sites</a>
+            <a href="~/Monitoring/Alerts" class="nav-side-item"><i class="bi bi-bell"></i> Alerts</a>
+            <a href="#" class="nav-side-item active"><i class="bi bi-person-video3"></i> Employee Monitor</a>
+            
+            <div class="text-uppercase x-small text-muted fw-bold mb-3 mt-4 ls-wider">Management</div>
+            <a href="~/Users" class="nav-side-item"><i class="bi bi-people"></i> Employees</a>
+            <a href="#" class="nav-side-item"><i class="bi bi-laptop"></i> System Info</a>
+            <a href="~/Monitoring/Configuration" class="nav-side-item"><i class="bi bi-gear"></i> Settings</a>
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-md-10 p-4">
+            <!-- Header section -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-1">
+                            <li class="breadcrumb-item"><a href="~/Monitoring" class="text-decoration-none text-muted">Dashboards</a></li>
+                            <li class="breadcrumb-item active text-white" aria-current="page">Employee Monitor</li>
+                        </ol>
+                    </nav>
+                    <h4 class="fw-bold mb-0">@Model.DeviceName <span class="text-muted fs-6 fw-normal ps-2">/ @Model.SystemUser</span></h4>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-primary btn-sm rounded-pill px-4 fw-bold" onclick="openRemote()">
+                        <i class="bi bi-terminal me-2"></i> REMOTE ACCESS
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="location.reload()">
+                        <i class="bi bi-arrow-clockwise"></i> SYNC
+                    </button>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Data Sidebar -->
+                <div class="col-lg-3">
+                    <div class="card mb-4 border-top border-4 border-success">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center mb-4">
+                                <div class="p-3 bg-success bg-opacity-10 rounded-circle text-success me-3">
+                                    <i class="bi bi-cpu fs-4"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="x-small text-muted text-uppercase fw-bold">Status</div>
+                                    @if (Model.LastPing > DateTime.UtcNow.AddMinutes(-3)) {
+                                        <div class="fw-bold small text-success"><i class="bi bi-circle-fill x-small me-1"></i> Connected</div>
+                                    } else {
+                                        <div class="fw-bold small text-muted">Last seen @Model.LastPing.ToLocalTime().ToString("t")</div>
+                                    }
+                                </div>
+                            </div>
+
+                            @if (telemetryDoc != null) {
+                                var telemetry = telemetryDoc.RootElement;
+                                
+                                if (telemetry.TryGetProperty("cpu", out var cpu)) {
+                                    double cv = 0; Double.TryParse(cpu.ToString(), out cv);
+                                    <div class="mb-4">
+                                        <div class="d-flex justify-content-between x-small mb-1 text-muted">
+                                            <span>CPU Load</span>
+                                            <span class="fw-bold">@cpu.ToString()%</span>
+                                        </div>
+                                        <div class="progress" style="height: 6px; background-color: #1e293b;">
+                                            <div class="progress-bar @(cv > 80 ? "bg-danger" : "bg-primary")" style="width: @cv%;"></div>
+                                        </div>
+                                    </div>
+                                }
+                                
+                                if (telemetry.TryGetProperty("ram", out var ram)) {
+                                    double rv = 0; if(ram.TryGetProperty("percent", out var rpv)) Double.TryParse(rpv.ToString(), out rv);
+                                    <div class="mb-4">
+                                        <div class="d-flex justify-content-between x-small mb-1 text-muted">
+                                            <span>RAM Usage</span>
+                                            <span class="fw-bold">@(ram.TryGetProperty("percent", out var rp) ? rp.ToString() : "0")%</span>
+                                        </div>
+                                        <div class="progress" style="height: 6px; background-color: #1e293b;">
+                                            <div class="progress-bar bg-info" style="width: @rv%;"></div>
+                                        </div>
+                                    </div>
+                                }
+
+                                if (telemetry.TryGetProperty("network", out var net)) {
+                                    <div class="mt-4 pt-3 border-top border-secondary border-opacity-25">
+                                        <div class="x-small text-muted text-uppercase fw-bold mb-3">Network Health</div>
+                                        <div class="row g-2 text-center">
+                                            <div class="col-4">
+                                                <div class="p-2 rounded bg-black bg-opacity-50">
+                                                    <div class="x-small text-muted">Ping</div>
+                                                    <div class="fw-bold small text-white">@(net.TryGetProperty("ping", out var p) ? p.ToString() : "0")ms</div>
+                                                </div>
+                                            </div>
+                                            <div class="col-4">
+                                                <div class="p-2 rounded bg-black bg-opacity-50 border-bottom border-primary border-2">
+                                                    <div class="x-small text-muted"><i class="bi bi-arrow-down small"></i> Down</div>
+                                                    <div class="fw-bold small text-primary">0k</div>
+                                                </div>
+                                            </div>
+                                            <div class="col-4">
+                                                <div class="p-2 rounded bg-black bg-opacity-50 border-bottom border-danger border-2">
+                                                    <div class="x-small text-muted"><i class="bi bi-arrow-up small"></i> Up</div>
+                                                    <div class="fw-bold small text-danger">0k</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    <!-- File System -->
+                    <div class="card">
+                        <div class="card-header x-small fw-bold text-uppercase">File System</div>
+                        <div class="card-body p-3">
+                            @if (telemetryDoc != null && telemetryDoc.RootElement.TryGetProperty("disks", out var disks)) {
+                                foreach (var disk in disks.EnumerateArray()) {
+                                    disk.TryGetProperty("percent", out var dp); var dps = dp.ValueKind != JsonValueKind.Undefined ? dp.ToString() : "0"; 
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between x-small mb-2 text-muted">
+                                            <span class="fw-bold text-white">@disk.GetProperty("mount")</span>
+                                            <span>@dps%</span>
+                                        </div>
+                                        <div class="progress" style="height: 4px; background-color: #1e293b;">
+                                            <div class="progress-bar bg-warning" style="width: @dps%;"></div>
+                                        </div>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main View Area -->
+                <div class="col-lg-9">
+                    <div class="card mb-4">
+                        <div class="card-header p-0">
+                            <ul class="nav nav-tabs nav-tabs-custom border-0" role="tablist">
+                                <li class="nav-item">
+                                    <button class="nav-link active px-4" data-bs-toggle="tab" data-bs-target="#tab-live">LIVE SCREEN</button>
+                                </li>
+                                <li class="nav-item">
+                                    <button class="nav-link px-4" data-bs-toggle="tab" data-bs-target="#tab-procs">PROCESSES</button>
+                                </li>
+                                <li class="nav-item">
+                                    <button class="nav-link px-4" data-bs-toggle="tab" data-bs-target="#tab-logs">ACTIVITY</button>
+                                </li>
+                                <li class="nav-item">
+                                    <button class="nav-link px-4" data-bs-toggle="tab" data-bs-target="#tab-system">SYSTEM INFO</button>
+                                </li>
+                                <li class="nav-item">
+                                    <button class="nav-link px-4" data-bs-toggle="tab" data-bs-target="#tab-files" onclick="browseTo('')">FILE EXPLORER</button>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="card-body p-1 bg-black">
+                            <div class="tab-content">
+                                <!-- FILE EXPLORER -->
+                                <div class="tab-pane fade" id="tab-files">
+                                    <div class="p-3 bg-dark bg-opacity-50">
+                                        <div class="d-flex justify-content-between align-items-center mb-3">
+                                            <div class="input-group input-group-sm w-50">
+                                                <span class="input-group-text bg-black border-secondary text-muted"><i class="bi bi-folder2-open"></i></span>
+                                                <input type="text" id="explorer-path" class="form-control bg-black border-secondary text-white" value="Initializing..." readonly>
+                                                <button class="btn btn-outline-secondary" onclick="browseToParent()"><i class="bi bi-arrow-up"></i></button>
+                                            </div>
+                                            <div class="d-flex align-items-center gap-3">
+                                                <div id="explorer-status" class="x-small text-muted d-none">
+                                                    <i class="bi bi-clock-history me-1"></i> Updated: <span id="explorer-last-time">-</span>
+                                                    <span class="badge bg-secondary ms-2" id="explorer-version-badge">v1.8.9</span>
+                                                </div>
+                                                <a href="/downloads/agent-v189.exe" class="btn btn-outline-info btn-sm px-3">
+                                                    <i class="bi bi-download me-1"></i> DOWNLOAD AGENT
+                                                </a>
+                                                <button class="btn btn-primary btn-sm px-3" onclick="refreshExplorer()">
+                                                    <i class="bi bi-arrow-clockwise"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        
+                                        <div id="explorer-loading" class="text-center py-5">
+                                            <div class="spinner-border text-info spinner-border-sm me-2"></div>
+                                            <span class="text-muted small">Retrieving remote file system...</span>
+                                        </div>
+
+                                        <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+                                            <table class="table table-sm x-small align-middle table-hover table-dark mb-0 d-none" id="explorer-table">
+                                                <thead class="sticky-top bg-dark">
+                                                    <tr>
+                                                        <th>Name</th>
+                                                        <th>Size</th>
+                                                        <th>Modified</th>
+                                                        <th class="text-end">Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="explorer-tbody">
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- LIVE SCREEN -->
+                                <div class="tab-pane fade show active" id="tab-live">
+                                    <div id="stream-container" class="text-center position-relative bg-black" style="min-height: 500px;">
+                                        <!-- Loading overlay: hidden once first frame arrives -->
+                                        <div id="stream-loading" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center" style="background:#0b0e14; z-index:10;">
+                                            <div class="spinner-border text-secondary mb-3" role="status"></div>
+                                            <div class="text-muted small">Establishing Visual Connection...</div>
+                                            <div class="x-small text-muted mt-2 opacity-50">Waiting for agent to send frames</div>
+                                        </div>
+                                        <img id="live-screen-img" src="" style="display:none; width:100%; max-height:75vh; object-fit:contain;" />
+                                        
+                                        <div class="position-absolute top-0 end-0 p-3 d-flex gap-2" style="z-index:20;">
+                                            <button class="btn btn-dark btn-sm bg-opacity-75 rounded-pill px-3" onclick="toggleFullScreen()">
+                                                <i class="bi bi-fullscreen me-1"></i> FULL SCREEN
+                                            </button>
+                                            <span id="live-badge" class="badge bg-secondary bg-opacity-75 rounded-pill px-3 py-2 d-flex align-items-center">
+                                                <i class="bi bi-circle me-1"></i> OFFLINE
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- PROCESSES -->
+                                <div class="tab-pane fade p-3" id="tab-procs">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm x-small align-middle table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>PID</th><th>Application</th><th>User</th><th class="text-end">CPU %</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @if (telemetryDoc != null && telemetryDoc.RootElement.TryGetProperty("processes", out var procs)) {
+                                                    foreach (var p in procs.EnumerateArray()) {
+                                                        <tr>
+                                                            <td class="text-muted">@(p.TryGetProperty("pid", out var pid) ? pid.ToString() : "-")</td>
+                                                            <td class="fw-bold text-white">@(p.TryGetProperty("name", out var nm) ? nm.ToString() : "Unknown")</td>
+                                                            <td class="text-muted">@(p.TryGetProperty("username", out var un) ? un.ToString() : "-")</td>
+                                                            <td class="text-end text-primary fw-bold">@(p.TryGetProperty("cpu_percent", out var cp) ? cp.ToString() : "0")%</td>
+                                                        </tr>
+                                                    }
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <!-- ACTIVITY -->
+                                <div class="tab-pane fade p-3" id="tab-logs">
+                                    <div class="list-group list-group-flush bg-transparent" id="activity-log-container">
+                                        @foreach (var log in logs) {
+                                            <div class="list-group-item bg-transparent text-white border-secondary d-flex justify-content-between align-items-center py-3 anim-fade-in">
+                                                <div>
+                                                    <i class="bi bi-caret-right-fill text-warning me-2 small"></i>
+                                                    @log.Content
+                                                </div>
+                                                <div class="x-small text-muted fw-bold">@log.Timestamp.ToLocalTime().ToString("t")</div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                                <!-- SYSTEM INFO -->
+                                <div class="tab-pane fade p-4" id="tab-system">
+                                    <div class="row g-4 mb-4">
+                                        <div class="col-md-3">
+                                            <div class="p-3 bg-dark rounded border border-secondary border-opacity-25 h-100">
+                                                <div class="x-small text-muted mb-2"><i class="bi bi-hdd me-1"></i> STORAGE</div>
+                                                <div class="fw-bold">477 GB</div>
+                                                <div class="progress mt-3" style="height:4px; background:#111;"><div class="progress-bar bg-primary" style="width: 85%;"></div></div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="p-3 bg-dark rounded border border-secondary border-opacity-25 h-100">
+                                                <div class="x-small text-muted mb-2"><i class="bi bi-cpu-fill me-1"></i> PROCESSOR</div>
+                                                <div class="fw-bold x-small">@(telemetryDoc != null && telemetryDoc.RootElement.TryGetProperty("specs", out var s1) && s1.TryGetProperty("processor", out var p1) ? p1.ToString() : "Extracting...")</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="p-3 bg-dark rounded border border-secondary border-opacity-25 h-100">
+                                                <div class="x-small text-muted mb-2"><i class="bi bi-memory me-1"></i> INSTALLED RAM</div>
+                                                <div class="fw-bold">@(telemetryDoc != null && telemetryDoc.RootElement.TryGetProperty("specs", out var s2) && s2.TryGetProperty("ram_total", out var p2) ? p2.ToString() : "Extracting...")</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="p-3 bg-dark rounded border border-secondary border-opacity-25 h-100">
+                                                <div class="x-small text-muted mb-2"><i class="bi bi-gpu-card me-1"></i> GRAPHICS</div>
+                                                <div class="fw-bold x-small">@(telemetryDoc != null && telemetryDoc.RootElement.TryGetProperty("specs", out var s3) && s3.TryGetProperty("gpu", out var p3) ? p3.ToString() : "Extracting...")</div>
+                                            </div>
+                                        </div>
+                                    </div>
+ 
+                                    <div class="row g-4 mb-4 mt-1">
+                                        <!-- Temperature & Uptime -->
+                                        <div class="col-md-4">
+                                            <div class="p-3 bg-dark rounded border border-secondary border-opacity-25 h-100">
+                                                <div class="x-small text-muted mb-3"><i class="bi bi-thermometer-half text-danger me-1"></i> THERMAL & HEALTH SENSORS</div>
+                                                @{
+                                                    string cpuTemp = "n/a";
+                                                    string srvTemp = "n/a";
+                                                    string uptimeVal = "Unknown";
+                                                    if (telemetryDoc != null && telemetryDoc.RootElement.TryGetProperty("specs", out var ctSpecs)) {
+                                                        if (ctSpecs.TryGetProperty("cpu_temp", out var ct)) cpuTemp = ct.ToString();
+                                                        if (ctSpecs.TryGetProperty("server_temp", out var st)) srvTemp = st.ToString();
+                                                        if (ctSpecs.TryGetProperty("uptime", out var ut)) uptimeVal = ut.ToString();
+                                                    }
+                                                }
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <span class="x-small text-muted">CPU Temperature</span>
+                                                    <span class="badge @(cpuTemp == "n/a" ? "bg-secondary" : "bg-danger bg-opacity-25 text-danger") border border-danger border-opacity-50 x-small px-2">@cpuTemp</span>
+                                                </div>
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <span class="x-small text-muted">Server Temperature</span>
+                                                    <span class="badge @(srvTemp == "n/a" ? "bg-secondary" : "bg-warning bg-opacity-25 text-warning") border border-warning border-opacity-50 x-small px-2">@srvTemp</span>
+                                                </div>
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <span class="x-small text-muted">Uptime</span>
+                                                    <span class="x-small text-white fw-bold"><i class="bi bi-clock me-1 text-info"></i>@uptimeVal</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- IO & Disk Status -->
+                                        <div class="col-md-4">
+                                            <div class="p-3 bg-dark rounded border border-secondary border-opacity-25 h-100">
+                                                <div class="x-small text-muted mb-3"><i class="bi bi-hdd-network text-primary me-1"></i> STORAGE HEALTH & IO</div>
+                                                @{
+                                                    string diskH = "Healthy";
+                                                    if (telemetryDoc != null && telemetryDoc.RootElement.TryGetProperty("specs", out var dhSpecs)) {
+                                                        if (dhSpecs.TryGetProperty("disk_health", out var dhVal)) diskH = dhVal.ToString();
+                                                    }
+                                                    string readIO = "0 MB";
+                                                    string writeIO = "0 MB";
+                                                    if (telemetryDoc != null && telemetryDoc.RootElement.TryGetProperty("disk_io", out var dio) && dio.ValueKind != JsonValueKind.Null && dio.ValueKind != JsonValueKind.Undefined) {
+                                                        if (dio.TryGetProperty("read_bytes", out var rb)) readIO = rb.ToString();
+                                                        if (dio.TryGetProperty("write_bytes", out var wb)) writeIO = wb.ToString();
+                                                    }
+                                                }
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <span class="x-small text-muted">S.M.A.R.T. Health</span>
+                                                    <span class="badge @(diskH.Contains("Fail") ? "bg-danger bg-opacity-25 text-danger" : "bg-success bg-opacity-25 text-success") border border-success border-opacity-50 x-small px-2">@diskH</span>
+                                                </div>
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <span class="x-small text-muted">Total IO Read</span>
+                                                    <span class="x-small text-white fw-bold"><i class="bi bi-arrow-down text-info me-1"></i>@readIO</span>
+                                                </div>
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <span class="x-small text-muted">Total IO Write</span>
+                                                    <span class="x-small text-white fw-bold"><i class="bi bi-arrow-up text-warning me-1"></i>@writeIO</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Security Status -->
+                                        <div class="col-md-4">
+                                            <div class="p-3 bg-dark rounded border border-secondary border-opacity-25 h-100">
+                                                <div class="x-small text-muted mb-3"><i class="bi bi-shield-lock text-warning me-1"></i> SECURITY & COMPLIANCE</div>
+                                                @{
+                                                    string avName = "Unknown";
+                                                    string fwState = "Unknown";
+                                                    string uacState = "Unknown";
+                                                    if (telemetryDoc != null && telemetryDoc.RootElement.TryGetProperty("specs", out var sSec)) {
+                                                        if (sSec.TryGetProperty("antivirus", out var avObj)) avName = avObj.ToString();
+                                                        if (sSec.TryGetProperty("firewall", out var fwObj)) fwState = fwObj.ToString();
+                                                        if (sSec.TryGetProperty("uac_enabled", out var uacObj)) uacState = uacObj.ToString();
+                                                    }
+                                                }
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <span class="x-small text-muted">Antivirus Shield</span>
+                                                    <span class="badge @(avName.Contains("Inactive") || avName.Contains("Unknown") ? "bg-danger bg-opacity-25 text-danger" : "bg-success bg-opacity-25 text-success") border border-success border-opacity-50 x-small px-2 text-truncate" style="max-width: 140px;" title="@avName">@avName</span>
+                                                </div>
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <span class="x-small text-muted">Firewall Status</span>
+                                                    <span class="badge @(fwState == "Enabled" ? "bg-success bg-opacity-25 text-success" : "bg-danger bg-opacity-25 text-danger") border border-success border-opacity-50 x-small px-2">@fwState</span>
+                                                </div>
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <span class="x-small text-muted">UAC Protection</span>
+                                                    <span class="badge @(uacState == "Enabled" ? "bg-info bg-opacity-25 text-info" : "bg-warning bg-opacity-25 text-warning") border border-info border-opacity-50 x-small px-2">@uacState</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="card bg-dark border-secondary border-opacity-25">
+                                        <div class="card-header bg-transparent border-secondary border-opacity-25 py-3">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="fw-bold text-white fs-6">Device specifications</span>
+                                            </div>
+                                        </div>
+                                        <div class="card-body p-0">
+                                            <table class="table table-dark table-borderless table-sm x-small align-middle mb-0">
+                                                <tbody class="text-muted">
+                                                    @if (telemetryDoc != null && telemetryDoc.RootElement.TryGetProperty("specs", out var specs)) {
+                                                        foreach (var prop in specs.EnumerateObject()) {
+                                                            <tr>
+                                                                <td class="ps-4 py-2" style="width: 180px; text-transform: capitalize;">@prop.Name</td>
+                                                                <td class="text-white">@prop.Value.ToString()</td>
+                                                            </tr>
+                                                        }
+                                                    } else {
+                                                        <tr><td colspan="2" class="text-center py-4">Waiting for next agent handshake...</td></tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <div class="card bg-dark border-secondary border-opacity-25 mt-3">
+                                        <div class="card-header bg-transparent border-secondary border-opacity-25 py-3">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="fw-bold text-white fs-6"><i class="bi bi-activity me-2 text-info"></i>Network & Traffic Analytics</span>
+                                            </div>
+                                        </div>
+                                        <div class="card-body p-0">
+                                            <table class="table table-dark table-borderless table-sm x-small align-middle mb-0">
+                                                <tbody class="text-muted">
+                                                    @if (telemetryDoc != null && telemetryDoc.RootElement.TryGetProperty("network", out var netStats)) {
+                                                        var sent = netStats.TryGetProperty("bytes_sent", out var bs) ? Math.Round(bs.GetDouble() / (1024*1024), 2) + " MB" : "N/A";
+                                                        var recv = netStats.TryGetProperty("bytes_recv", out var br) ? Math.Round(br.GetDouble() / (1024*1024), 2) + " MB" : "N/A";
+                                                        <tr><td class="ps-4 py-2" style="width: 180px;">Ping</td><td class="text-white">@(netStats.TryGetProperty("ping", out var p) ? p.ToString() + " ms" : "N/A")</td></tr>
+                                                        <tr><td class="ps-4 py-2">Data Sent</td><td class="text-info">@sent <i class="bi bi-arrow-up text-muted ms-1"></i></td></tr>
+                                                        <tr><td class="ps-4 py-2">Data Received</td><td class="text-success">@recv <i class="bi bi-arrow-down text-muted ms-1"></i></td></tr>
+                                                    } else {
+                                                        <tr><td colspan="2" class="text-center py-4">Waiting for traffic data from v1.8.7+...</td></tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+<script>
+    const AGENT_ID = '@Model.Id';
+    const HUB_URL  = "/monitoringHub";
+    
+    // Remote resolution for accurate mapping
+    const REMOTE_W = @(telemetryDoc?.RootElement.TryGetProperty("screen_res", out var srw) == true ? srw.GetProperty("w").ToString() : "1920");
+    const REMOTE_H = @(telemetryDoc?.RootElement.TryGetProperty("screen_res", out var srh) == true ? srh.GetProperty("h").ToString() : "1080");
+
+    const connection = new signalR.HubConnectionBuilder()
+        .withUrl(HUB_URL, { transport: signalR.HttpTransportType.LongPolling })
+        .withAutomaticReconnect([0, 500, 1000, 2000, 5000])
+        .build();
+
+    const imgEl       = document.getElementById("live-screen-img");
+    const statusBadge = document.getElementById("live-badge");
+    const overlayEl   = document.getElementById("stream-loading");
+    let   frameCount  = 0;
+    let   firstFrame  = true;
+
+    async function notifyWatch() {
+        try {
+            await fetch(`/api/MonitoringApi/notify_watch?agentId=${AGENT_ID}`, { method: "POST" });
+            console.log("[viewer] notify_watch sent");
+        } catch (e) {
+            console.warn("[viewer] notify_watch failed:", e);
+        }
+    }
+
+    async function notifyUnwatch() {
+        try {
+            navigator.sendBeacon(`/api/MonitoringApi/notify_unwatch?agentId=${AGENT_ID}`);
+            console.log("[viewer] notify_unwatch sent");
+        } catch (e) { }
+    }
+
+    connection.on("ReceiveFrame", (base64) => {
+        if (!base64 || base64.length < 100) return;
+        frameCount++;
+        if (imgEl) { imgEl.src = "data:image/jpeg;base64," + base64; }
+
+        if (firstFrame) {
+            firstFrame = false;
+            if (overlayEl) {
+                overlayEl.classList.remove("d-flex");
+                overlayEl.style.display = "none";
+            }
+            if (imgEl) imgEl.style.display = "block";
+            console.log("[viewer] First frame received");
+        }
+
+        if (statusBadge) {
+             statusBadge.className = "badge bg-danger bg-opacity-75 rounded-pill px-3 py-2 d-flex align-items-center"; 
+             statusBadge.innerHTML = '<i class="bi bi-record-fill me-1"></i> LIVE (' + Math.round(base64.length/1024) + ' KB)';
+        }
+    });
+
+    connection.onreconnected(() => {
+        notifyWatch();
+        connection.invoke("JoinMonitoring", String(AGENT_ID));
+    });
+
+    async function start() {
+        await notifyWatch();
+        try {
+            await connection.start();
+            console.log("[viewer] SignalR connected");
+            await connection.invoke("JoinMonitoring", String(AGENT_ID));
+        } catch (e) {
+            setTimeout(start, 3000);
+        }
+
+        setTimeout(() => {
+            if (firstFrame) {
+                console.warn("[viewer] No frame after 8s — re-sending notify_watch");
+                notifyWatch();
+            }
+        }, 8000);
+    }
+
+    window.addEventListener("beforeunload", notifyUnwatch);
+    start();
+    
+    // Activity Auto-Refresh Engine
+    let lastLogCount = @logs.Count();
+    function refreshActivity() {
+        fetch('/Monitoring/Details/' + AGENT_ID)
+            .then(response => response.text())
+            .then(html => {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const newLogs = doc.getElementById('activity-log-container').innerHTML;
+                const container = document.getElementById('activity-log-container');
+                
+                if (container.innerHTML.length !== newLogs.length) {
+                    container.innerHTML = newLogs;
+                }
+            })
+            .catch(err => console.error('Activity refresh failed', err))
+            .finally(() => setTimeout(refreshActivity, 5000));
+    }
+    
+    setTimeout(refreshActivity, 5000);
+
+    // --- REMOTE CONTROL ENGINE ---
+    const streamContainer = document.getElementById("stream-container");
+    let isRemoteEnabled = false;
+
+    function toggleRemote() {
+        isRemoteEnabled = !isRemoteEnabled;
+        const btn = document.querySelector('button[onclick="openRemote()"]');
+        if (isRemoteEnabled) {
+            btn.innerHTML = '<i class="bi bi-controller me-2"></i> CONTROL ACTIVE';
+            btn.classList.replace('btn-primary', 'btn-danger');
+            streamContainer.style.cursor = "crosshair";
+            alert("Interactive Control Enabled. Your mouse and keyboard actions will be sent to the remote PC.");
+        } else {
+            btn.innerHTML = '<i class="bi bi-terminal me-2"></i> REMOTE ACCESS';
+            btn.classList.replace('btn-danger', 'btn-primary');
+            streamContainer.style.cursor = "default";
+        }
+    }
+
+    function openRemote() { toggleRemote(); }
+
+    // Throttle for mousemove
+    let lastMove = 0;
+    streamContainer.addEventListener('mousemove', (e) => {
+        if (!isRemoteEnabled) return;
+        const now = Date.now();
+        if (now - lastMove < 100) return; // 10fps mouse tracking
+        lastMove = now;
+
+        const rect = imgEl.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width * REMOTE_W; 
+        const y = (e.clientY - rect.top) / rect.height * REMOTE_H;
+        
+        connection.send("SendCommand", String(AGENT_ID), "mouse_move", JSON.stringify({ x, y }));
+    });
+
+    imgEl.addEventListener('mousedown', (e) => {
+        if (!isRemoteEnabled) return;
+        const btnMap = ['left', 'middle', 'right'];
+        connection.send("SendCommand", String(AGENT_ID), "mouse_down", btnMap[e.button]);
+    });
+
+    imgEl.addEventListener('mouseup', (e) => {
+        if (!isRemoteEnabled) return;
+        const btnMap = ['left', 'middle', 'right'];
+        connection.send("SendCommand", String(AGENT_ID), "mouse_up", btnMap[e.button]);
+    });
+
+    imgEl.addEventListener('contextmenu', (e) => { if(isRemoteEnabled) e.preventDefault(); });
+
+    window.addEventListener('keydown', (e) => {
+        if (!isRemoteEnabled) return;
+        // Don't prevent F5 or F12
+        if (['F5', 'F12'].includes(e.key)) return;
+        
+        e.preventDefault();
+        connection.send("SendCommand", String(AGENT_ID), "key_down", e.key.toLowerCase());
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if (!isRemoteEnabled) return;
+        connection.send("SendCommand", String(AGENT_ID), "key_up", e.key.toLowerCase());
+    });
+
+    function sendShortcut(keys) {
+        connection.send("SendCommand", String(AGENT_ID), "shortcut", JSON.stringify(keys));
+    }
+
+    function syncClipboard() {
+        navigator.clipboard.readText().then(text => {
+            connection.send("SendCommand", String(AGENT_ID), "clipboard_set", text);
+            alert("Local clipboard sent to remote PC.");
+        });
+    }
+
+    function toggleFullScreen() {
+        const elem = document.getElementById("stream-container");
+        if (!document.fullscreenElement) {
+            if (elem.requestFullscreen) {
+                elem.requestFullscreen();
+            } else if (elem.webkitRequestFullscreen) { /* Safari */
+                elem.webkitRequestFullscreen();
+            } else if (elem.msRequestFullscreen) { /* IE11 */
+                elem.msRequestFullscreen();
+            }
+        } else {
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        }
+    }
+</script>
+
+<!-- Shortcut Toolbar -->
+<div id="remote-toolbar" style="position:fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display:none; gap:10px; z-index:9999; background: rgba(0,0,0,0.8); padding: 10px; border-radius: 50px; border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(10px);">
+    <button class="btn btn-dark btn-sm rounded-pill border-secondary px-3" onclick="sendShortcut(['win'])"><i class="bi bi-microsoft me-1"></i> Start</button>
+    <button class="btn btn-dark btn-sm rounded-pill border-secondary px-3" onclick="connection.invoke('SendCommand', String(AGENT_ID), 'key_press', 'esc')">ESC</button>
+    <button class="btn btn-warning btn-sm rounded-pill px-3 fw-bold" onclick="toggleKeyboard()"><i class="bi bi-keyboard me-1"></i> KEYBOARD</button>
+    
+    <div class="vr bg-secondary mx-1" style="opacity: 0.3;"></div>
+    
+    <div class="d-flex align-items-center bg-black bg-opacity-50 rounded-pill px-2 py-1 border border-secondary border-opacity-25">
+        <span class="x-small text-muted px-2 fw-bold">VIEW:</span>
+        <button class="btn btn-link btn-sm text-decoration-none text-white p-1 px-2 hover-bg-light" onclick="resizeView('fit')">Fit</button>
+        <button class="btn btn-link btn-sm text-decoration-none text-white p-1 px-2" onclick="resizeView('75')">75%</button>
+        <button class="btn btn-link btn-sm text-decoration-none text-white p-1 px-2" onclick="resizeView('100')">100%</button>
+        <button class="btn btn-link btn-sm text-decoration-none text-white p-1 px-2" onclick="resizeView('original')">Org</button>
+    </div>
+
+    <div class="vr bg-secondary mx-1" style="opacity: 0.3;"></div>
+
+    <button class="btn btn-info btn-sm rounded-pill px-3 fw-bold" onclick="toggleDisplaySettings()"><i class="bi bi-display me-1"></i> AGENT RES</button>
+    <button class="btn btn-dark btn-sm rounded-pill border-secondary px-3" onclick="sendShortcut(['ctrl', 'alt', 'del'])">Ctrl+Alt+Del</button>
+    <button class="btn btn-dark btn-sm rounded-pill border-secondary px-3" onclick="toggleFullScreen()"><i class="bi bi-fullscreen me-1"></i> Fullscreen</button>
+    <button class="btn btn-primary btn-sm rounded-pill px-3" onclick="syncClipboard()"><i class="bi bi-clipboard-check me-1"></i> Sync Clipboard</button>
+</div>
+
+<!-- Virtual Keyboard Overlay -->
+<div id="virtual-keyboard" style="position:fixed; bottom: 100px; left: 50%; transform: translateX(-50%); display:none; background: #1e293b; padding: 15px; border-radius: 12px; border: 1px solid #334155; box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index:10000; width: 600px;">
+    <div class="d-flex justify-content-between mb-3 align-items-center">
+        <span class="x-small fw-bold text-muted text-uppercase ls-wider">Remote Input</span>
+        <button class="btn-close btn-close-white btn-sm" onclick="toggleKeyboard()"></button>
+    </div>
+    <div class="keyboard-row d-flex gap-1 mb-1 justify-content-center">
+        <button class="k-btn" onclick="sendK('1')">1</button><button class="k-btn" onclick="sendK('2')">2</button><button class="k-btn" onclick="sendK('3')">3</button><button class="k-btn" onclick="sendK('4')">4</button><button class="k-btn" onclick="sendK('5')">5</button><button class="k-btn" onclick="sendK('6')">6</button><button class="k-btn" onclick="sendK('7')">7</button><button class="k-btn" onclick="sendK('8')">8</button><button class="k-btn" onclick="sendK('9')">9</button><button class="k-btn" onclick="sendK('0')">0</button><button class="k-btn" onclick="sendK('backspace')">BKSP</button>
+    </div>
+    <div class="keyboard-row d-flex gap-1 mb-1 justify-content-center">
+        <button class="k-btn" onclick="sendK('tab')">TAB</button><button class="k-btn" onclick="sendK('q')">Q</button><button class="k-btn" onclick="sendK('w')">W</button><button class="k-btn" onclick="sendK('e')">E</button><button class="k-btn" onclick="sendK('r')">R</button><button class="k-btn" onclick="sendK('t')">T</button><button class="k-btn" onclick="sendK('y')">Y</button><button class="k-btn" onclick="sendK('u')">U</button><button class="k-btn" onclick="sendK('i')">I</button><button class="k-btn" onclick="sendK('o')">O</button><button class="k-btn" onclick="sendK('p')">P</button>
+    </div>
+    <div class="keyboard-row d-flex gap-1 mb-1 justify-content-center">
+        <button class="k-btn" onclick="sendK('a')">A</button><button class="k-btn" onclick="sendK('s')">S</button><button class="k-btn" onclick="sendK('d')">D</button><button class="k-btn" onclick="sendK('f')">F</button><button class="k-btn" onclick="sendK('g')">G</button><button class="k-btn" onclick="sendK('h')">H</button><button class="k-btn" onclick="sendK('j')">J</button><button class="k-btn" onclick="sendK('k')">K</button><button class="k-btn" onclick="sendK('l')">L</button><button class="k-btn" style="width: 70px;" onclick="sendK('enter')">ENTER</button>
+    </div>
+    <div class="keyboard-row d-flex gap-1 mb-1 justify-content-center">
+        <button class="k-btn" style="width: 60px;" onclick="sendK('shift')">SHIFT</button><button class="k-btn" onclick="sendK('z')">Z</button><button class="k-btn" onclick="sendK('x')">X</button><button class="k-btn" onclick="sendK('c')">C</button><button class="k-btn" onclick="sendK('v')">V</button><button class="k-btn" onclick="sendK('b')">B</button><button class="k-btn" onclick="sendK('n')">N</button><button class="k-btn" onclick="sendK('m')">M</button><button class="k-btn">.</button><button class="k-btn">/</button>
+    </div>
+    <div class="keyboard-row d-flex gap-1 justify-content-center mt-2">
+        <button class="k-btn" style="width: 40px;" onclick="sendK('ctrl')">CTRL</button><button class="k-btn" style="width: 40px;" onclick="sendK('win')">WIN</button><button class="k-btn" style="width: 40px;" onclick="sendK('alt')">ALT</button><button class="k-btn" style="width: 250px;" onclick="sendK(' ')">SPACE</button><button class="k-btn" onclick="sendK('left')">←</button><button class="k-btn" onclick="sendK('up')">↑</button><button class="k-btn" onclick="sendK('down')">↓</button><button class="k-btn" onclick="sendK('right')">→</button>
+    </div>
+</div>
+
+<!-- Display Settings Overlay -->
+<div id="display-settings" style="position:fixed; bottom: 100px; left: 50%; transform: translateX(-50%); display:none; background: #1e293b; padding: 20px; border-radius: 12px; border: 1px solid #334155; box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index:10000; width: 400px;">
+    <div class="d-flex justify-content-between mb-3 align-items-center">
+        <span class="x-small fw-bold text-muted text-uppercase ls-wider">Remote Display Settings</span>
+        <button class="btn-close btn-close-white btn-sm" onclick="toggleDisplaySettings()"></button>
+    </div>
+    
+    <div class="mb-3">
+        <label class="x-small text-muted mb-2 d-block">Screen Resolution</label>
+        <select id="res-select" class="form-select form-select-sm bg-dark text-white border-secondary">
+            <option value="1920x1080">1920 x 1080 (Full HD)</option>
+            <option value="1600x900">1600 x 900</option>
+            <option value="1366x768">1366 x 768 (HD)</option>
+            <option value="1280x720">1280 x 720</option>
+            <option value="1024x768">1024 x 768</option>
+            <option value="800x600">800 x 600</option>
+        </select>
+    </div>
+
+    <div class="mb-4">
+        <label class="x-small text-muted mb-2 d-block">Scaling & Layout</label>
+        <select id="scaling-select" class="form-select form-select-sm bg-dark text-white border-secondary">
+            <option value="100">100% (Recommended)</option>
+            <option value="125">125%</option>
+            <option value="150">150%</option>
+            <option value="175">175%</option>
+            <option value="200">200%</option>
+        </select>
+    </div>
+
+    <button class="btn btn-primary w-100 btn-sm fw-bold" onclick="applyDisplaySettings()">APPLY CHANGES</button>
+    <div class="mt-3 x-small text-muted text-center">
+        <i class="bi bi-info-circle me-1"></i> Scaling changes may require a remote sign-out.
+    </div>
+</div>
+
+
+<script>
+    // Show toolbar when remote is enabled
+    const originalToggle = toggleRemote;
+    toggleRemote = function() {
+        originalToggle();
+        document.getElementById("remote-toolbar").style.display = isRemoteEnabled ? "flex" : "none";
+    };
+</script>
+
+<style>
+    body { background-color: #0b0e14 !important; }
+    .x-small { font-size: 0.75rem; }
+    .ls-wider { letter-spacing: 0.05em; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .anim-fade-in { animation: fadeIn 0.5s ease-in; }
+    @@keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .k-btn { 
+        background: #334155; border: 1px solid #475569; color: white; 
+        border-radius: 4px; padding: 8px; min-width: 38px; font-size: 11px; font-weight: bold;
+        transition: all 0.1s;
+    }
+    .k-btn:hover { background: #475569; transform: scale(1.05); }
+    .k-btn:active { background: #64748b; transform: scale(0.95); }
+</style>
+
+<script>
+    function toggleKeyboard() {
+        const kb = document.getElementById("virtual-keyboard");
+        kb.style.display = kb.style.display === "none" ? "block" : "none";
+    }
+    function sendK(k) {
+        connection.send("SendCommand", String(AGENT_ID), "key_press", k);
+    }
+
+    function toggleDisplaySettings() {
+        const ds = document.getElementById("display-settings");
+        ds.style.display = ds.style.display === "none" ? "block" : "none";
+        if (ds.style.display === "block") document.getElementById("virtual-keyboard").style.display = "none";
+    }
+
+    function applyDisplaySettings() {
+        const resValue = document.getElementById("res-select").value;
+        const scaling = document.getElementById("scaling-select").value;
+        const [width, height] = resValue.split('x');
+
+        connection.invoke("SendCommand", String(AGENT_ID), "set_display", JSON.stringify({
+            width: parseInt(width),
+            height: parseInt(height),
+            scaling: parseInt(scaling)
+        }));
+
+        alert("Display commands sent to agent. Screen may flicker during adjustment.");
+        toggleDisplaySettings();
+    }
+
+    function resizeView(mode) {
+        const img = document.getElementById("live-screen-img");
+        const container = document.getElementById("stream-container");
+        
+        // Reset container to allow scrolling if image is larger
+        container.style.overflow = "auto";
+
+        switch(mode) {
+            case 'fit':
+                img.style.width = "100%";
+                img.style.height = "auto";
+                img.style.maxHeight = "75vh";
+                container.style.overflow = "hidden";
+                break;
+            case '75':
+                img.style.width = "75%";
+                img.style.height = "auto";
+                img.style.maxHeight = "none";
+                break;
+            case '100':
+                img.style.width = "100%";
+                img.style.height = "auto";
+                img.style.maxHeight = "none";
+                break;
+            case 'original':
+                img.style.width = REMOTE_W + "px";
+                img.style.height = "auto";
+                img.style.maxHeight = "none";
+                break;
+        }
+    }
+
+    // --- FILE EXPLORER ENGINE ---
+    let currentPath = ""; // Start at "Computer" (drives)
+
+    function browseTo(path) {
+        currentPath = path;
+        document.getElementById("explorer-path").value = path || "This PC";
+        document.getElementById("explorer-loading").classList.remove("d-none");
+        document.getElementById("explorer-tbody").innerHTML = "";
+        
+        console.log("[explorer] Sending list_dir command for:", path);
+        connection.invoke("SendCommand", String(AGENT_ID), "list_dir", path);
+    }
+
+    function browseToParent() {
+        if (!currentPath) return; // Already at Computer
+        
+        const parts = currentPath.split('\\').filter(x => x);
+        if (parts.length > 0) {
+            parts.pop();
+            const parent = parts.join('\\');
+            browseTo(parent ? (parent + '\\') : "");
+        } else {
+            browseTo("");
+        }
+    }
+
+    function refreshExplorer() {
+        browseTo(currentPath);
+    }
+
+    connection.on("ReceiveFiles", (jsonStr) => {
+        console.log("[explorer] Received files data:", jsonStr.length, "bytes");
+        const data = JSON.parse(jsonStr);
+        document.getElementById("explorer-loading").classList.add("d-none");
+        document.getElementById("explorer-table").classList.remove("d-none");
+        document.getElementById("explorer-status").classList.remove("d-none");
+        document.getElementById("explorer-last-time").innerText = new Date().toLocaleTimeString();
+        
+        if (data.agentVersion) {
+            document.getElementById("explorer-version-badge").innerText = "v" + data.agentVersion;
+            document.getElementById("explorer-version-badge").className = "badge bg-success ms-2";
+        }
+
+        if (data.currentPath) {
+            currentPath = data.currentPath;
+            document.getElementById("explorer-path").value = currentPath;
+        }
+
+        const tbody = document.getElementById("explorer-tbody");
+        tbody.innerHTML = "";
+
+        if (data.error) {
+            tbody.innerHTML = `<tr><td colspan='4' class='text-center py-4 text-danger'><i class='bi bi-exclamation-octagon me-2'></i> ${data.error}</td></tr>`;
+            return;
+        }
+
+        if (!data.items || data.items.length === 0) {
+            tbody.innerHTML = "<tr><td colspan='4' class='text-center py-4 text-muted'>Directory is empty or inaccessible</td></tr>";
+            return;
+        }
+
+        data.items.sort((a, b) => (b.isDir - a.isDir) || a.name.localeCompare(b.name)).forEach(item => {
+            const tr = document.createElement("tr");
+            let icon = item.isDir ? "bi-folder-fill text-warning" : "bi-file-earmark-text text-muted";
+            if (item.name.includes(":") && item.isDir) {
+                icon = (item.name.includes("Removable") || item.name.includes("USB")) ? "bi-usb-drive text-info" : "bi-hdd-fill text-primary";
+            }
+            const size = item.isDir ? (item.size > 0 ? formatBytes(item.size) : "-") : formatBytes(item.size);
+            const date = item.mtime ? new Date(item.mtime * 1000).toLocaleString() : "-";
+            
+            tr.innerHTML = `
+                <td>
+                    <div class="d-flex align-items-center">
+                        <i class="bi ${icon} me-2 fs-6"></i>
+                        <span class="${item.isDir ? 'text-white cursor-pointer fw-bold' : 'text-muted'}">${item.name}</span>
+                    </div>
+                </td>
+                <td class="text-muted">${size}</td>
+                <td class="text-muted">${date}</td>
+                <td class="text-end">
+                    ${item.isDir ? 
+                        `<button class="btn btn-link btn-sm p-0 text-info" onclick="browseTo('${item.path.replace(/\\/g, '\\\\')}')">Open</button>` : 
+                        `<span class="badge bg-dark text-muted">File</span>`
+                    }
+                </td>
+            `;
+            
+            if (item.isDir) {
+                tr.querySelector(".cursor-pointer").onclick = () => browseTo(item.path);
+            }
+            
+            tbody.appendChild(tr);
+        });
+    });
+
+    function formatBytes(bytes, decimals = 2) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const dm = decimals < 0 ? 0 : decimals;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+    }
+</script>

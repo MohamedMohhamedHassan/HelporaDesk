@@ -17,7 +17,7 @@ namespace ServiceCore.Models
         [StringLength(100)]
         public string? ChangedBy { get; set; }
 
-        public DateTime ChangeDate { get; set; } = DateTime.UtcNow;
+        public DateTime ChangeDate { get; set; } = ServiceCore.Helpers.CairoTime.Now;
 
         public string? Notes { get; set; }
 
@@ -25,3 +25,4 @@ namespace ServiceCore.Models
         public string? StatusTo { get; set; }
     }
 }
+

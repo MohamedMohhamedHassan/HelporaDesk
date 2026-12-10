@@ -1,0 +1,942 @@
+﻿[
+  {
+    "SchemaName": "dbo",
+    "TableName": "__EFMigrationsHistory",
+    "ConstraintName": "PK___EFMigrationsHistory",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "MigrationId"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ActiveDirectoryAuditEvents",
+    "ConstraintName": "PK_ActiveDirectoryAuditEvents",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ActiveDirectoryGroups",
+    "ConstraintName": "PK_ActiveDirectoryGroups",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ActiveDirectoryOrganizationalUnits",
+    "ConstraintName": "PK_ActiveDirectoryOrganizationalUnits",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ActiveDirectoryUserGroups",
+    "ConstraintName": "PK_ActiveDirectoryUserGroups",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ActiveDirectoryUsers",
+    "ConstraintName": "PK_ActiveDirectoryUsers",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ActivityLogs",
+    "ConstraintName": "PK_ActivityLogs",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AdComputers",
+    "ConstraintName": "PK_AdComputers",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AdGpoLinks",
+    "ConstraintName": "PK_AdGpoLinks",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AdGroupPolicyObjects",
+    "ConstraintName": "PK_AdGroupPolicyObjects",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AdOrganizationalUnits",
+    "ConstraintName": "PK_AdOrganizationalUnits",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AiStudioMessages",
+    "ConstraintName": "PK_AiStudioMessages",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AiStudioSessions",
+    "ConstraintName": "PK_AiStudioSessions",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Approvals",
+    "ConstraintName": "PK_Approvals",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Articles",
+    "ConstraintName": "PK_Articles",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AspNetCache",
+    "ConstraintName": "PK__AspNetCa__3214EC07FABED246",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AssetAssignments",
+    "ConstraintName": "PK_AssetAssignments",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AssetCategories",
+    "ConstraintName": "PK_AssetCategories",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AssetHistories",
+    "ConstraintName": "PK_AssetHistories",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AssetMaintenances",
+    "ConstraintName": "PK_AssetMaintenances",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Assets",
+    "ConstraintName": "PK_Assets",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AssetStatuses",
+    "ConstraintName": "PK_AssetStatuses",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Attachments",
+    "ConstraintName": "PK_Attachments",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AuditLogs",
+    "ConstraintName": "PK_AuditLogs",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ChangeActivities",
+    "ConstraintName": "PK_ChangeActivities",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ChangeApprovals",
+    "ConstraintName": "PK_ChangeApprovals",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ChangeAssets",
+    "ConstraintName": "PK_ChangeAssets",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ChangeRequests",
+    "ConstraintName": "PK_ChangeRequests",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ChangeTasks",
+    "ConstraintName": "PK_ChangeTasks",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Comments",
+    "ConstraintName": "PK_Comments",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ContractApprovals",
+    "ConstraintName": "PK_ContractApprovals",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ContractAttachments",
+    "ConstraintName": "PK_ContractAttachments",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ContractExtraLimits",
+    "ConstraintName": "PK_ContractExtraLimits",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ContractHistories",
+    "ConstraintName": "PK_ContractHistories",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ContractPayments",
+    "ConstraintName": "PK_ContractPayments",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ContractRenewals",
+    "ConstraintName": "PK_ContractRenewals",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Contracts",
+    "ConstraintName": "PK_Contracts",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ContractTypes",
+    "ConstraintName": "PK_ContractTypes",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "DataProtectionKeys",
+    "ConstraintName": "PK_DataProtectionKeys",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Departments",
+    "ConstraintName": "PK_Departments",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "EffectivePermissionSnapshots",
+    "ConstraintName": "PK_EffectivePermissionSnapshots",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "GroupPolicies",
+    "ConstraintName": "PK_GroupPolicies",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "HelpChatAttachments",
+    "ConstraintName": "PK_HelpChatAttachments",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "HelpChatConversations",
+    "ConstraintName": "PK_HelpChatConversations",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "HelpChatMessages",
+    "ConstraintName": "PK_HelpChatMessages",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "KanbanCards",
+    "ConstraintName": "PK_KanbanCards",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Locations",
+    "ConstraintName": "PK_Locations",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Milestones",
+    "ConstraintName": "PK_Milestones",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "MonitoringAgents",
+    "ConstraintName": "PK_MonitoringAgents",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "MonitoringLogs",
+    "ConstraintName": "PK_MonitoringLogs",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Notifications",
+    "ConstraintName": "PK_Notifications",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "OpenVacancies",
+    "ConstraintName": "PK__OpenVaca__3214EC0768B3554D",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Permissions",
+    "ConstraintName": "PK_Permissions",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "PolicyMappings",
+    "ConstraintName": "PK_PolicyMappings",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ProblemActivities",
+    "ConstraintName": "PK_ProblemActivities",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ProblemIncidents",
+    "ConstraintName": "PK_ProblemIncidents",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Problems",
+    "ConstraintName": "PK_Problems",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ProjectExecutiveMembers",
+    "ConstraintName": "PK_ProjectExecutiveMembers",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "ExecutiveMembersId"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ProjectExecutiveMembers",
+    "ConstraintName": "PK_ProjectExecutiveMembers",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 2,
+    "ColumnName": "ProjectId"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ProjectFollowUpMembers",
+    "ConstraintName": "PK_ProjectFollowUpMembers",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "FollowUpMembersId"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ProjectFollowUpMembers",
+    "ConstraintName": "PK_ProjectFollowUpMembers",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 2,
+    "ColumnName": "ProjectId"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Projects",
+    "ConstraintName": "PK_Projects",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ProjectTasks",
+    "ConstraintName": "PK_ProjectTasks",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ProjectTeamMembers",
+    "ConstraintName": "PK_ProjectTeamMembers",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "JoinedProjectsId"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ProjectTeamMembers",
+    "ConstraintName": "PK_ProjectTeamMembers",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 2,
+    "ColumnName": "TeamMembersId"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "RoleAccessScopes",
+    "ConstraintName": "PK_RoleAccessScopes",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "RolePermissions",
+    "ConstraintName": "PK_RolePermissions",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Roles",
+    "ConstraintName": "PK_Roles",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Settings",
+    "ConstraintName": "PK_Settings",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "SolutionAttachments",
+    "ConstraintName": "PK_SolutionAttachments",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Solutions",
+    "ConstraintName": "PK_Solutions",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "SolutionTopics",
+    "ConstraintName": "PK_SolutionTopics",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "SyncJobs",
+    "ConstraintName": "PK_SyncJobs",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TaskAssignees",
+    "ConstraintName": "PK_TaskAssignees",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "AssignedTasksId"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TaskAssignees",
+    "ConstraintName": "PK_TaskAssignees",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 2,
+    "ColumnName": "AssigneesId"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TaskExecutiveMembers",
+    "ConstraintName": "PK_TaskExecutiveMembers",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "ExecutiveMembersId"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TaskExecutiveMembers",
+    "ConstraintName": "PK_TaskExecutiveMembers",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 2,
+    "ColumnName": "ProjectTaskId"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TaskFollowUpMembers",
+    "ConstraintName": "PK_TaskFollowUpMembers",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "FollowUpMembersId"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TaskFollowUpMembers",
+    "ConstraintName": "PK_TaskFollowUpMembers",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 2,
+    "ColumnName": "ProjectTaskId"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TaskUploadSessions",
+    "ConstraintName": "PK_TaskUploadSessions",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TicketAttachments",
+    "ConstraintName": "PK_TicketAttachments",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TicketCategories",
+    "ConstraintName": "PK_TicketCategories",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TicketComments",
+    "ConstraintName": "PK_TicketComments",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TicketLinks",
+    "ConstraintName": "PK_TicketLinks",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TicketPriorities",
+    "ConstraintName": "PK_TicketPriorities",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Tickets",
+    "ConstraintName": "PK_Tickets",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TicketStatuses",
+    "ConstraintName": "PK_TicketStatuses",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "UserAccessScopes",
+    "ConstraintName": "PK_UserAccessScopes",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "UserLoginAttempts",
+    "ConstraintName": "PK_UserLoginAttempts",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "UserMfaOtps",
+    "ConstraintName": "PK_UserMfaOtps",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "UserRoles",
+    "ConstraintName": "PK_UserRoles",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Users",
+    "ConstraintName": "PK_Users",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "VacancyApplications",
+    "ConstraintName": "PK__VacancyA__3214EC07248128E1",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Vendors",
+    "ConstraintName": "PK_Vendors",
+    "ConstraintType": "PRIMARY_KEY_CONSTRAINT",
+    "IsUnique": true,
+    "IsPrimaryKey": true,
+    "KeyOrdinal": 1,
+    "ColumnName": "Id"
+  }
+]

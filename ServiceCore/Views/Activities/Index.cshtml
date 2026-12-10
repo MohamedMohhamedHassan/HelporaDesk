@@ -1,0 +1,121 @@
+@model IEnumerable<ServiceCore.Models.ActivityLog>
+@{
+    ViewData["Title"] = Localizer["Audit Log & System Activities"];
+    var currentUserRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "";
+}
+
+<div class="row align-items-end mb-4 g-3">
+    <div class="col-12 col-md">
+        <h2 class="h3 fw-800 text-gradient text-uppercase tracking-tighter mb-1">@Localizer["Audit Log"]</h2>
+        <p class="text-muted small mb-0">@Localizer["Track all system changes and activities for the current location."]</p>
+    </div>
+    <div class="col-12 col-md-auto">
+        <form method="get" class="d-flex gap-2">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-0 shadow-sm ps-3"><i class="bi bi-search opacity-50"></i></span>
+                <input type="text" name="search" class="form-control border-0 shadow-sm" placeholder="@Localizer["Search activities..."]" value="@ViewBag.Search">
+            </div>
+            <button type="submit" class="btn btn-primary px-4 shadow-sm fw-600">@Localizer["Filter"]</button>
+            @if (!string.IsNullOrEmpty(ViewBag.Search))
+            {
+                <a href="@Url.Action("Index")" class="btn btn-outline-secondary px-4 shadow-sm fw-600">@Localizer["Clear"]</a>
+            }
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm overflow-hidden rounded-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-light">
+                <tr>
+                    <th class="ps-4 border-0 text-uppercase small fw-700 text-muted">@Localizer["Action"]</th>
+                    <th class="border-0 text-uppercase small fw-700 text-muted">@Localizer["Description"]</th>
+                    <th class="border-0 text-uppercase small fw-700 text-muted">@Localizer["Performed By"]</th>
+                    <th class="border-0 text-uppercase small fw-700 text-muted">@Localizer["Location"]</th>
+                    <th class="border-0 text-uppercase small fw-700 text-muted">@Localizer["Date & Time"]</th>
+                    <th class="pe-4 border-0 text-uppercase small fw-700 text-muted text-end">@Localizer["Reference"]</th>
+                </tr>
+            </thead>
+            <tbody class="border-top-0">
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="bi bi-clock-history d-block fs-1 mb-3 opacity-25"></i>
+                            <p class="mb-0">@Localizer["No activities found matching your criteria."]</p>
+                        </td>
+                    </tr>
+                }
+                @foreach (var log in Model)
+                {
+                    <tr>
+                        <td class="ps-4">
+                            @{
+                                var badgeClass = log.Action?.Contains("Created") == true ? "bg-success-subtle text-success" :
+                                                log.Action?.Contains("Updated") == true ? "bg-primary-subtle text-primary" :
+                                                log.Action?.Contains("Deleted") == true ? "bg-danger-subtle text-danger" : "bg-light text-dark";
+                            }
+                            <span class="badge @badgeClass fw-600 px-3 py-2 rounded-pill">
+                                @Localizer[log.Action ?? "Action"]
+                            </span>
+                        </td>
+                        <td>
+                            <div class="text-dark fw-500">@log.Description</div>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-sm me-2 bg-light-subtle rounded-circle d-flex align-items-center justify-content-center fw-700 text-primary small" style="width: 24px; height: 24px; font-size: 10px;">
+                                    @(log.User?.Name?.Substring(0, 1).ToUpper() ?? "?")
+                                </div>
+                                <span class="small fw-500">@log.User?.Name</span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="small text-muted">
+                                <i class="bi bi-geo-alt me-1"></i>
+                                @(log.Location?.Name ?? Localizer["Global"])
+                            </span>
+                        </td>
+                        <td>
+                            <div class="small fw-500 text-dark">@log.CreatedAt.ToString("MMM dd, yyyy")</div>
+                            <div class="text-muted" style="font-size: 11px;">@log.CreatedAt.ToString("HH:mm:ss")</div>
+                        </td>
+                        <td class="pe-4 text-end">
+                            @if (log.ProjectId.HasValue)
+                            {
+                                <a href="@Url.Action("Details", "Projects", new { id = log.ProjectId })" class="btn btn-sm btn-light-primary rounded-3 py-1 px-3 fw-600 small">@Localizer["Project"]</a>
+                            }
+                            else if (log.TicketId.HasValue)
+                            {
+                                <a href="@Url.Action("Details", "Tickets", new { id = log.TicketId })" class="btn btn-sm btn-light-success rounded-3 py-1 px-3 fw-600 small">@Localizer["Ticket"]</a>
+                            }
+                            else if (log.AssetId.HasValue)
+                            {
+                                <a href="@Url.Action("Details", "Assets", new { id = log.AssetId })" class="btn btn-sm btn-light-info rounded-3 py-1 px-3 fw-600 small">@Localizer["Asset"]</a>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">@Localizer["System"]</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (ViewBag.TotalPages > 1)
+{
+    <nav class="mt-4" aria-label="Pagination">
+        <ul class="pagination justify-content-center">
+            @for (int i = 1; i <= ViewBag.TotalPages; i++)
+            {
+                <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
+                    <a class="page-link shadow-sm border-0 mx-1 rounded-3 px-4 @(i == ViewBag.CurrentPage ? "bg-primary text-white" : "text-dark bg-white")" href="@Url.Action("Index", new { page = i, search = ViewBag.Search })">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}
