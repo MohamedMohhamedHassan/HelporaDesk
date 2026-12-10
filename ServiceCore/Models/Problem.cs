@@ -50,13 +50,16 @@ namespace ServiceCore.Models
         [ForeignKey("CreatedById")]
         public User? Creator { get; set; }
 
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
         public DateTime? UpdatedAt { get; set; }
         public DateTime? ClosedAt { get; set; }
 
         // Navigation properties
         public ICollection<ProblemIncident> LinkedIncidents { get; set; } = new List<ProblemIncident>();
         public ICollection<ProblemActivity> Activities { get; set; } = new List<ProblemActivity>();
+
+        public int? LocationId { get; set; }
+        public Location? Location { get; set; }
     }
 
     public class ProblemIncident
@@ -69,7 +72,7 @@ namespace ServiceCore.Models
         public int TicketId { get; set; }
         public Ticket? Ticket { get; set; }
 
-        public DateTime LinkedAt { get; set; } = DateTime.Now;
+        public DateTime LinkedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
     }
 
     public class ProblemActivity
@@ -85,6 +88,7 @@ namespace ServiceCore.Models
         public int UserId { get; set; }
         public User? User { get; set; }
 
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
     }
 }
+

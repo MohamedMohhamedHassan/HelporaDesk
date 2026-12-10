@@ -1,11 +1,13 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ServiceCore.Helpers;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Http;
 using ServiceCore.Data;
 using ServiceCore.Models;
 
@@ -15,19 +17,40 @@ namespace ServiceCore.Controllers
     public class ProblemsController : Controller
     {
         private readonly ServiceCoreDbContext _db;
+        private readonly ServiceCore.Services.IAccessScopeService _accessScopeService;
 
-        public ProblemsController(ServiceCoreDbContext db)
+        public ProblemsController(ServiceCoreDbContext db, ServiceCore.Services.IAccessScopeService accessScopeService)
         {
             _db = db;
+            _accessScopeService = accessScopeService;
         }
 
         public async Task<IActionResult> Index(string search = "", string status = "", string priority = "")
         {
+            var userIdString = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var userId = int.TryParse(userIdString, out int id) ? id : 0;
+            var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? string.Empty;
+
+            var currentUser = _db.Users.AsNoTracking().FirstOrDefault(u => u.Id == userId);
+            int? userLocationId = HttpContext.ResolveEffectiveLocationId(currentUser?.LocationId);
+
             var query = _db.Problems
                 .Include(p => p.Category)
                 .Include(p => p.AssignedTo)
                 .Include(p => p.LinkedIncidents)
                 .AsQueryable();
+
+            if (!User.IsInRole("Admin"))
+            {
+                var scopeLocations = await _accessScopeService.GetAllowedLocationIdsAsync(User, "Problems");
+                query = scopeLocations.Count == 0 ? query.Where(_ => false) : query.Where(p => p.LocationId.HasValue && scopeLocations.Contains(p.LocationId.Value));
+            }
+
+            // Apply Location Filter
+            if (userLocationId.HasValue)
+            {
+                query = query.Where(p => p.LocationId == userLocationId.Value);
+            }
 
             if (!string.IsNullOrEmpty(search))
             {
@@ -103,7 +126,7 @@ namespace ServiceCore.Controllers
         {
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             problem.CreatedById = userId;
-            problem.CreatedAt = DateTime.Now;
+            problem.CreatedAt = ServiceCore.Helpers.CairoTime.Now;
             problem.Status = "Open";
 
             ModelState.Remove(nameof(problem.Asset));
@@ -111,10 +134,27 @@ namespace ServiceCore.Controllers
 
             if (ModelState.IsValid)
             {
+                // Auto-set LocationId if not provided
+                if (problem.LocationId == null || problem.LocationId == 0)
+                {
+                    var currentUser = _db.Users.AsNoTracking().FirstOrDefault(u => u.Id == userId);
+                    problem.LocationId = HttpContext.ResolveEffectiveLocationId(currentUser?.LocationId);
+                }
+
                 _db.Add(problem);
                 await _db.SaveChangesAsync();
 
                 await LogActivity(problem.Id, "Created", "Problem record was created.");
+                // Log activity
+                _db.ActivityLogs.Add(new ActivityLog
+                {
+                    Action = "Created Problem",
+                    Description = $"Problem #{problem.Id} '{problem.Title}' was created.",
+                    UserId = userId,
+                    LocationId = problem.LocationId
+                });
+                await _db.SaveChangesAsync();
+
                 return RedirectToAction(nameof(Index));
             }
 
@@ -169,11 +209,11 @@ namespace ServiceCore.Controllers
                 try
                 {
                     var existing = await _db.Problems.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
-                    problem.UpdatedAt = DateTime.Now;
+                    problem.UpdatedAt = ServiceCore.Helpers.CairoTime.Now;
                     
                     if (problem.Status == "Closed" && existing?.Status != "Closed")
                     {
-                        problem.ClosedAt = DateTime.Now;
+                        problem.ClosedAt = ServiceCore.Helpers.CairoTime.Now;
                     }
 
                     _db.Update(problem);
@@ -215,7 +255,7 @@ namespace ServiceCore.Controllers
                 {
                     ProblemId = problemId,
                     TicketId = ticketId,
-                    LinkedAt = DateTime.Now
+                    LinkedAt = ServiceCore.Helpers.CairoTime.Now
                 };
                 _db.ProblemIncidents.Add(link);
                 await _db.SaveChangesAsync();
@@ -237,9 +277,9 @@ namespace ServiceCore.Controllers
             problem.RCAMethod = rcaMethod;
             problem.InvestigationNotes = investigationNotes;
             problem.Status = status;
-            problem.UpdatedAt = DateTime.Now;
+            problem.UpdatedAt = ServiceCore.Helpers.CairoTime.Now;
 
-            if (status == "Closed") problem.ClosedAt = DateTime.Now;
+            if (status == "Closed") problem.ClosedAt = ServiceCore.Helpers.CairoTime.Now;
 
             _db.Update(problem);
             await _db.SaveChangesAsync();
@@ -261,6 +301,36 @@ namespace ServiceCore.Controllers
             return Json(tickets);
         }
 
+        [HttpPost]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var problem = await _db.Problems.FindAsync(id);
+            if (problem == null) return NotFound();
+
+            var problemId = problem.Id;
+            var problemTitle = problem.Title;
+            var locationId = problem.LocationId;
+
+            _db.Problems.Remove(problem);
+            await _db.SaveChangesAsync();
+
+            // Log activity
+            var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            int.TryParse(userIdString, out int userIdInt);
+
+            _db.ActivityLogs.Add(new ActivityLog
+            {
+                Action = "Deleted Problem",
+                Description = $"Problem #{problemId} '{problemTitle}' was deleted.",
+                UserId = userIdInt != 0 ? userIdInt : null,
+                LocationId = locationId
+            });
+            await _db.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Index));
+        }
+
         private bool ProblemExists(int id) => _db.Problems.Any(e => e.Id == id);
 
         private async Task LogActivity(int problemId, string action, string details)
@@ -272,10 +342,11 @@ namespace ServiceCore.Controllers
                 Action = action,
                 Details = details,
                 UserId = userId,
-                CreatedAt = DateTime.Now
+                CreatedAt = ServiceCore.Helpers.CairoTime.Now
             };
             _db.ProblemActivities.Add(activity);
             await _db.SaveChangesAsync();
         }
     }
 }
+

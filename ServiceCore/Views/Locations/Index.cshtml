@@ -1,0 +1,80 @@
+@using ServiceCore.Services
+@using ServiceCore.Constants
+@inject IPermissionService PermissionService
+@model IEnumerable<ServiceCore.Models.Location>
+@{
+    ViewData["Title"] = Localizer["Location Management"];
+}
+
+<div class="content">
+    <div class="mb-5 d-flex justify-content-between align-items-end">
+        <div>
+            <h1 class="display-6 fw-bold mb-1">@Localizer["Locations"]</h1>
+            <p class="text-muted mb-0">@Localizer["Manage physical locations for users and assets."]</p>
+        </div>
+        <div>
+            @if (await PermissionService.HasPermissionAsync(User, Permissions.Locations_Manage))
+            {
+                <a href="/Locations/Create" class="btn btn-primary shadow-sm">
+                    <i class="bi bi-plus-lg me-2"></i>@Localizer["Add Location"]
+                </a>
+            }
+        </div>
+    </div>
+
+    <div class="card glass border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-brand-blue">
+                        <tr>
+                            <th class="ps-4">@Localizer["Name"]</th>
+                            <th>@Localizer["Description"]</th>
+                            <th class="text-end pe-4">@Localizer["Actions"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-600">@item.Name</td>
+                                <td class="text-muted">@item.Description</td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group">
+                                        @if (await PermissionService.HasPermissionAsync(User, Permissions.Locations_Manage))
+                                        {
+                                            <a href="/Locations/Edit/@item.Id" class="btn btn-sm btn-action" title="@Localizer["Edit"]">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        }
+                                        @if (await PermissionService.HasPermissionAsync(User, Permissions.Locations_Delete))
+                                        {
+                                            <form method="post" asp-action="Delete" asp-route-id="@item.Id" style="display:inline;" onsubmit="return confirm('@Localizer["Are you sure you want to delete this location?"]');">
+                                                <button type="submit" class="btn btn-sm btn-action text-danger" title="@Localizer["Delete"]">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                    @if (!(await PermissionService.HasPermissionAsync(User, Permissions.Locations_Manage)) && !(await PermissionService.HasPermissionAsync(User, Permissions.Locations_Delete)))
+                                    {
+                                        <span class="text-muted smaller-1">@Localizer["View only"]</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                @if (!Model.Any())
+                {
+                    <div class="text-center py-5">
+                        <i class="bi bi-geo-alt display-1 text-muted opacity-50 mb-3"></i>
+                        <h5>@Localizer["No Locations Found"]</h5>
+                        <p class="text-muted">@Localizer["Create your first location to start organizing users and assets."]</p>
+                        <a href="/Locations/Create" class="btn btn-outline-primary mt-2">@Localizer["Create Location"]</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

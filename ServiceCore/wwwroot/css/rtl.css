@@ -1,0 +1,67 @@
+/* Basic RTL Overrides */
+html[dir='rtl'] body {
+    direction: rtl;
+    text-align: right;
+}
+
+html[dir='rtl'] .sidebar {
+    border-right: none;
+    border-left: 1px solid var(--border-color);
+}
+
+html[dir='rtl'] .sidebar__nav .nav-item .bi {
+    margin-right: 0 !important;
+    margin-left: 0.5rem;
+}
+
+html[dir='rtl'] .topbar .input-group-text,
+html[dir='rtl'] .topbar .form-control {
+    border-radius: 0;
+}
+
+html[dir='rtl'] .dropdown-menu-end {
+    right: auto !important;
+    left: 0 !important;
+}
+
+html[dir='rtl'] .me-2,
+html[dir='rtl'] .me-3 {
+    margin-right: 0 !important;
+    margin-left: 0.5rem !important;
+}
+
+html[dir='rtl'] .ms-auto {
+    margin-left: 0 !important;
+    margin-right: auto !important;
+}
+
+html[dir='rtl'] .input-group>.form-control:not(:first-child),
+html[dir='rtl'] .input-group>.form-select:not(:first-child) {
+    border-top-left-radius: 0.375rem;
+    border-bottom-left-radius: 0.375rem;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+html[dir='rtl'] .input-group>.input-group-text:first-child {
+    border-top-right-radius: 0.375rem;
+    border-bottom-right-radius: 0.375rem;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-left: 0;
+    border-right: 1px solid var(--bs-border-color);
+}
+
+html[dir='rtl'] .btn-group>.btn:not(:first-child) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    border-top-left-radius: 0.375rem;
+    border-bottom-left-radius: 0.375rem;
+}
+
+html[dir='rtl'] .btn-group>.btn:first-child {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-top-right-radius: 0.375rem;
+    border-bottom-right-radius: 0.375rem;
+}

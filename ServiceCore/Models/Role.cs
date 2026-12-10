@@ -12,5 +12,12 @@ namespace ServiceCore.Models
 
         [StringLength(200)]
         public string? Description { get; set; }
+
+        public bool IsActiveDirectoryManaged { get; set; }
+
+        [StringLength(256)]
+        public string? SourceAdGroupSid { get; set; }
+
+        public ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
     }
 }

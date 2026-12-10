@@ -6,16 +6,16 @@
 <div class="container-fluid">
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
     <div>
-      <h1 class="h3 fw-bold mb-1" data-testid="text-tickets-title">Tickets</h1>
-      <div class="text-muted" data-testid="text-tickets-subtitle">Manage and track all support requests.</div>
+      <h1 class="h3 fw-bold mb-1" data-testid="text-tickets-title">@Localizer["Tickets"]</h1>
+      <div class="text-muted" data-testid="text-tickets-subtitle">@Localizer["Manage and track all support requests."]</div>
     </div>
     <div class="d-flex gap-2">
       <a asp-action="ExportCsv" asp-route-search="@(ViewData["Search"] ?? "")"
          asp-route-timeFilter="@(ViewData["TimeFilter"] ?? "")" class="btn btn-outline-secondary btn-sm"
-         data-testid="button-export-tickets">Export</a>
+         data-testid="button-export-tickets">@Localizer["Export"]</a>
       <secure-content asp-authorize="@ServiceCore.Constants.Permissions.Tickets_Create">
         <a asp-action="Create" class="btn btn-primary btn-sm" data-testid="button-new-ticket-2">
-          <i class="bi bi-plus-circle"></i> New Ticket
+          <i class="bi bi-plus-circle"></i> @Localizer["New Ticket"]
         </a>
       </secure-content>
     </div>
@@ -23,46 +23,63 @@
 
   <div class="card shadow-sm" data-testid="card-tickets-table">
     <div class="card-body">
+      @if (ViewBag.CanFilter != false)
+      {
       <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
         <form asp-action="Index" method="get" class="d-flex" style="max-width:420px">
           <div class="input-group">
-            <span class="input-group-text">Search</span>
+            <span class="input-group-text">@Localizer["Search"]</span>
             <input name="search" value="@ViewData["Search"]" class="form-control" id="ticketSearch" type="search"
-                   placeholder="Search tickets..." data-testid="input-ticket-search" />
+                   placeholder="@Localizer["Search tickets..."]" data-testid="input-ticket-search" />
           </div>
         </form>
         <div class="d-flex gap-2 align-items-center">
           @{
-            var searchValue = (ViewData["Search"] ?? "").ToString(); var tf = (ViewData["TimeFilter"] ??
-            "30").ToString();
+            var searchValue = (ViewData["Search"] ?? "").ToString(); 
+            var tf = (ViewData["TimeFilter"] ?? "30").ToString();
+            var locId = ViewData["LocationId"] as int?;
+            
             var timeItems = new List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>() {
-                new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem("Last 30 days","30", tf=="30"),
-                new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem("Last 7 days","7", tf=="7"),
-                new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem("Today","1", tf=="1" || tf=="today"),
-                new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem("All time","all", tf=="all")
+                new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Localizer["Last 30 days"],"30", tf=="30"),
+                new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Localizer["Last 7 days"],"7", tf=="7"),
+                new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Localizer["Today"],"1", tf=="1" || tf=="today"),
+                new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem(Localizer["All time"],"all", tf=="all")
              };
           }
-          <form asp-action="Index" method="get" class="d-flex align-items-center">
+          <form asp-action="Index" method="get" class="d-flex align-items-center gap-2">
             <input type="hidden" name="search" value="@searchValue" />
-            <select name="timeFilter" asp-items="timeItems" class="form-select form-select-sm" style="width:170px"
+            
+            <secure-content asp-authorize="@ServiceCore.Constants.Permissions.Locations_View">
+                <select name="locationId" class="form-select form-select-sm" style="width:170px">
+                    <option value="">@Localizer["All Locations"]</option>
+                    @foreach(var loc in (List<ServiceCore.Models.Location>)ViewBag.Locations)
+                    {
+                        <option value="@loc.Id" selected="@(locId == loc.Id)">@loc.Name</option>
+                    }
+                </select>
+            </secure-content>
+
+            <select name="timeFilter" asp-items="timeItems" class="form-select form-select-sm" style="width:150px"
                     data-testid="select-ticket-range"></select>
-            <button type="submit" class="btn btn-outline-secondary btn-sm ms-2">Apply</button>
+            <button type="submit" class="btn btn-outline-secondary btn-sm">@Localizer["Apply"]</button>
           </form>
         </div>
       </div>
+      }
 
       <div class="table-responsive">
         <table class="table table-hover align-middle" data-testid="table-tickets">
           <thead>
             <tr>
-              <th>Ticket</th>
-              <th>Subject</th>
-              <th>Status</th>
-              <th>Priority</th>
-              <th>Requester</th>
-              <th>Assigned</th>
-              <th class="text-end">Updated</th>
-              <th class="text-end">Actions</th>
+              <th>@Localizer["Ticket"]</th>
+              <th>@Localizer["Subject"]</th>
+              <th>@Localizer["Status"]</th>
+              <th>@Localizer["Priority"]</th>
+              <th>@Localizer["Contract"]</th>
+              <th>@Localizer["Requester"]</th>
+              <th>@Localizer["Assigned"]</th>
+              <th class="text-end">@Localizer["Updated"]</th>
+              <th class="text-end">@Localizer["Actions"]</th>
             </tr>
           </thead>
           <tbody id="ticketsTbody">
@@ -75,12 +92,22 @@
                   <td>@t.Subject</td>
                   <td><span class="badge bg-secondary">@t.Status?.Name</span></td>
                   <td>@t.Priority?.Name</td>
+                  <td>
+                    @if (t.ContractId.HasValue && t.Contract != null)
+                    {
+                      <span class="badge bg-light text-dark border" title="@t.Contract.Name"><i class="bi bi-file-earmark-text"></i> @t.Contract.Number</span>
+                    }
+                    else
+                    {
+                      <span class="text-muted small">--</span>
+                    }
+                  </td>
                   <td>@t.Requester?.Name</td>
                   <td>@t.Assigned?.Name</td>
                   <td class="text-end">@(t.UpdatedAt?.ToString("g") ?? t.CreatedAt.ToString("g"))</td>
                   <td class="text-end">
                     <a href="/Tickets/Details/@t.Id" class="btn btn-sm btn-primary">
-                      <i class="bi bi-chat-dots"></i> View & Chat
+                      <i class="bi bi-chat-dots"></i> @Localizer["View & Chat"]
                     </a>
                   </td>
                 </tr>
@@ -102,13 +129,13 @@
           var nextPage = Math.Min(totalPages, page + 1);
         }
         <div class="text-muted small" id="ticketsMeta" data-testid="text-tickets-meta">
-          Showing page @(page) of @(totalPages) — @(total) results
+          @Localizer["Showing page"] @(page) @Localizer["of"] @(totalPages) — @(total) @Localizer["results"]
         </div>
         <div class="d-flex gap-2">
           <a asp-action="Index" asp-route-page="@prevPage" asp-route-search="@search" asp-route-timeFilter="@timeFilter"
-             class="btn btn-outline-secondary btn-sm" aria-disabled="@(page <= 1)">Previous</a>
+             class="btn btn-outline-secondary btn-sm" aria-disabled="@(page <= 1)">@Localizer["Previous"]</a>
           <a asp-action="Index" asp-route-page="@nextPage" asp-route-search="@search" asp-route-timeFilter="@timeFilter"
-             class="btn btn-outline-secondary btn-sm" aria-disabled="@(page >= totalPages)">Next</a>
+             class="btn btn-outline-secondary btn-sm" aria-disabled="@(page >= totalPages)">@Localizer["Next"]</a>
         </div>
       </div>
     </div>

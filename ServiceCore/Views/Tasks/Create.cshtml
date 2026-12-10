@@ -27,7 +27,8 @@
 
                         <div class="mb-3">
                             <label asp-for="Description" class="form-label">Description</label>
-                            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                            <textarea class="form-control bg-light border-0" asp-for="Description" rows="12"
+                              placeholder="Detailed Task steps..."></textarea>
                         </div>
 
                         <div class="row">
@@ -59,22 +60,47 @@
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label asp-for="DueDate" class="form-label">Due Date</label>
-                                <input asp-for="DueDate" class="form-control" type="date" />
+                                <input asp-for="DueDate" class="form-control" type="datetime-local" />
                             </div>
                         </div>
 
-                        <div class="mb-3">
-                            <label asp-for="AssigneeId" class="form-label">Assign To</label>
-                            <select asp-for="AssigneeId" class="form-select"
-                                    asp-items="@(new SelectList((IEnumerable<ServiceCore.Models.User>)ViewData["AvailableAssignees"], "Id", "Name"))">
-                                <option value="">-- Unassigned --</option>
-                            </select>
-                            <small class="text-muted">Select a team member to assign this task</small>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold">Assignees</label>
+                                <select name="assigneeIds" class="form-select" multiple style="height: 150px; cursor: pointer;"
+                                        title="Hold Ctrl/Cmd to select multiple users"
+                                        asp-items="@(new SelectList((IEnumerable<ServiceCore.Models.User>)(ViewData["AvailableAssignees"] ?? new List<ServiceCore.Models.User>()), "Id", "Name"))">
+                                </select>
+                                <small class="text-muted">Primary workers</small>
+                            </div>
+                            
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold">Follow-Up</label>
+                                <select name="followUpIds" class="form-select" multiple style="height: 150px; cursor: pointer;"
+                                        title="Hold Ctrl/Cmd to select multiple users"
+                                        asp-items="@(new SelectList((IEnumerable<ServiceCore.Models.User>)(ViewData["FollowUpUsers"] ?? new List<ServiceCore.Models.User>()), "Id", "Name"))">
+                                </select>
+                                <small class="text-muted">Can view and follow up</small>
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold">Executive</label>
+                                <select name="execIds" class="form-select" multiple style="height: 150px; cursor: pointer;"
+                                        title="Hold Ctrl/Cmd to select multiple users"
+                                        asp-items="@(new SelectList((IEnumerable<ServiceCore.Models.User>)(ViewData["ExecutiveUsers"] ?? new List<ServiceCore.Models.User>()), "Id", "Name"))">
+                                </select>
+                                <small class="text-muted">High-level oversight</small>
+                            </div>
+                        </div>
+                        <div class="form-text mt-1 text-primary mb-3">
+                            <i class="bi bi-info-circle me-1"></i> Hold <strong>Ctrl</strong> (Windows) or <strong>Command</strong> (Mac) to select multiple users in any list.
                         </div>
 
                         <div class="d-flex justify-content-end gap-2 mt-4">
-                            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
-                            <button type="submit" class="btn btn-primary">Create Task</button>
+                            <a asp-action="Index" class="btn btn-outline-secondary px-4">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="bi bi-plus-circle me-2"></i>Create Task
+                            </button>
                         </div>
                     </form>
                 </div>
@@ -82,3 +108,12 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script src="~/lib/tinymce/tinymce.min.js"></script>
+    <script src="~/js/tinymce-local-init.js" asp-append-version="true"></script>
+    <script src="~/js/task-title-validation.js" asp-append-version="true"></script>
+}

@@ -1,141 +1,208 @@
+@using ServiceCore.Models
 @{
     ViewData["Title"] = "AI Help & Support";
+    var conversations = ViewBag.Conversations as List<HelpChatConversation> ?? new List<HelpChatConversation>();
+    var activeConversation = ViewBag.ActiveConversation as HelpChatConversation;
+    var messages = ViewBag.Messages as List<HelpChatMessage> ?? new List<HelpChatMessage>();
 }
 
-<div class="help-chat-page d-flex flex-column" style="height: calc(100vh - 70px);">
-
-    <!-- Header -->
-    <div class="px-4 py-3 border-bottom bg-white d-flex align-items-center gap-3 shadow-sm">
-        <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary text-white"
-             style="width:44px;height:44px;font-size:20px;">
-            <i class="bi bi-robot"></i>
-        </div>
-        <div>
-            <div class="fw-bold fs-6 mb-0">HelporaAI</div>
-            <div class="small text-success d-flex align-items-center gap-1">
-                <i class="bi bi-circle-fill" style="font-size:8px;"></i> IT Support Specialist
-            </div>
-        </div>
-        <div class="ms-auto">
-            <button class="btn btn-sm btn-outline-secondary rounded-pill" onclick="clearChat()" title="Clear conversation">
-                <i class="bi bi-trash3 me-1"></i> Clear
+<div class="help-chat-page d-flex" style="height: calc(100vh - 70px);">
+    <aside class="help-chat-sidebar border-end bg-white">
+        <div class="p-3 border-bottom d-flex align-items-center gap-2">
+            <div class="fw-bold">Saved Chats</div>
+            <button class="btn btn-sm btn-primary ms-auto" onclick="startNewChat()" title="New chat">
+                <i class="bi bi-plus-lg"></i>
             </button>
         </div>
-    </div>
+        <div id="conversationList" class="conversation-list overflow-auto">
+            @foreach (var conversation in conversations)
+            {
+                <div class="conversation-row @(activeConversation?.Id == conversation.Id ? "active" : "")"
+                     data-conversation-id="@conversation.Id">
+                    <button class="conversation-item"
+                            onclick="loadConversation(@conversation.Id)"
+                            title="Open chat">
+                        <span class="conversation-title">@conversation.Title</span>
+                        <span class="conversation-date">@conversation.UpdatedAt.ToString("MMM dd, HH:mm")</span>
+                    </button>
+                    <button class="conversation-delete"
+                            onclick="deleteConversation(@conversation.Id, event)"
+                            title="Delete selected chat">
+                        <i class="bi bi-trash3"></i>
+                    </button>
+                </div>
+            }
+        </div>
+    </aside>
 
-    <!-- Messages Area -->
-    <div class="flex-grow-1 overflow-auto px-3 py-4" id="chatMessages" style="background: #f5f7fa;">
-
-        <!-- Welcome Message -->
-        <div class="d-flex gap-3 mb-4" id="welcomeMsg">
-            <div class="bot-avatar flex-shrink-0">
+    <section class="flex-grow-1 d-flex flex-column min-width-0">
+        <div class="px-4 py-3 border-bottom bg-white d-flex align-items-center gap-3 shadow-sm">
+            <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary text-white"
+                 style="width:44px;height:44px;font-size:20px;">
                 <i class="bi bi-robot"></i>
             </div>
-            <div class="bot-bubble">
-                <p class="mb-2">👋 Hello! I'm <strong>HelporaAI</strong>, your IT support assistant.</p>
-                <p class="mb-2">I can help you with:</p>
-                <ul class="mb-2 ps-3">
-                    <li>Hardware & software troubleshooting</li>
-                    <li>Networking & cybersecurity</li>
-                    <li>System administration & Active Directory</li>
-                    <li>Cloud platforms (Azure, AWS)</li>
-                    <li>IT best practices & ITIL</li>
-                </ul>
-                <p class="mb-0 text-muted small">Ask me any technical IT question to get started.</p>
+            <div>
+                <div class="fw-bold fs-6 mb-0">HelporaAI</div>
+                <div class="small text-success d-flex align-items-center gap-1">
+                    <i class="bi bi-circle-fill" style="font-size:8px;"></i> AI Support Assistant
+                </div>
+            </div>
+            <div class="ms-auto d-flex align-items-center gap-2">
+                <button class="btn btn-sm btn-outline-secondary rounded-pill" onclick="document.getElementById('chatFile').click()" title="Upload file">
+                    <i class="bi bi-paperclip me-1"></i> Upload
+                </button>
+                <button class="btn btn-sm btn-outline-secondary rounded-pill" onclick="clearChat()" title="Clear current chat only">
+                    <i class="bi bi-trash3 me-1"></i> Clear Current
+                </button>
+                <input id="chatFile" type="file" class="d-none" onchange="uploadChatFile(this.files[0]); this.value='';" />
             </div>
         </div>
 
-    </div>
-
-    <!-- Input Area -->
-    <div class="px-4 py-3 bg-white border-top">
-        <div class="d-flex gap-2 align-items-end">
-            <div class="flex-grow-1 position-relative">
-                <textarea id="chatInput" class="form-control rounded-3 pe-5"
-                          rows="1" placeholder="Ask a technical IT question..."
-                          style="resize:none; max-height:150px; overflow-y:auto; line-height:1.5;"
-                          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <div class="flex-grow-1 overflow-auto px-3 py-4" id="chatMessages" style="background: #f5f7fa;">
+            <div class="d-flex gap-3 mb-4" id="welcomeMsg">
+                <div class="bot-avatar flex-shrink-0">
+                    <i class="bi bi-robot"></i>
+                </div>
+                <div class="bot-bubble">
+                    <p class="mb-2">Hello, I'm <strong>HelporaAI</strong>, your general support assistant.</p>
+                    <p class="mb-2">I can help with general questions, writing, planning, file and image analysis, business support, and technical troubleshooting.</p>
+                    <p class="mb-0 text-muted small">Ask anything or upload a supporting file.</p>
+                </div>
             </div>
-            <button id="sendBtn" class="btn btn-primary rounded-3 px-3 py-2 flex-shrink-0"
-                    onclick="sendMessage()" style="height:42px; width:42px;">
-                <i class="bi bi-send-fill"></i>
-            </button>
+
+            @foreach (var message in messages)
+            {
+                if (message.Role == "assistant")
+                {
+                    <div class="d-flex gap-3 mb-3 persisted-message" data-role="assistant" data-content="@message.Content">
+                        <div class="bot-avatar flex-shrink-0"><i class="bi bi-robot"></i></div>
+                        <div class="bot-bubble">
+                            @message.Content
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="d-flex justify-content-end mb-3 persisted-message" data-role="user" data-content="@message.Content">
+                        <div class="user-bubble">
+                            <div>@message.Content</div>
+                            @if (message.Attachments.Any())
+                            {
+                                <div class="mt-2">
+                                    @foreach (var attachment in message.Attachments)
+                                    {
+                                        <a class="chat-attachment text-white" href="@Url.Action("DownloadAttachment", "Help", new { id = attachment.Id })">
+                                            <i class="bi bi-paperclip me-1"></i>@attachment.FileName
+                                        </a>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            }
         </div>
-        <div class="text-muted small mt-2 text-center">
-            <i class="bi bi-shield-check me-1"></i>Restricted to technical IT questions only · Powered by GPT-4o mini
+
+        <div class="px-4 py-3 bg-white border-top">
+            <div class="d-flex gap-2 align-items-end">
+                <div class="flex-grow-1 position-relative">
+                    <textarea id="chatInput" class="form-control rounded-3 pe-5"
+                              rows="1" placeholder="Ask anything or refer to an uploaded file..."
+                              style="resize:none; max-height:150px; overflow-y:auto; line-height:1.5;"
+                              onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+                </div>
+                <button id="sendBtn" class="btn btn-primary rounded-3 px-3 py-2 flex-shrink-0"
+                        onclick="sendMessage()" style="height:42px; width:42px;">
+                    <i class="bi bi-send-fill"></i>
+                </button>
+            </div>
+            <div class="text-muted small mt-2 text-center">
+                <i class="bi bi-shield-check me-1"></i>Conversations are saved per user. Delete removes only the selected chat.
+            </div>
         </div>
-    </div>
+    </section>
 </div>
 
 <style>
     .help-chat-page { font-family: 'Inter', 'Segoe UI', sans-serif; }
-
+    .help-chat-sidebar { width: 280px; min-width: 280px; }
+    .conversation-list { height: calc(100vh - 142px); }
+    .conversation-row {
+        display: flex; align-items: stretch; border-bottom: 1px solid #eef1f4;
+        background: transparent;
+    }
+    .conversation-row:hover, .conversation-row.active { background: #eef5ff; }
+    .conversation-item {
+        display: block; flex: 1 1 auto; min-width: 0; border: 0; background: transparent;
+        text-align: left; padding: 12px 8px 12px 14px;
+    }
+    .conversation-delete {
+        width: 42px; border: 0; background: transparent; color: #9ca3af;
+        display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .conversation-delete:hover { color: #dc3545; background: rgba(220, 53, 69, 0.08); }
+    .conversation-title { display: block; font-weight: 700; color: #1f2937; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .conversation-date { display: block; color: #6b7280; font-size: 12px; margin-top: 2px; }
     .bot-avatar {
         width: 36px; height: 36px; border-radius: 50%;
         background: linear-gradient(135deg, #0d6efd, #6610f2);
         color: white; display: flex; align-items: center;
         justify-content: center; font-size: 16px; flex-shrink: 0;
     }
-
     .bot-bubble {
-        background: white;
-        border: 1px solid #e9ecef;
-        border-radius: 0 16px 16px 16px;
-        padding: 14px 16px;
-        max-width: 75%;
-        font-size: 14.5px;
-        line-height: 1.6;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        background: white; color: #000 !important; border: 1px solid #e9ecef;
+        border-radius: 0 16px 16px 16px; padding: 14px 16px; max-width: 75%;
+        font-size: 14.5px; line-height: 1.6; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
     }
-
     .user-bubble {
-        background: linear-gradient(135deg, #0d6efd, #0a58ca);
-        color: white;
-        border-radius: 16px 0 16px 16px;
-        padding: 12px 16px;
-        max-width: 75%;
-        font-size: 14.5px;
-        line-height: 1.6;
-        margin-left: auto;
+        background: linear-gradient(135deg, #0d6efd, #0a58ca); color: white;
+        border-radius: 16px 0 16px 16px; padding: 12px 16px; max-width: 75%;
+        font-size: 14.5px; line-height: 1.6; margin-left: auto;
     }
-
+    .chat-attachment {
+        display: inline-flex; align-items: center; max-width: 100%;
+        padding: 5px 8px; border-radius: 8px; background: rgba(255,255,255,0.16);
+        text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
     .typing-dot {
-        display: inline-block; width: 8px; height: 8px;
-        background: #adb5bd; border-radius: 50%; margin: 0 2px;
-        animation: bounce 1.2s infinite;
+        display: inline-block; width: 8px; height: 8px; background: #adb5bd;
+        border-radius: 50%; margin: 0 2px; animation: bounce 1.2s infinite;
     }
     .typing-dot:nth-child(2) { animation-delay: 0.2s; }
     .typing-dot:nth-child(3) { animation-delay: 0.4s; }
-
     @@keyframes bounce {
         0%, 60%, 100% { transform: translateY(0); }
         30% { transform: translateY(-6px); }
     }
-
     .bot-bubble pre {
-        background: #1e1e2e; color: #cdd6f4;
-        border-radius: 8px; padding: 14px;
-        font-size: 13px; overflow-x: auto;
-        margin: 10px 0; position: relative;
+        background: #1e1e2e; color: #cdd6f4; border-radius: 8px; padding: 14px;
+        font-size: 13px; overflow-x: auto; margin: 10px 0; position: relative;
     }
-
     .bot-bubble code:not(pre code) {
-        background: #f0f1f3; color: #e83e8c;
-        padding: 2px 6px; border-radius: 4px;
-        font-size: 13px;
+        background: #f0f1f3; color: #e83e8c; padding: 2px 6px; border-radius: 4px; font-size: 13px;
     }
-
     .copy-btn {
-        position: absolute; top: 8px; right: 8px;
-        background: rgba(255,255,255,0.15); color: #cdd6f4;
-        border: none; border-radius: 4px; padding: 3px 8px;
+        position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.15);
+        color: #cdd6f4; border: none; border-radius: 4px; padding: 3px 8px;
         font-size: 11px; cursor: pointer; transition: all 0.2s;
     }
     .copy-btn:hover { background: rgba(255,255,255,0.3); }
+    #chatInput { color: #000 !important; }
+    .min-width-0 { min-width: 0; }
 </style>
 
 <script>
-    let history = [];
+    let currentConversationId = @(activeConversation?.Id.ToString() ?? "null");
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.persisted-message').forEach(el => {
+            const role = el.getAttribute('data-role');
+            const bubble = role === 'assistant' ? el.querySelector('.bot-bubble') : el.querySelector('.user-bubble > div');
+            if (bubble) bubble.innerHTML = role === 'assistant' ? renderMarkdown(bubble.textContent || '') : escapeHtml(bubble.textContent || '');
+        });
+        decorateCodeBlocks(document);
+        scrollToBottom();
+    });
 
     function autoResize(el) {
         el.style.height = 'auto';
@@ -149,11 +216,94 @@
         }
     }
 
-    function clearChat() {
-        history = [];
+    async function clearChat() {
+        await startNewChat();
+    }
+
+    async function startNewChat() {
+        const response = await fetch('/Help/NewConversation', { method: 'POST' });
+        const data = await response.json();
+        currentConversationId = data.conversationId;
+        setActiveConversation(currentConversationId, data.title || 'New chat');
+        resetMessages();
+        document.getElementById('chatInput').focus();
+    }
+
+    async function loadConversation(id) {
+        const response = await fetch('/Help/Conversation/' + id);
+        if (!response.ok) return;
+        const data = await response.json();
+        currentConversationId = data.conversationId;
+        setActiveConversation(currentConversationId, data.title);
+        resetMessages();
+        data.messages.forEach(m => {
+            if (m.role === 'assistant') appendBotMessage(m.content);
+            else appendUserMessage(m.content, m.attachments || []);
+        });
+    }
+
+    function setActiveConversation(id, title) {
+        document.querySelectorAll('.conversation-row').forEach(x => x.classList.remove('active'));
+        let item = document.querySelector(`.conversation-row[data-conversation-id="${id}"]`);
+        if (!item) {
+            item = document.createElement('div');
+            item.className = 'conversation-row active';
+            item.setAttribute('data-conversation-id', id);
+            item.innerHTML = `<button class="conversation-item" title="Open chat">
+                    <span class="conversation-title"></span><span class="conversation-date">Just now</span>
+                </button>
+                <button class="conversation-delete" title="Delete selected chat">
+                    <i class="bi bi-trash3"></i>
+                </button>`;
+            item.querySelector('.conversation-item').onclick = () => loadConversation(id);
+            item.querySelector('.conversation-delete').onclick = event => deleteConversation(id, event);
+            document.getElementById('conversationList').prepend(item);
+        }
+        item.classList.add('active');
+        item.querySelector('.conversation-title').textContent = title || 'New chat';
+    }
+
+    async function deleteConversation(id, event) {
+        event?.stopPropagation();
+        const row = document.querySelector(`.conversation-row[data-conversation-id="${id}"]`);
+        const title = row?.querySelector('.conversation-title')?.textContent || 'this chat';
+        if (!confirm(`Delete "${title}"? This removes only this selected chat history.`)) return;
+
+        const response = await fetch('/Help/DeleteConversation/' + id, { method: 'POST' });
+        if (!response.ok) {
+            appendBotMessage('Could not delete this chat. Please try again.');
+            return;
+        }
+
+        const data = await response.json();
+        row?.remove();
+
+        if (currentConversationId === id) {
+            currentConversationId = data.nextConversationId || null;
+            if (currentConversationId) {
+                await loadConversation(currentConversationId);
+            } else {
+                resetMessages();
+            }
+        }
+    }
+
+    function resetMessages() {
         const container = document.getElementById('chatMessages');
+        const welcome = document.getElementById('welcomeMsg');
         container.innerHTML = '';
-        container.appendChild(document.getElementById('welcomeMsg') || createWelcome());
+        container.appendChild(welcome || createWelcome());
+        scrollToBottom();
+    }
+
+    function createWelcome() {
+        const wrap = document.createElement('div');
+        wrap.className = 'd-flex gap-3 mb-4';
+        wrap.id = 'welcomeMsg';
+        wrap.innerHTML = `<div class="bot-avatar flex-shrink-0"><i class="bi bi-robot"></i></div>
+            <div class="bot-bubble"><p class="mb-2">Hello, I'm <strong>HelporaAI</strong>, your general support assistant.</p>
+            <p class="mb-0 text-muted small">Ask anything or upload a supporting file.</p></div>`;
+        return wrap;
     }
 
     function scrollToBottom() {
@@ -161,11 +311,14 @@
         c.scrollTop = c.scrollHeight;
     }
 
-    function appendUserMessage(text) {
+    function appendUserMessage(text, attachments = []) {
         const container = document.getElementById('chatMessages');
         const wrap = document.createElement('div');
         wrap.className = 'd-flex justify-content-end mb-3';
-        wrap.innerHTML = `<div class="user-bubble">${escapeHtml(text)}</div>`;
+        const links = attachments.map(a =>
+            `<a class="chat-attachment text-white" href="${a.url || '#'}"><i class="bi bi-paperclip me-1"></i>${escapeHtml(a.fileName || a.FileName || 'Attachment')}</a>`
+        ).join(' ');
+        wrap.innerHTML = `<div class="user-bubble"><div>${escapeHtml(text)}</div>${links ? `<div class="mt-2">${links}</div>` : ''}</div>`;
         container.appendChild(wrap);
         scrollToBottom();
     }
@@ -175,12 +328,9 @@
         const wrap = document.createElement('div');
         wrap.className = 'd-flex gap-3 mb-3';
         wrap.id = 'typingIndicator';
-        wrap.innerHTML = `
-            <div class="bot-avatar"><i class="bi bi-robot"></i></div>
+        wrap.innerHTML = `<div class="bot-avatar"><i class="bi bi-robot"></i></div>
             <div class="bot-bubble d-flex align-items-center gap-1 py-3 px-3">
-                <span class="typing-dot"></span>
-                <span class="typing-dot"></span>
-                <span class="typing-dot"></span>
+                <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
             </div>`;
         container.appendChild(wrap);
         scrollToBottom();
@@ -195,49 +345,40 @@
         const container = document.getElementById('chatMessages');
         const wrap = document.createElement('div');
         wrap.className = 'd-flex gap-3 mb-3';
-        wrap.innerHTML = `
-            <div class="bot-avatar flex-shrink-0"><i class="bi bi-robot"></i></div>
+        wrap.innerHTML = `<div class="bot-avatar flex-shrink-0"><i class="bi bi-robot"></i></div>
             <div class="bot-bubble">${renderMarkdown(text)}</div>`;
         container.appendChild(wrap);
+        decorateCodeBlocks(wrap);
+        scrollToBottom();
+    }
 
-        // Add copy buttons to code blocks
-        wrap.querySelectorAll('pre').forEach(pre => {
+    function decorateCodeBlocks(root) {
+        root.querySelectorAll('pre').forEach(pre => {
+            if (pre.querySelector('.copy-btn')) return;
             const btn = document.createElement('button');
             btn.className = 'copy-btn';
             btn.textContent = 'Copy';
             btn.onclick = () => {
                 navigator.clipboard.writeText(pre.querySelector('code')?.textContent || pre.textContent);
-                btn.textContent = '✓ Copied';
+                btn.textContent = 'Copied';
                 setTimeout(() => btn.textContent = 'Copy', 2000);
             };
             pre.style.position = 'relative';
             pre.appendChild(btn);
         });
-
-        scrollToBottom();
     }
 
     function escapeHtml(text) {
-        return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+        return String(text || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
     }
 
     function renderMarkdown(text) {
-        // Code blocks
+        text = escapeHtml(text || '');
         text = text.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) =>
-            `<pre><code class="language-${lang}">${escapeHtml(code.trim())}</code></pre>`);
-        // Inline code
+            `<pre><code class="language-${lang}">${code.trim()}</code></pre>`);
         text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
-        // Bold
         text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-        // Italic
         text = text.replace(/\*(.+?)\*/g, '<em>$1</em>');
-        // Numbered lists
-        text = text.replace(/^\d+\.\s+(.+)$/gm, '<li>$1</li>');
-        text = text.replace(/(<li>.*<\/li>\n?)+/g, '<ol>$&</ol>');
-        // Bullet lists
-        text = text.replace(/^[-•]\s+(.+)$/gm, '<li>$1</li>');
-        text = text.replace(/(<li>.*<\/li>\n?)+/g, m => m.includes('<ol>') ? m : `<ul>${m}</ul>`);
-        // Line breaks
         text = text.replace(/\n\n/g, '<br><br>').replace(/\n/g, '<br>');
         return text;
     }
@@ -257,33 +398,44 @@
         try {
             const response = await fetch('/Help/Chat', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || '' },
-                body: JSON.stringify({ message, history })
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ conversationId: currentConversationId, message })
             });
 
             const data = await response.json();
+            currentConversationId = data.conversationId || currentConversationId;
             hideTyping();
-
-            const reply = data.reply || 'Sorry, I could not get a response.';
-            appendBotMessage(reply);
-
-            // Update conversation history
-            history.push({ role: 'user', content: message });
-            history.push({ role: 'assistant', content: reply });
-
-            // Keep last 20 messages to avoid token overflow
-            if (history.length > 40) history = history.slice(-40);
-
-        } catch (err) {
+            appendBotMessage(data.reply || 'Sorry, I could not get a response.');
+            setActiveConversation(currentConversationId, message.length > 60 ? message.substring(0, 60) + '...' : message);
+        } catch {
             hideTyping();
-            appendBotMessage('❌ Network error. Please try again.');
+            appendBotMessage('Network error. Please try again.');
         }
 
         document.getElementById('sendBtn').disabled = false;
         input.focus();
     }
-</script>
 
-@section Scripts {
-    @Html.AntiForgeryToken()
-}
+    async function uploadChatFile(file) {
+        if (!file) return;
+        const form = new FormData();
+        form.append('conversationId', currentConversationId || '');
+        form.append('file', file);
+
+        appendUserMessage('Uploading file: ' + file.name);
+        try {
+            const response = await fetch('/Help/UploadAttachment', { method: 'POST', body: form });
+            const data = await response.json();
+            if (!response.ok) {
+                appendBotMessage(data.error || 'File upload failed.');
+                return;
+            }
+
+            currentConversationId = data.conversationId || currentConversationId;
+            appendUserMessage(data.message.content, data.message.attachments || []);
+            setActiveConversation(currentConversationId, data.message.content.replace('Uploaded file: ', 'File: '));
+        } catch {
+            appendBotMessage('File upload failed. Please try again.');
+        }
+    }
+</script>

@@ -43,9 +43,19 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-700">Solution Owner</label>
-                        <select class="form-select bg-light border-0" asp-for="OwnerId" asp-items="userSelect">
-                            <option value="">-- Unassigned --</option>
-                        </select>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <select class="form-select bg-light border-0" asp-for="OwnerId" asp-items="userSelect">
+                                <option value="">-- Unassigned --</option>
+                            </select>
+                        }
+                        else
+                        {
+                            <select class="form-select bg-light border-0" asp-for="OwnerId" asp-items="userSelect" disabled>
+                                <option value="">-- Unassigned --</option>
+                            </select>
+                            <input type="hidden" asp-for="OwnerId" />
+                        }
                     </div>
                 </div>
 
@@ -100,5 +110,5 @@
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
     <script src="~/lib/tinymce/tinymce.min.js"></script>
-    <script src="~/js/tinymce-local-init.js"></script>
+    <script src="~/js/tinymce-local-init.js" asp-append-version="true"></script>
 }

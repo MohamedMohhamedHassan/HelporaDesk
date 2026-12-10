@@ -1,0 +1,55 @@
+@model IEnumerable<ServiceCore.Application.Authorization.EffectivePermissionRow>
+@{ ViewData["Title"] = "Permission Matrix"; }
+
+<div class="content">
+    <div class="mb-4">
+        <h1 class="display-6 fw-bold mb-1">Permission Matrix</h1>
+        <p class="text-muted mb-0">Effective permissions calculated across all users and modules.</p>
+    </div>
+
+    <!-- Legend -->
+    <div class="d-flex gap-3 mb-4 p-3 bg-white rounded border shadow-sm">
+        <div class="smaller-1 fw-600 text-muted me-2">LEGEND:</div>
+        <div class="d-flex align-items-center"><span class="badge bg-success-subtle text-success border border-success-subtle me-2" style="width: 24px; height: 16px;">&nbsp;</span> Explicitly Allowed</div>
+        <div class="d-flex align-items-center"><span class="badge bg-warning-subtle text-warning border border-warning-subtle me-2" style="width: 24px; height: 16px;">&nbsp;</span> Inherited Allow (AD Group / GPO)</div>
+        <div class="d-flex align-items-center"><span class="badge bg-danger-subtle text-danger border border-danger-subtle me-2" style="width: 24px; height: 16px;">&nbsp;</span> Denied</div>
+    </div>
+
+    <div class="card glass border-0 shadow-lg overflow-hidden">
+        <div class="card-body p-0">
+            <div class="table-responsive" style="max-height: 65vh;">
+                <table class="table table-bordered align-middle mb-0 text-center">
+                    <thead class="bg-light text-muted smaller-1 fw-700 sticky-top shadow-sm">
+                        <tr>
+                            <th class="text-start ps-4 bg-light border-end-0">USER</th>
+                            <th class="bg-light">MODULE</th>
+                            <th class="bg-light">PERMISSION</th>
+                            <th class="bg-light">STATUS</th>
+                            <th class="bg-light pe-4">SOURCE</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="5" class="py-5 text-muted italic">No data to display in matrix.</td></tr>
+                        }
+                        @foreach (var row in Model.OrderBy(r => r.User).ThenBy(r => r.Module))
+                        {
+                            var rowClass = row.Status == "Allow" ? (row.Source == "Direct" ? "table-success" : "table-warning") : "table-danger";
+                            var icon = row.Status == "Allow" ? "bi-check-lg text-success" : "bi-x-lg text-danger";
+                            if (row.Status == "Allow" && row.Source != "Direct") { icon = "bi-check2-all text-warning"; }
+                            
+                            <tr>
+                                <td class="text-start ps-4 fw-600 border-end-0">@row.User</td>
+                                <td><span class="badge bg-light text-dark border">@row.Module</span></td>
+                                <td class="fw-700">@row.Permission</td>
+                                <td class="@rowClass fw-bold"><i class="bi @icon me-1"></i>@row.Status</td>
+                                <td class="pe-4 text-muted smaller-1">@row.Source</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,4 +1,5 @@
 @model ServiceCore.Models.Contract
+@inject ServiceCore.Services.IPermissionService PermissionService
 @{
     ViewData["Title"] = Model.Name;
     var statusClass = Model.Status switch {
@@ -8,10 +9,83 @@
         "Expired" => "bg-danger",
         _ => "bg-dark"
     };
+    var rates = new Dictionary<string, decimal> {
+        ["EGP"]=1m,["USD"]=50m,["EUR"]=54m,["GBP"]=63m,["SAR"]=13.5m,["AED"]=13.6m
+    };
+    string CurrencySymbol(string? cur) => cur switch {
+        "USD"=>"$","EUR"=>"€","GBP"=>"£","SAR"=>"﷼","AED"=>"د.إ",_=>"EGP "
+    };
+
+    var latestRenewal = Model.Renewals?.OrderByDescending(r => r.RenewedAt).FirstOrDefault();
+    bool hasRenewals = latestRenewal != null;
+
+    // Active subscription financial values
+    // When renewed, the active subscription is the latest renewal.
+    // If no renewals yet, it's the initial registration.
+    decimal activeBaseCost = hasRenewals ? latestRenewal.NewTotalCost : Model.Value;
+    decimal activeExtraCost = Model.ExtraLimits?.Where(el => el.ContractRenewalId == null).Sum(el => el.Price) ?? Model.ExtraSubscriptionPrice;
+    decimal activeTotalCost = activeBaseCost + activeExtraCost;
+
+    // Rate conversion for active
+    var curRate = rates.TryGetValue(Model.Currency ?? "EGP", out var cvrTot) ? cvrTot : 1m;
+    var activeTotalEgpEquiv = activeTotalCost * curRate;
+    var activeExtraEgpEquiv = activeExtraCost * curRate;
+
+    // Active payment status
+    bool activeIsPaid;
+    decimal activePaidAmt = 0m;
+    DateTime? activePaidDate = null;
+    string? activePaymentType = null;
+
+    if (hasRenewals)
+    {
+        activeIsPaid = latestRenewal.IsPaid;
+        activePaidAmt = latestRenewal.PaidAmount > 0 ? latestRenewal.PaidAmount : latestRenewal.NewTotalCost;
+        activePaidDate = latestRenewal.PaidDate ?? latestRenewal.RenewedAt;
+        activePaymentType = latestRenewal.PaymentType;
+    }
+    else
+    {
+        var paidPayment = Model.Payments?.Where(p => p.Status == "Paid").OrderByDescending(p => p.PaymentDate ?? p.DueDate).FirstOrDefault();
+        activeIsPaid = Model.IsPaid || (paidPayment != null);
+        activePaidAmt = Model.LastPaidAmount ?? (paidPayment?.Amount ?? Model.TotalValue);
+        activePaidDate = Model.LastPaidDate ?? paidPayment?.PaymentDate;
+        activePaymentType = Model.PaymentTerms;
+    }
+
+    bool canViewAttachment = await PermissionService.HasPermissionAsync(User, ServiceCore.Constants.Permissions.Contracts_ViewAttachment)
+        || await PermissionService.HasPermissionAsync(User, ServiceCore.Constants.Permissions.Contracts_View)
+        || User.IsInRole("Admin");
+    bool canDeleteAttachment = await PermissionService.HasPermissionAsync(User, ServiceCore.Constants.Permissions.Contracts_DeleteAttachment)
+        || await PermissionService.HasPermissionAsync(User, ServiceCore.Constants.Permissions.Contracts_Manage)
+        || User.IsInRole("Admin");
+    bool canEditContract = await PermissionService.HasPermissionAsync(User, ServiceCore.Constants.Permissions.Contracts_Edit)
+        || await PermissionService.HasPermissionAsync(User, ServiceCore.Constants.Permissions.Contracts_Manage)
+        || User.IsInRole("Admin");
 }
 
+<div class="print-report-header">
+    <h1>Helpora Desk - Contract Summary</h1>
+    <p>Generated on @ServiceCore.Helpers.CairoTime.Now.ToString("f")</p>
+</div>
+
 <div class="content">
-    <div class="mb-5 d-flex justify-content-between align-items-start">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm mb-4 no-print" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-4 no-print" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="mb-5 d-flex justify-content-between align-items-start no-print">
         <div>
             <div class="d-flex align-items-center gap-2 mb-2">
                 <span class="badge @statusClass px-3">@Model.Status</span>
@@ -21,6 +95,9 @@
             <p class="text-muted mb-0">Contract with <span class="fw-700 text-dark">@Model.Vendor?.Name</span></p>
         </div>
         <div class="d-flex gap-2">
+            <secure-content asp-authorize="@ServiceCore.Constants.Permissions.UI_PrintReport">`n<button onclick="window.print()" class="btn btn-outline-primary shadow-sm">
+                <i class="bi bi-printer me-2"></i>Print Report
+            </button>`n</secure-content>
             @if (Model.Status == "Draft")
             {
                 <form asp-action="SubmitForApproval" asp-route-id="@Model.Id" method="post">
@@ -38,6 +115,24 @@
                     <i class="bi bi-x-circle me-2"></i>Reject
                 </button>
             }
+            @if (canEditContract)
+            {
+                <button type="button" class="btn btn-outline-success shadow-sm" data-bs-toggle="modal" data-bs-target="#paidModal">
+                    <i class="bi bi-cash-stack me-1"></i>Set Financial Paid
+                </button>
+                <a asp-action="ExtraLimit" asp-route-contractId="@Model.Id" class="btn btn-outline-info shadow-sm">
+                    <i class="bi bi-plus-circle me-1"></i>Add Extra Limit
+                </a>
+                <button type="button" class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#renewModal">
+                    <i class="bi bi-arrow-repeat me-1"></i>Renew Subscription
+                </button>
+                @if (Model.Status != "Cancelled" && Model.Status != "Terminated")
+                {
+                    <button type="button" class="btn btn-outline-danger shadow-sm" data-bs-toggle="modal" data-bs-target="#cancelSubscriptionModal">
+                        <i class="bi bi-x-octagon me-1"></i>@Localizer["Cancel Subscription"]
+                    </button>
+                }
+            }
             <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary shadow-sm">
                 <i class="bi bi-pencil me-2"></i>Edit
             </a>
@@ -51,9 +146,72 @@
             <div class="card glass border-0 shadow-sm mb-4 p-4 p-md-5">
                 <div class="row g-5">
                     <div class="col-md-6">
-                        <h6 class="text-muted fw-700 smaller-1 ls-1 uppercase mb-3">FINANCIALS</h6>
-                        <h2 class="fw-bold text-success mb-1">@Model.Value.ToString("C")</h2>
-                        <div class="text-muted smaller-2">Annual recurring cost in @Model.Currency</div>
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <h6 class="text-muted fw-700 smaller-1 ls-1 uppercase mb-0">FINANCIALS</h6>
+                            @if (hasRenewals)
+                            {
+                                <span class="badge bg-success-subtle text-success border border-success-subtle smaller-2">
+                                    <i class="bi bi-arrow-repeat me-1"></i>Active Renewal
+                                </span>
+                            }
+                        </div>
+                        <div class="d-flex align-items-baseline gap-2 mb-1">
+                            <h2 class="fw-bold text-success mb-0">@CurrencySymbol(Model.Currency)@activeTotalCost.ToString("N2")</h2>
+                            @if (Model.CanPurchaseExtraSubscription && activeExtraCost > 0)
+                            {
+                                <span class="badge bg-success-subtle text-success border border-success-subtle smaller-2">Total (Base + Extra)</span>
+                            }
+                        </div>
+                        <div class="text-muted smaller-2">
+                            Base: @CurrencySymbol(Model.Currency)@activeBaseCost.ToString("N2")
+                            @if (Model.CanPurchaseExtraSubscription && activeExtraCost > 0)
+                            {
+                                <span> + Extra: @CurrencySymbol(Model.Currency)@activeExtraCost.ToString("N2")</span>
+                            }
+                        </div>
+                        @if (Model.Currency != "EGP") {
+                            <div class="mt-2 smaller-1">&#x2248; <strong>EGP @activeTotalEgpEquiv.ToString("N2")</strong> <span class="text-muted smaller-2">(total estimated @CurrencySymbol("EGP"))</span></div>
+                        }
+
+                        <!-- Financial Paid Status -->
+                        <div class="mt-3 p-2 rounded-2 bg-light border">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <span class="smaller-2 fw-700 text-muted uppercase">Payment Status:</span>
+                                @if (activeIsPaid)
+                                {
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle smaller-2">
+                                        <i class="bi bi-check-circle-fill me-1"></i>Paid: @CurrencySymbol(Model.Currency)@activePaidAmt.ToString("N2")
+                                        @if (!string.IsNullOrWhiteSpace(activePaymentType))
+                                        {
+                                            <span class="ms-1">(@activePaymentType)</span>
+                                        }
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle smaller-2">
+                                        <i class="bi bi-clock-history me-1"></i>Unpaid / Pending
+                                    </span>
+                                }
+                            </div>
+                            @if (activeIsPaid)
+                            {
+                                if (activePaidDate.HasValue)
+                                {
+                                    <div class="smaller-2 text-muted mt-1">
+                                        <i class="bi bi-calendar-check me-1"></i>Last Paid on @activePaidDate.Value.ToString("MMM dd, yyyy")
+                                    </div>
+                                }
+                            }
+                            else if (canEditContract)
+                            {
+                                <div class="mt-2 text-end">
+                                    <button type="button" class="btn btn-sm btn-outline-success py-0 px-2 smaller-2" data-bs-toggle="modal" data-bs-target="#paidModal">
+                                        <i class="bi bi-cash me-1"></i>Record Paid Now
+                                    </button>
+                                </div>
+                            }
+                        </div>
                     </div>
                     <div class="col-md-6">
                         <h6 class="text-muted fw-700 smaller-1 ls-1 uppercase mb-3">TIMELINE</h6>
@@ -82,6 +240,417 @@
                         <h6 class="text-muted fw-700 smaller-1 ls-1 uppercase mb-2">PAYMENT TERMS</h6>
                         <p class="smaller-1 text-dark whitespace-pre">@Model.PaymentTerms</p>
                     </div>
+
+                    <div class="col-12 mt-2">
+                        <div class="p-3 rounded-3 @(Model.CanPurchaseExtraSubscription ? "bg-success-subtle border border-success-subtle" : "bg-light border")">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    @if (Model.CanPurchaseExtraSubscription)
+                                    {
+                                        <span class="badge bg-success"><i class="bi bi-check-circle-fill me-1"></i>Extra Subscriptions Allowed</span>
+                                        <span class="fw-700 text-success small">Can purchase extra subscriptions / seats</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary"><i class="bi bi-dash-circle me-1"></i>Fixed Plan</span>
+                                        <span class="text-muted small">Extra subscriptions are not available under this contract</span>
+                                    }
+                                </div>
+                                @if (Model.CanPurchaseExtraSubscription)
+                                {
+                                    <div class="text-end">
+                                        <span class="text-muted smaller-2 d-block">Extra Price:</span>
+                                        <strong class="text-success fs-6">@CurrencySymbol(Model.Currency)@activeExtraCost.ToString("N2")</strong>
+                                        @if (Model.Currency != "EGP" && activeExtraCost > 0)
+                                        {
+                                            <span class="smaller-2 text-muted d-block">&#x2248; EGP @activeExtraEgpEquiv.ToString("N2")</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                            @if (Model.CanPurchaseExtraSubscription && !string.IsNullOrWhiteSpace(Model.ExtraSubscriptionDetails))
+                            {
+                                <div class="mt-2 text-dark smaller-1 ps-2 border-start border-3 border-success">
+                                    <strong class="text-muted d-block smaller-2 text-uppercase">Terms & Details</strong>
+                                    @Model.ExtraSubscriptionDetails
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subscription & Invoice History -->
+            <div class="card glass border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="fw-700 mb-0 ls-1 uppercase d-flex align-items-center gap-2">
+                            <i class="bi bi-clock-history text-primary"></i>SUBSCRIPTION &amp; INVOICE HISTORY
+                        </h6>
+                        <span class="text-muted smaller-2">Archive of renewals, old subscriptions, and uploaded invoices</span>
+                    </div>
+                    @if (canEditContract)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#renewModal">
+                            <i class="bi bi-arrow-repeat me-1"></i>Renew Subscription
+                        </button>
+                    }
+                </div>
+                <div class="card-body p-4 pt-2">
+                    @if (!Model.Renewals.Any())
+                    {
+                        <div class="text-center py-4 text-muted smaller-1">
+                            <i class="bi bi-receipt-cutoff fs-2 d-block mb-2 text-secondary opacity-50"></i>
+                            No subscription renewals yet. Click <strong>Renew Subscription</strong> to renew the plan, update total cost, and archive previous invoices.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-column gap-3">
+                            <!-- CURRENT ACTIVE SUBSCRIPTION -->
+                            @if (latestRenewal != null)
+                            {
+                                <div class="p-3 rounded-3 bg-white border border-success border-2 shadow-sm">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                                        <div>
+                                            <div class="d-flex align-items-center gap-2 mb-1">
+                                                <span class="badge bg-success"><i class="bi bi-check-circle-fill me-1"></i>CURRENT ACTIVE SUBSCRIPTION</span>
+                                                <h6 class="fw-bold mb-0 text-dark">@latestRenewal.Title</h6>
+                                            </div>
+                                            <div class="smaller-2 text-muted">
+                                                <i class="bi bi-calendar3 me-1"></i>Renewed on <strong>@latestRenewal.RenewedAt.ToString("MMM dd, yyyy HH:mm")</strong>
+                                                @if (latestRenewal.RenewedBy != null)
+                                                {
+                                                    <span>by <span class="fw-600 text-dark">@latestRenewal.RenewedBy.Name</span></span>
+                                                }
+                                            </div>
+                                        </div>
+                                        <div class="text-end">
+                                            <div class="d-flex align-items-center gap-1 justify-content-end">
+                                                <span class="badge bg-secondary-subtle text-secondary border smaller-2" title="Previous Total Cost">
+                                                    Old: @CurrencySymbol(latestRenewal.Currency)@latestRenewal.PreviousTotalCost.ToString("N2")
+                                                </span>
+                                                <i class="bi bi-arrow-right text-muted small"></i>
+                                                <span class="badge bg-success text-white fw-bold smaller-1" title="Current Active Cost">
+                                                    New: @CurrencySymbol(latestRenewal.Currency)@latestRenewal.NewTotalCost.ToString("N2")
+                                                </span>
+                                            </div>
+                                            <div class="smaller-2 text-muted mt-1">
+                                                @latestRenewal.NewStartDate.ToString("MMM dd, yyyy") &rarr; @latestRenewal.NewEndDate.ToString("MMM dd, yyyy")
+                                            </div>
+                                            <div class="mt-2 d-flex align-items-center justify-content-end gap-1 flex-wrap">
+                                                @if (latestRenewal.IsPaid)
+                                                {
+                                                    <span class="badge bg-success-subtle text-success border border-success-subtle smaller-2">
+                                                        <i class="bi bi-check-circle-fill me-1"></i>Paid: @CurrencySymbol(latestRenewal.Currency)@((latestRenewal.PaidAmount > 0 ? latestRenewal.PaidAmount : latestRenewal.NewTotalCost).ToString("N2"))
+                                                        @if (!string.IsNullOrWhiteSpace(latestRenewal.PaymentType))
+                                                        {
+                                                            <span class="smaller-2 text-muted ms-1">(@latestRenewal.PaymentType)</span>
+                                                        }
+                                                    </span>
+                                                    @if (latestRenewal.PaidDate.HasValue)
+                                                    {
+                                                        <span class="smaller-2 text-muted">(@latestRenewal.PaidDate.Value.ToString("dd MMM yyyy"))</span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle smaller-2">
+                                                        <i class="bi bi-clock-history me-1"></i>Unpaid
+                                                    </span>
+                                                    @if (canEditContract)
+                                                    {
+                                                        <button type="button" class="btn btn-sm btn-outline-success py-0 px-2 smaller-2 ms-1"
+                                                                onclick="openPaidModal('renewal_@latestRenewal.Id', '@latestRenewal.Title.Replace("'", "\\'")', @latestRenewal.NewTotalCost)">
+                                                            <i class="bi bi-cash me-1"></i>Log Paid
+                                                        </button>
+                                                    }
+                                                }
+                                                @if (canEditContract)
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 smaller-2 ms-1"
+                                                            onclick="openEditRenewalModal(@latestRenewal.Id, '@latestRenewal.Title.Replace("'", "\\'")', @latestRenewal.NewTotalCost, '@latestRenewal.NewStartDate.ToString("yyyy-MM-dd")', '@latestRenewal.NewEndDate.ToString("yyyy-MM-dd")', '@(latestRenewal.NewRenewalDate?.ToString("yyyy-MM-dd") ?? "")', '@(latestRenewal.Details?.Replace("'","\\'")??"" )', @latestRenewal.IsPaid.ToString().ToLower(), @(latestRenewal.PaidAmount), '@(latestRenewal.PaidDate?.ToString("yyyy-MM-dd") ?? "")', '@(latestRenewal.PaymentType ?? "")', '@(latestRenewal.PaidReference?.Replace("'","\\'")??"" )')">
+                                                        <i class="bi bi-pencil me-1"></i>Edit
+                                                    </button>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(latestRenewal.Details))
+                                    {
+                                        <p class="smaller-1 text-dark mb-2 ps-2 border-start border-2 border-success whitespace-pre">@latestRenewal.Details</p>
+                                    }
+
+                                    @if (!string.IsNullOrEmpty(latestRenewal.InvoiceFileName) || latestRenewal.AttachmentId.HasValue)
+                                    {
+                                        <div class="d-flex align-items-center justify-content-between p-2 rounded bg-light border mt-2">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <i class="bi bi-file-earmark-pdf-fill text-danger fs-5"></i>
+                                                <div>
+                                                    <div class="fw-600 smaller-1 text-dark">@latestRenewal.InvoiceFileName</div>
+                                                    @if (latestRenewal.InvoiceFileSize.HasValue)
+                                                    {
+                                                        <div class="smaller-2 text-muted">@((latestRenewal.InvoiceFileSize.Value / 1024.0).ToString("N1")) KB &bull; Current Subscription Invoice</div>
+                                                    }
+                                                </div>
+                                            </div>
+                                            @if (latestRenewal.AttachmentId.HasValue && canViewAttachment)
+                                            {
+                                                <a asp-action="ViewAttachment" asp-route-id="@latestRenewal.AttachmentId.Value" target="_blank" class="btn btn-sm btn-outline-primary">
+                                                    <i class="bi bi-eye me-1"></i>View / Download
+                                                </a>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
+
+                            <!-- PREVIOUS SUBSCRIPTIONS ARCHIVE -->
+                            <div class="mt-2 pt-2 border-top">
+                                <h6 class="fw-700 text-muted smaller-1 ls-1 uppercase mb-3 d-flex align-items-center gap-2">
+                                    <i class="bi bi-archive text-secondary"></i>PREVIOUS SUBSCRIPTIONS &amp; ARCHIVED INVOICES
+                                </h6>
+
+                                @{
+                                    var previousRenewals = Model.Renewals.Where(r => latestRenewal == null || r.Id != latestRenewal.Id).OrderByDescending(r => r.RenewedAt).ToList();
+                                    var oldExtraLimitsSum = Model.ExtraLimits?.Where(el => el.ContractRenewalId != null && (latestRenewal == null || el.ContractRenewalId != latestRenewal.Id)).Sum(el => el.Price) ?? 0m;
+                                }
+
+                                @foreach (var renewal in previousRenewals)
+                                {
+                                    <div class="p-3 rounded-3 bg-light border mb-3">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                                            <div>
+                                                <div class="d-flex align-items-center gap-2 mb-1">
+                                                    <span class="badge bg-secondary-subtle text-secondary border smaller-2">Previous Renewal</span>
+                                                    <h6 class="fw-bold mb-0 text-dark">@renewal.Title</h6>
+                                                </div>
+                                                <div class="smaller-2 text-muted">
+                                                    <i class="bi bi-calendar3 me-1"></i>Renewed on <strong>@renewal.RenewedAt.ToString("MMM dd, yyyy HH:mm")</strong>
+                                                </div>
+                                            </div>
+                                            <div class="text-end">
+                                                <div class="d-flex align-items-center gap-1 justify-content-end">
+                                                    <span class="badge bg-secondary-subtle text-secondary border smaller-2">Old: @CurrencySymbol(renewal.Currency)@renewal.PreviousTotalCost.ToString("N2")</span>
+                                                    <i class="bi bi-arrow-right text-muted small"></i>
+                                                    <span class="badge bg-primary-subtle text-primary border smaller-2">Cost: @CurrencySymbol(renewal.Currency)@renewal.NewTotalCost.ToString("N2")</span>
+                                                </div>
+                                                <div class="smaller-2 text-muted mt-1">
+                                                    @renewal.NewStartDate.ToString("MMM dd, yyyy") &rarr; @renewal.NewEndDate.ToString("MMM dd, yyyy")
+                                                </div>
+                                                <div class="mt-2 d-flex align-items-center justify-content-end gap-1 flex-wrap">
+                                                    @if (renewal.IsPaid)
+                                                    {
+                                                        <span class="badge bg-success-subtle text-success border border-success-subtle smaller-2">
+                                                            <i class="bi bi-check-circle-fill me-1"></i>Paid: @CurrencySymbol(renewal.Currency)@((renewal.PaidAmount > 0 ? renewal.PaidAmount : renewal.NewTotalCost).ToString("N2"))
+                                                            @if (!string.IsNullOrWhiteSpace(renewal.PaymentType))
+                                                            {
+                                                                <span class="smaller-2 text-muted ms-1">(@renewal.PaymentType)</span>
+                                                            }
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle smaller-2">Unpaid</span>
+                                                        @if (canEditContract)
+                                                        {
+                                                            <button type="button" class="btn btn-sm btn-outline-success py-0 px-2 smaller-2 ms-1"
+                                                                    onclick="openPaidModal('renewal_@renewal.Id', '@renewal.Title.Replace("'", "\\'")', @renewal.NewTotalCost)">
+                                                                <i class="bi bi-cash me-1"></i>Log Paid
+                                                            </button>
+                                                        }
+                                                    }
+                                                    @if (canEditContract)
+                                                    {
+                                                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 smaller-2 ms-1"
+                                                                onclick="openEditRenewalModal(@renewal.Id, '@renewal.Title.Replace("'", "\\'")', @renewal.NewTotalCost, '@renewal.NewStartDate.ToString("yyyy-MM-dd")', '@renewal.NewEndDate.ToString("yyyy-MM-dd")', '@(renewal.NewRenewalDate?.ToString("yyyy-MM-dd") ?? "")', '@(renewal.Details?.Replace("'","\\'")??"" )', @renewal.IsPaid.ToString().ToLower(), @(renewal.PaidAmount), '@(renewal.PaidDate?.ToString("yyyy-MM-dd") ?? "")', '@(renewal.PaymentType ?? "")', '@(renewal.PaidReference?.Replace("'","\\'")??"" )')">
+                                                            <i class="bi bi-pencil me-1"></i>Edit
+                                                        </button>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+                                        @if (!string.IsNullOrEmpty(renewal.InvoiceFileName) || renewal.AttachmentId.HasValue)
+                                        {
+                                            <div class="d-flex align-items-center justify-content-between p-2 rounded bg-white border mt-2">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <i class="bi bi-file-earmark-pdf text-danger fs-6"></i>
+                                                    <span class="smaller-2 fw-600 text-dark">@renewal.InvoiceFileName</span>
+                                                </div>
+                                                @if (renewal.AttachmentId.HasValue && canViewAttachment)
+                                                {
+                                                    <a asp-action="ViewAttachment" asp-route-id="@renewal.AttachmentId.Value" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2 smaller-2">
+                                                        <i class="bi bi-eye me-1"></i>View
+                                                    </a>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                }
+
+                                <!-- Initial Contract Registration Record -->
+                                <div class="p-3 rounded-3 bg-light border">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                        <div>
+                                            <div class="d-flex align-items-center gap-2 mb-1">
+                                                <span class="badge bg-secondary-subtle text-secondary border smaller-2">First Register (Initial Subscription)</span>
+                                                <h6 class="fw-bold mb-0 text-dark">Initial Contract Registration</h6>
+                                            </div>
+                                            <div class="smaller-2 text-muted">
+                                                <i class="bi bi-calendar3 me-1"></i>Registered on <strong>@Model.CreatedAt.ToString("MMM dd, yyyy")</strong>
+                                            </div>
+                                        </div>
+                                        <div class="text-end">
+                                            <span class="badge bg-secondary-subtle text-secondary border fw-bold smaller-1">
+                                                Old Total: @CurrencySymbol(Model.Currency)@(latestRenewal != null ? latestRenewal.PreviousTotalCost.ToString("N2") : Model.TotalValue.ToString("N2"))
+                                            </span>
+                                            <div class="smaller-2 text-muted mt-1">
+                                                Base: @CurrencySymbol(Model.Currency)@Model.Value.ToString("N2")
+                                                @if (oldExtraLimitsSum > 0)
+                                                {
+                                                    <span> + Extra: @CurrencySymbol(Model.Currency)@oldExtraLimitsSum.ToString("N2")</span>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Extra Limits & Add-ons -->
+            <div class="card glass border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="fw-700 mb-0 ls-1 uppercase d-flex align-items-center gap-2">
+                            <i class="bi bi-plus-circle text-success"></i>EXTRA LIMITS &amp; ADD-ONS
+                        </h6>
+                        <span class="text-muted smaller-2">Additional limits, tokens, or seats purchased for current or past subscriptions</span>
+                    </div>
+                    @if (canEditContract)
+                    {
+                        <a asp-action="ExtraLimit" asp-route-contractId="@Model.Id" class="btn btn-sm btn-outline-success shadow-sm">
+                            <i class="bi bi-plus-lg me-1"></i>Add Extra Limit
+                        </a>
+                    }
+                </div>
+                <div class="card-body p-4 pt-2">
+                    @if (!Model.ExtraLimits.Any())
+                    {
+                        <div class="text-center py-4 text-muted smaller-1">
+                            <i class="bi bi-gem fs-2 d-block mb-2 text-secondary opacity-50"></i>
+                            No extra limits added to this contract yet. Click <strong>Add Extra Limit</strong> to add seats, credits, or quota to current or old subscriptions.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle mb-0 smaller-1">
+                                <thead class="text-muted smaller-2 uppercase">
+                                    <tr>
+                                        <th>Limit / Title</th>
+                                        <th>Subscription</th>
+                                        <th class="text-end">Price</th>
+                                        <th>Date Added</th>
+                                        <th>Payment Status</th>
+                                        <th>Invoice</th>
+                                        @if (canEditContract)
+                                        {
+                                            <th>Action</th>
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var el in Model.ExtraLimits.OrderByDescending(x => x.DateAdded))
+                                    {
+                                        bool isCurr = el.ContractRenewalId == null;
+                                        <tr>
+                                            <td>
+                                                <strong class="text-dark">@el.Title</strong>
+                                                @if (!string.IsNullOrWhiteSpace(el.Details))
+                                                {
+                                                    <div class="smaller-2 text-muted">@el.Details</div>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (isCurr)
+                                                {
+                                                    <span class="badge bg-success-subtle text-success border border-success-subtle smaller-2">
+                                                        <i class="bi bi-check-circle me-1"></i>Current Subscription
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary-subtle text-secondary border smaller-2">
+                                                        <i class="bi bi-clock-history me-1"></i>Old: @(el.ContractRenewal?.Title ?? "Initial Registration")
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td class="text-end fw-bold text-success">@CurrencySymbol(el.Currency)@el.Price.ToString("N2")</td>
+                                            <td class="smaller-2 text-muted">@el.DateAdded.ToString("MMM dd, yyyy")</td>
+                                            <td>
+                                                @if (el.IsPaid)
+                                                {
+                                                    var pAmt = el.PaidAmount.HasValue && el.PaidAmount.Value > 0 ? el.PaidAmount.Value : el.Price;
+                                                    var pType = !string.IsNullOrWhiteSpace(el.PaymentType) ? $" ({el.PaymentType})" : "";
+                                                    <span class="badge bg-success-subtle text-success border border-success-subtle smaller-2">
+                                                        <i class="bi bi-check-circle-fill me-1"></i>Paid: @CurrencySymbol(el.Currency)@pAmt.ToString("N2")@pType
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle smaller-2">
+                                                        <i class="bi bi-hourglass-split me-1"></i>Unpaid
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (el.AttachmentId.HasValue && canViewAttachment)
+                                                {
+                                                    <a asp-action="ViewAttachment" asp-route-id="@el.AttachmentId.Value" target="_blank" class="btn btn-sm btn-outline-danger py-0 px-2 smaller-2">
+                                                        <i class="bi bi-file-earmark-pdf"></i>
+                                                    </a>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted smaller-2">—</span>
+                                                }
+                                            </td>
+                                            @if (canEditContract)
+                                            {
+                                                <td>
+                                                    <div class="d-flex align-items-center gap-1">
+                                                        @if (!el.IsPaid)
+                                                        {
+                                                            <button type="button" class="btn btn-sm btn-outline-success py-0 px-2 smaller-2"
+                                                                    onclick="openPaidModal('extralimit_@el.Id', '@el.Title.Replace("'","\\'")', @el.Price)"
+                                                                    title="Set Paid">
+                                                                <i class="bi bi-cash-stack me-1"></i>Pay
+                                                            </button>
+                                                        }
+                                                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 smaller-2"
+                                                                onclick="openEditExtraLimitModal(@el.Id, '@el.Title.Replace("'","\\'")', @el.Price, '@el.DateAdded.ToString("yyyy-MM-dd")', '@(el.Details?.Replace("'","\\'")??"" )', @el.IsPaid.ToString().ToLower(), @(el.PaidAmount ?? el.Price), '@(el.PaidDate?.ToString("yyyy-MM-dd") ?? "")', '@(el.PaymentType ?? "")', '@(el.PaidReference?.Replace("'","\\'") ?? "")')">
+                                                            <i class="bi bi-pencil"></i> Edit
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            }
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot class="border-top fw-bold">
+                                    <tr>
+                                        <td colspan="2">Total Extra Limits:</td>
+                                        <td class="text-end text-success">@CurrencySymbol(Model.Currency)@Model.ExtraLimits.Sum(x => x.Price).ToString("N2")</td>
+                                        <td colspan="@(canEditContract ? "4" : "3")"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    }
                 </div>
             </div>
 
@@ -97,21 +666,63 @@
                     </form>
                 </div>
                 <div class="card-body p-4 pt-2">
-                    @if (!Model.Attachments.Any())
+                    @{
+                        // Aggregate: direct attachments + invoices from renewals/extra limits (by AttachmentId)
+                        var renewalAttachmentIds = Model.Renewals
+                            .Where(r => r.AttachmentId.HasValue)
+                            .Select(r => r.AttachmentId!.Value)
+                            .ToHashSet();
+                        var extraLimitAttachmentIds = Model.ExtraLimits
+                            .Where(el => el.AttachmentId.HasValue)
+                            .Select(el => el.AttachmentId!.Value)
+                            .ToHashSet();
+                        var allAttachmentIds = renewalAttachmentIds.Union(extraLimitAttachmentIds).ToHashSet();
+                        // All attachments = direct + those referenced by renewals/extra limits (by id, already in Model.Attachments)
+                        var directAtts = Model.Attachments.ToList();
+                    }
+                    @if (!directAtts.Any())
                     {
                         <div class="text-center py-4 text-muted smaller-1 italic">No documents attached.</div>
                     }
-                    @foreach (var att in Model.Attachments)
+                    @foreach (var att in directAtts.OrderByDescending(a => a.UploadedAt))
                     {
-                        <div class="d-flex align-items-center justify-content-between p-2 rounded bg-light mb-2">
+                        var ext = System.IO.Path.GetExtension(att.FileName).ToLower();
+                        var icon = ext switch {
+                            ".pdf" => "bi-file-earmark-pdf text-danger",
+                            ".doc" or ".docx" => "bi-file-earmark-word text-primary",
+                            ".xls" or ".xlsx" => "bi-file-earmark-excel text-success",
+                            ".png" or ".jpg" or ".jpeg" or ".gif" => "bi-file-earmark-image text-warning",
+                            ".zip" or ".rar" => "bi-file-earmark-zip text-secondary",
+                            _ => "bi-file-earmark text-muted"
+                        };
+                        bool isInvoice = allAttachmentIds.Contains(att.Id);
+                        <div class="d-flex align-items-center justify-content-between p-2 rounded @(isInvoice ? "bg-info-subtle border border-info-subtle" : "bg-light") mb-2">
                             <div class="d-flex align-items-center gap-3">
-                                <i class="bi bi-file-earmark-pdf fs-4 text-danger"></i>
+                                <i class="bi @icon fs-4"></i>
                                 <div>
                                     <div class="fw-600 smaller-1">@att.FileName</div>
-                                    <div class="smaller-2 text-muted">@((att.FileSize / 1024.0).ToString("N1")) KB • @att.UploadedAt.ToString("g")</div>
+                                    <div class="smaller-2 text-muted">@((att.FileSize / 1024.0).ToString("N1")) KB • @att.UploadedAt.ToString("g")
+                                        @if (isInvoice) { <span class="badge bg-info-subtle text-info border border-info-subtle ms-1 smaller-2">Invoice</span> }
+                                    </div>
                                 </div>
                             </div>
-                            <a href="@att.FilePath" target="_blank" class="btn btn-sm btn-link text-primary"><i class="bi bi-download"></i></a>
+                            <div class="d-flex align-items-center gap-2 no-print">
+                                @if (canViewAttachment)
+                                {
+                                    <a asp-action="ViewAttachment" asp-route-id="@att.Id" target="_blank" class="btn btn-sm btn-outline-primary" title="View / Download">
+                                        <i class="bi bi-eye me-1"></i>View
+                                    </a>
+                                }
+                                @if (canDeleteAttachment)
+                                {
+                                    <form asp-action="DeleteAttachment" asp-route-id="@att.Id" method="post" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this attachment?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Attachment">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                }
+                            </div>
                         </div>
                     }
                 </div>
@@ -138,9 +749,34 @@
                 </div>
             </div>
 
+            @if (Model.AssignedTo != null)
+            {
+                <div class="card glass border-0 shadow-sm mb-4">
+                    <div class="card-header bg-transparent border-0 pt-4 px-4">
+                        <h6 class="fw-700 mb-0 ls-1 uppercase">CONTRACT OWNER</h6>
+                    </div>
+                    <div class="card-body p-4 pt-2">
+                        <div class="d-flex align-items-center gap-3 mb-2">
+                            <div class="rounded-circle bg-primary-subtle d-flex align-items-center justify-content-center" style="width:40px;height:40px;">
+                                <i class="bi bi-person-fill text-primary"></i>
+                            </div>
+                            <div>
+                                <div class="fw-700">@Model.AssignedTo.Name</div>
+                                <div class="smaller-2 text-muted">@Model.AssignedTo.Role</div>
+                            </div>
+                        </div>
+                        <div class="smaller-1 d-flex align-items-center gap-2 text-muted">
+                            <i class="bi bi-envelope opacity-50"></i> @Model.AssignedTo.Email
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (User.IsInRole("Admin"))
+            {
             <div class="card glass border-0 shadow-sm">
                 <div class="card-header bg-transparent border-0 pt-4 px-4">
-                    <h6 class="fw-700 mb-0 ls-1 uppercase">HISTORY LOG</h6>
+                    <h6 class="fw-700 mb-0 ls-1 uppercase">@Localizer["HISTORY LOG"]</h6>
                 </div>
                 <div class="card-body p-4 pt-2">
                     <div class="history-list">
@@ -153,13 +789,17 @@
                                 </div>
                                 <div class="ps-3 border-start ms-1 py-1">
                                     <div class="smaller-2 text-dark">@log.Notes</div>
-                                    <div class="smaller-2 text-muted mt-1">@log.Timestamp.ToString("MMM dd, HH:mm")</div>
+                                    <div class="smaller-2 text-muted mt-1">
+                                        <span class="text-primary fw-600"><i class="bi bi-person me-1"></i>@(log.ChangedBy?.Name ?? "System")</span>
+                                        · @log.Timestamp.ToString("yyyy-MM-dd HH:mm")
+                                    </div>
                                 </div>
                             </div>
                         }
                     </div>
                 </div>
             </div>
+            }
         </div>
     </div>
 </div>
@@ -210,9 +850,532 @@
     </div>
 </div>
 
+<!-- Renew Subscription Modal -->
+<div class="modal fade" id="renewModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content glass border-0 shadow-lg">
+            <div class="modal-header border-0 pb-0 px-4">
+                <div>
+                    <h5 class="modal-title fw-700 text-dark"><i class="bi bi-arrow-repeat text-primary me-2"></i>Renew Subscription</h5>
+                    <p class="smaller-2 text-muted mb-0">Extend subscription, enter new total cost, and archive the previous invoice into history.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form asp-action="RenewSubscription" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="contractId" value="@Model.Id" />
+
+                    <!-- Current Subscription Snapshot Card -->
+                    <div class="p-3 rounded-3 bg-light border mb-4">
+                        <div class="smaller-2 fw-700 text-muted uppercase ls-1 mb-2">CURRENT SUBSCRIPTION SNAPSHOT</div>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-sm-4">
+                                <span class="smaller-2 text-muted d-block">Current Total Cost:</span>
+                                <strong class="text-dark fs-6">@CurrencySymbol(Model.Currency)@Model.TotalValue.ToString("N2")</strong>
+                            </div>
+                            <div class="col-sm-5">
+                                <span class="smaller-2 text-muted d-block">Current Period:</span>
+                                <strong class="smaller-1 text-dark">@Model.StartDate.ToString("MMM dd, yyyy") &rarr; @Model.EndDate.ToString("MMM dd, yyyy")</strong>
+                            </div>
+                            <div class="col-sm-3 text-sm-end">
+                                <span class="smaller-2 text-muted d-block">Current Status:</span>
+                                <span class="badge @statusClass">@Model.Status</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- New Subscription Details -->
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-600 small">Renewal Title / Subscription Name <span class="text-danger">*</span></label>
+                            <input type="text" name="title" class="form-control" required
+                                   value="Renewal - @Model.Name (@ServiceCore.Helpers.CairoTime.Now.Year)"
+                                   placeholder="e.g. Annual Renewal - Magnific AI Pro (2026-2027)" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-600 small">New Total Cost (@Model.Currency) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text fw-bold">@CurrencySymbol(Model.Currency)</span>
+                                <input type="number" step="0.01" min="0" name="newTotalCost" class="form-control" required
+                                       value="@Model.TotalValue" />
+                            </div>
+                            <div class="smaller-2 text-muted mt-1">Total renewal cost including all seats/plans.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-600 small">Upload New Invoice (PDF / Image / Office)</label>
+                            <input type="file" name="invoiceFile" class="form-control"
+                                   accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx" />
+                            <div class="smaller-2 text-muted mt-1">Upload the new invoice to archive in history.</div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-600 small">New Start Date <span class="text-danger">*</span></label>
+                            <input type="date" name="newStartDate" class="form-control" required
+                                   value="@Model.EndDate.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-600 small">New End Date <span class="text-danger">*</span></label>
+                            <input type="date" name="newEndDate" class="form-control" required
+                                   value="@Model.EndDate.AddYears(1).ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-600 small">Renewal Reminder Date</label>
+                            <input type="date" name="newRenewalDate" class="form-control"
+                                   value="@(Model.EndDate.AddYears(1).AddDays(-30) > Model.EndDate ? Model.EndDate.AddYears(1).AddDays(-30).ToString("yyyy-MM-dd") : Model.EndDate.AddYears(1).ToString("yyyy-MM-dd"))" />
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-600 small">Subscription Details &amp; Notes (Optional)</label>
+                            <textarea name="details" class="form-control" rows="3"
+                                      placeholder="e.g. Upgraded to Enterprise tier, includes 10 user licenses, priority support, and monthly token refill..."></textarea>
+                        </div>
+
+                        <!-- Is Paid toggle for this renewal -->
+                        <div class="col-12 mt-2">
+                            <div class="card p-3 border-0 bg-light rounded-3">
+                                <div class="form-check form-switch mb-2">
+                                    <input type="checkbox" name="isPaid" id="renewIsPaidSwitch" class="form-check-input" value="true"
+                                           onchange="document.getElementById('renewPaidDetails').style.display=this.checked?'block':'none';" />
+                                    <label class="form-check-label fw-700 text-dark" for="renewIsPaidSwitch">
+                                        <i class="bi bi-check-circle-fill me-1 text-success"></i>Mark this Renewal as Paid
+                                    </label>
+                                </div>
+                                <div id="renewPaidDetails" style="display:none;">
+                                    <div class="row g-3 mt-1">
+                                        <div class="col-md-4">
+                                            <label class="form-label fw-600 small">Payment Method / Type</label>
+                                            <input type="text" name="paymentType" class="form-control" list="renewPaymentTypesList" placeholder="e.g. Visa, Cash..." />
+                                            <datalist id="renewPaymentTypesList">
+                                                <option value="Visa" /><option value="Mastercard" /><option value="Cash" />
+                                                <option value="Bank Transfer" /><option value="Instapay" /><option value="Vodafone Cash" />
+                                                <option value="Cheque" /><option value="Online" /><option value="Mada" />
+                                            </datalist>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label fw-600 small">Payment Reference</label>
+                                            <input type="text" name="paidReference" class="form-control" placeholder="e.g. TRX-20012..." />
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label fw-600 small">Upload Invoice</label>
+                                            <input type="file" name="invoiceFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 justify-content-end mt-4">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check2-circle me-1"></i>Confirm Renewal &amp; Archive Old Invoice
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Set Financial Paid Modal -->
+<div class="modal fade" id="paidModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content glass border-0 shadow-lg">
+            <div class="modal-header border-0 pb-0 px-4">
+                <div>
+                    <h5 class="modal-title fw-700 text-dark"><i class="bi bi-cash-stack text-success me-2"></i>Set Financial Paid &amp; Log Invoice</h5>
+                    <p class="smaller-2 text-muted mb-0">Record that a subscription invoice has been paid and archive receipt/invoice.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form asp-action="SetFinancialPaid" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="contractId" value="@Model.Id" />
+
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-700 small">Select Subscription or Extra Limit Invoice <span class="text-danger">*</span></label>
+                            <select id="paidTargetSelect" name="targetSubscription" class="form-select border-success" required onchange="onPaidTargetChange()">
+                                <optgroup label="Subscription Invoices (Renewals &amp; Base)">
+                                    @if (hasRenewals)
+                                    {
+                                        <option value="renewal_@latestRenewal.Id" data-cost="@latestRenewal.NewTotalCost" selected>
+                                            [CURRENT ACTIVE SUBSCRIPTION] @latestRenewal.Title (@latestRenewal.NewStartDate.ToString("dd MMM yyyy") &rarr; @latestRenewal.NewEndDate.ToString("dd MMM yyyy")) — @Model.Currency @latestRenewal.NewTotalCost.ToString("N2") @(latestRenewal.IsPaid ? "(Marked Paid)" : "(Unpaid)")
+                                        </option>
+                                        <option value="initial" data-cost="@latestRenewal.PreviousTotalCost">
+                                            [OLD SUBSCRIPTION] Initial Registration (First Register) — @Model.Currency @latestRenewal.PreviousTotalCost.ToString("N2")
+                                        </option>
+                                        @foreach (var r in Model.Renewals.Where(x => x.Id != latestRenewal.Id).OrderByDescending(x => x.RenewedAt))
+                                        {
+                                            <option value="renewal_@r.Id" data-cost="@r.NewTotalCost">
+                                                [OLD SUBSCRIPTION] @r.Title — @r.Currency @r.NewTotalCost.ToString("N2") @(r.IsPaid ? "(Already Marked Paid)" : "(Unpaid)")
+                                            </option>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <option value="current" data-cost="@Model.TotalValue" selected>
+                                            [CURRENT SUBSCRIPTION] @Model.Name (@Model.StartDate.ToString("dd MMM yyyy") &rarr; @Model.EndDate.ToString("dd MMM yyyy")) — @Model.Currency @Model.TotalValue.ToString("N2") @(Model.IsPaid ? "(Marked Paid)" : "(Unpaid)")
+                                        </option>
+                                    }
+                                </optgroup>
+                                @if (Model.ExtraLimits != null && Model.ExtraLimits.Any())
+                                {
+                                    <optgroup label="Extra Limits &amp; Add-on Invoices">
+                                        @foreach (var el in Model.ExtraLimits.OrderByDescending(x => x.DateAdded))
+                                        {
+                                            bool isCurr = el.ContractRenewalId == null;
+                                            <option value="extralimit_@el.Id" data-cost="@el.Price">
+                                                [EXTRA LIMIT - @(isCurr ? "Current" : "Old")] @el.Title — @CurrencySymbol(el.Currency)@el.Price.ToString("N2") @(el.IsPaid ? "(Marked Paid)" : "(Unpaid)")
+                                            </option>
+                                        }
+                                    </optgroup>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-600 small">Paid Amount (@Model.Currency) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text fw-bold">@CurrencySymbol(Model.Currency)</span>
+                                <input type="number" step="0.01" min="0.01" id="paidAmountInput" name="amount" class="form-control" required value="@(hasRenewals ? latestRenewal.NewTotalCost : Model.TotalValue)" />
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-600 small">Payment Date <span class="text-danger">*</span></label>
+                            <input type="date" name="paidDate" class="form-control" required value="@ServiceCore.Helpers.CairoTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-600 small">Payment Reference / Transaction #</label>
+                            <input type="text" name="reference" class="form-control" placeholder="e.g. Wire Transfer #98421, CC Ref 4821..." />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-600 small">Payment Method / Type</label>
+                            <input type="text" name="paymentType" class="form-control" list="paidModalPaymentTypes" placeholder="e.g. Visa, Cash, Bank Transfer..." />
+                            <datalist id="paidModalPaymentTypes">
+                                <option value="Visa" /><option value="Mastercard" /><option value="Cash" />
+                                <option value="Bank Transfer" /><option value="Instapay" /><option value="Vodafone Cash" />
+                                <option value="Cheque" /><option value="Online" /><option value="Mada" />
+                            </datalist>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-600 small">Upload Paid Invoice / Receipt Document</label>
+                            <input type="file" name="paidInvoiceFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx" />
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 justify-content-end mt-4">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success px-4">
+                            <i class="bi bi-check2-circle me-1"></i>Confirm Paid &amp; Log Invoice
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openPaidModal(targetVal, title, amount) {
+        var sel = document.getElementById('paidTargetSelect');
+        if (sel) {
+            sel.value = targetVal;
+            var amtInput = document.getElementById('paidAmountInput');
+            if (amtInput) amtInput.value = amount;
+        }
+        var modalEl = document.getElementById('paidModal');
+        if (modalEl) {
+            var m = new bootstrap.Modal(modalEl);
+            m.show();
+        }
+    }
+
+    function onPaidTargetChange() {
+        var sel = document.getElementById('paidTargetSelect');
+        var opt = sel.options[sel.selectedIndex];
+        var cost = opt.getAttribute('data-cost');
+        if (cost) {
+            document.getElementById('paidAmountInput').value = cost;
+        }
+    }
+
+    function openEditRenewalModal(id, title, cost, startDate, endDate, renewalDate, details, isPaid, paidAmount, paidDate, paymentType, paidRef) {
+        document.getElementById('editRenewalId').value = id;
+        document.getElementById('editRenewalTitle').value = title;
+        document.getElementById('editRenewalCost').value = cost;
+        document.getElementById('editRenewalStartDate').value = startDate;
+        document.getElementById('editRenewalEndDate').value = endDate;
+        document.getElementById('editRenewalRenewalDate').value = renewalDate;
+        document.getElementById('editRenewalDetails').value = details;
+        var isPaidChk = document.getElementById('editRenewalIsPaid');
+        isPaidChk.checked = isPaid;
+        document.getElementById('editRenewalPaidDetails').style.display = isPaid ? 'block' : 'none';
+        document.getElementById('editRenewalPaidAmount').value = paidAmount > 0 ? paidAmount : cost;
+        document.getElementById('editRenewalPaidDate').value = paidDate || new Date().toISOString().split('T')[0];
+        document.getElementById('editRenewalPaymentType').value = paymentType;
+        document.getElementById('editRenewalPaidRef').value = paidRef;
+        new bootstrap.Modal(document.getElementById('editRenewalModal')).show();
+    }
+
+    function openEditExtraLimitModal(id, title, price, dateAdded, details, isPaid, paidAmount, paidDate, paymentType, paidRef) {
+        document.getElementById('editElId').value = id;
+        document.getElementById('editElTitle').value = title;
+        document.getElementById('editElPrice').value = price;
+        document.getElementById('editElDateAdded').value = dateAdded;
+        document.getElementById('editElDetails').value = details || '';
+
+        var isPaidChk = document.getElementById('editElIsPaid');
+        if (isPaidChk) {
+            isPaidChk.checked = (isPaid === true || isPaid === 'true');
+            document.getElementById('editElPaidDetails').style.display = isPaidChk.checked ? 'block' : 'none';
+        }
+        var pAmt = document.getElementById('editElPaidAmount');
+        if (pAmt) pAmt.value = (paidAmount && paidAmount > 0) ? paidAmount : price;
+        var pDate = document.getElementById('editElPaidDate');
+        if (pDate) pDate.value = paidDate || dateAdded || '';
+        var pType = document.getElementById('editElPaymentType');
+        if (pType) pType.value = paymentType || '';
+        var pRef = document.getElementById('editElPaidRef');
+        if (pRef) pRef.value = paidRef || '';
+
+        new bootstrap.Modal(document.getElementById('editExtraLimitModal')).show();
+    }
+</script>
+
+<!-- Edit Renewal Modal -->
+<div class="modal fade" id="editRenewalModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content glass border-0 shadow-lg">
+            <div class="modal-header border-0 pb-0 px-4">
+                <div>
+                    <h5 class="modal-title fw-700 text-dark"><i class="bi bi-pencil-square text-primary me-2"></i>Edit Subscription Renewal</h5>
+                    <p class="smaller-2 text-muted mb-0">Update renewal details, cost, dates, and payment status.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form asp-action="EditRenewal" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="renewalId" id="editRenewalId" />
+                    <input type="hidden" name="contractId" value="@Model.Id" />
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-600 small">Renewal Title <span class="text-danger">*</span></label>
+                            <input type="text" id="editRenewalTitle" name="title" class="form-control" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-600 small">New Total Cost (@Model.Currency) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text fw-bold">@CurrencySymbol(Model.Currency)</span>
+                                <input type="number" step="0.01" min="0" id="editRenewalCost" name="newTotalCost" class="form-control" required />
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-600 small">New Start Date <span class="text-danger">*</span></label>
+                            <input type="date" id="editRenewalStartDate" name="newStartDate" class="form-control" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-600 small">New End Date <span class="text-danger">*</span></label>
+                            <input type="date" id="editRenewalEndDate" name="newEndDate" class="form-control" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-600 small">Renewal Reminder Date</label>
+                            <input type="date" id="editRenewalRenewalDate" name="newRenewalDate" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-600 small">Replace Invoice (Optional)</label>
+                            <input type="file" name="invoiceFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-600 small">Details / Notes</label>
+                            <textarea id="editRenewalDetails" name="details" class="form-control" rows="2"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <div class="card p-3 border-0 bg-light rounded-3">
+                                <div class="form-check form-switch mb-2">
+                                    <input type="checkbox" id="editRenewalIsPaid" name="isPaid" value="true" class="form-check-input"
+                                           onchange="document.getElementById('editRenewalPaidDetails').style.display=this.checked?'block':'none';" />
+                                    <label class="form-check-label fw-700 text-dark" for="editRenewalIsPaid">
+                                        <i class="bi bi-check-circle-fill me-1 text-success"></i>Mark as Paid
+                                    </label>
+                                </div>
+                                <div id="editRenewalPaidDetails" style="display:none;">
+                                    <div class="row g-3 mt-1">
+                                        <div class="col-md-4">
+                                            <label class="form-label fw-600 small">Paid Amount</label>
+                                            <input type="number" step="0.01" id="editRenewalPaidAmount" name="paidAmount" class="form-control" />
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label fw-600 small">Payment Date</label>
+                                            <input type="date" id="editRenewalPaidDate" name="paidDate" class="form-control" />
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label fw-600 small">Payment Method</label>
+                                            <input type="text" id="editRenewalPaymentType" name="paymentType" class="form-control" list="editRenewalPaymentTypeList" placeholder="Visa, Cash..." />
+                                            <datalist id="editRenewalPaymentTypeList">
+                                                <option value="Visa" /><option value="Mastercard" /><option value="Cash" />
+                                                <option value="Bank Transfer" /><option value="Instapay" /><option value="Vodafone Cash" />
+                                                <option value="Cheque" /><option value="Online" /><option value="Mada" />
+                                            </datalist>
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label fw-600 small">Payment Reference</label>
+                                            <input type="text" id="editRenewalPaidRef" name="paidReference" class="form-control" placeholder="e.g. TRX-20012..." />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 justify-content-end mt-4">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check2-circle me-1"></i>Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Extra Limit Modal -->
+<div class="modal fade" id="editExtraLimitModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content glass border-0 shadow-lg">
+            <div class="modal-header border-0 pb-0 px-4">
+                <div>
+                    <h5 class="modal-title fw-700 text-dark"><i class="bi bi-pencil-square text-success me-2"></i>Edit Extra Limit</h5>
+                    <p class="smaller-2 text-muted mb-0">Update the extra limit / add-on details and cost.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form asp-action="EditExtraLimit" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="extraLimitId" id="editElId" />
+                    <input type="hidden" name="contractId" value="@Model.Id" />
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-600 small">Title <span class="text-danger">*</span></label>
+                            <input type="text" id="editElTitle" name="title" class="form-control" required />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-600 small">Price (@Model.Currency) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text fw-bold">@CurrencySymbol(Model.Currency)</span>
+                                <input type="number" step="0.01" min="0" id="editElPrice" name="price" class="form-control" required />
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-600 small">Date Added</label>
+                            <input type="date" id="editElDateAdded" name="dateAdded" class="form-control" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-600 small">Details / Notes</label>
+                            <textarea id="editElDetails" name="details" class="form-control" rows="2"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-600 small">Replace Invoice (Optional)</label>
+                            <input type="file" name="invoiceFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx" />
+                        </div>
+                        <div class="col-12">
+                            <div class="card p-3 border-0 bg-light rounded-3">
+                                <div class="form-check form-switch mb-2">
+                                    <input type="checkbox" id="editElIsPaid" name="isPaid" value="true" class="form-check-input"
+                                           onchange="document.getElementById('editElPaidDetails').style.display=this.checked?'block':'none';" />
+                                    <label class="form-check-label fw-700 text-dark" for="editElIsPaid">
+                                        <i class="bi bi-check-circle-fill me-1 text-success"></i>Mark Extra Limit as Paid
+                                    </label>
+                                </div>
+                                <div id="editElPaidDetails" style="display:none;">
+                                    <div class="row g-3 mt-1">
+                                        <div class="col-md-4">
+                                            <label class="form-label fw-600 small">Paid Amount</label>
+                                            <input type="number" step="0.01" id="editElPaidAmount" name="paidAmount" class="form-control" />
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label fw-600 small">Payment Date</label>
+                                            <input type="date" id="editElPaidDate" name="paidDate" class="form-control" />
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label fw-600 small">Payment Method</label>
+                                            <input type="text" id="editElPaymentType" name="paymentType" class="form-control" list="paidModalPaymentTypes" placeholder="Visa, Cash..." />
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label fw-600 small">Payment Reference</label>
+                                            <input type="text" id="editElPaidRef" name="paidReference" class="form-control" placeholder="e.g. TRX-20012, Receipt #..." />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 justify-content-end mt-4">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success px-4">
+                            <i class="bi bi-check2-circle me-1"></i>Save Extra Limit
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Subscription Modal -->
+<div class="modal fade" id="cancelSubscriptionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <div class="modal-header border-0 bg-danger text-white" style="border-radius: 16px 16px 0 0;">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-x-octagon me-2"></i>@Localizer["Cancel Subscription"]
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="CancelSubscription" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="contractId" value="@Model.Id" />
+                <div class="modal-body p-4">
+                    <p class="mb-3">
+                        @Localizer["Are you sure you want to cancel this subscription?"]
+                        <strong class="d-block mt-1">@Model.Name (#@Model.Number)</strong>
+                    </p>
+                    <div class="alert alert-warning py-2 px-3 small mb-3">
+                        <i class="bi bi-info-circle me-1"></i>
+                        @Localizer["This will remove it from Active Contracts and move it to Expired / Stopped."]
+                    </div>
+                    <div>
+                        <label class="form-label fw-600 small">@Localizer["Cancellation Reason (Optional)"]</label>
+                        <textarea name="reason" class="form-control" rows="3" placeholder="@Localizer["Enter reason for cancelling this subscription..."]"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Localizer["Keep Active"]</button>
+                    <button type="submit" class="btn btn-danger px-4">
+                        <i class="bi bi-x-octagon me-1"></i>@Localizer["Confirm Cancel Subscription"]
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <style>
     .whitespace-pre { white-space: pre-wrap; }
     .ls-1 { letter-spacing: 0.1rem; }
     .uppercase { text-transform: uppercase; }
     .history-item:last-child .border-start { border-left: none !important; }
 </style>
+

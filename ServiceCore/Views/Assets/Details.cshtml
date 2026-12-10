@@ -3,8 +3,13 @@
     ViewData["Title"] = "Asset Details: " + Model.Name;
 }
 
+<div class="print-report-header">
+    <h1>Helpora Desk - Asset Summary Report</h1>
+    <p>Generated on @ServiceCore.Helpers.CairoTime.Now.ToString("f")</p>
+</div>
+
 <div class="content">
-    <div class="mb-5 d-flex justify-content-between align-items-start">
+    <div class="mb-5 d-flex justify-content-between align-items-start no-print">
         <div>
             <div class="d-flex align-items-center mb-2">
                 <a href="/Assets" class="btn btn-sm btn-link text-muted ps-0 me-2"><i class="bi bi-arrow-left"></i></a>
@@ -15,15 +20,30 @@
             <p class="text-muted mb-0">@Model.Category?.Name | @Model.Status</p>
         </div>
         <div class="d-flex gap-2">
+            <secure-content asp-authorize="@ServiceCore.Constants.Permissions.UI_PrintReport">`n<button onclick="window.print()" class="btn btn-outline-primary shadow-sm btn-sm px-3">
+                <i class="bi bi-printer me-2"></i>Print Report
+            </button>`n</secure-content>
             <a href="/Assets/Edit/@Model.Id" class="btn btn-outline-secondary shadow-sm btn-sm px-3">
                 <i class="bi bi-pencil me-2"></i>Edit
             </a>
             <button class="btn btn-outline-primary shadow-sm btn-sm px-3" data-bs-toggle="modal" data-bs-target="#maintenanceModal">
                 <i class="bi bi-tools me-2"></i>Maintenance
             </button>
-            <button class="btn btn-primary shadow-sm btn-sm px-3" data-bs-toggle="modal" data-bs-target="#assignModal">
-                <i class="bi bi-person-plus me-2"></i>Assign
-            </button>
+            @if (Model.UserId != null)
+            {
+                <form action="/Assets/ReturnAsset" method="post" style="display:inline;">
+                    <input type="hidden" name="assetId" value="@Model.Id" />
+                    <button type="submit" class="btn btn-outline-warning shadow-sm btn-sm px-3">
+                        <i class="bi bi-arrow-return-left me-2"></i>Return to Stock
+                    </button>
+                </form>
+            }
+            else
+            {
+                <button class="btn btn-primary shadow-sm btn-sm px-3" data-bs-toggle="modal" data-bs-target="#assignModal">
+                    <i class="bi bi-person-plus me-2"></i>Assign
+                </button>
+            }
         </div>
     </div>
 
@@ -35,21 +55,41 @@
                 <div class="card-body p-4">
                     <h5 class="fw-bold mb-4">Hardware Specifications</h5>
                     <div class="row g-4">
-                        <div class="col-md-6">
+                        <div class="col-md-4">
+                            <label class="text-muted smaller-2 d-block mb-1">CPU</label>
+                            <div class="fw-600">@((Model.CPU ?? "N/A"))</div>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="text-muted smaller-2 d-block mb-1">RAM</label>
+                            <div class="fw-600">@((Model.RAM ?? "N/A"))</div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="text-muted smaller-2 d-block mb-1">STORAGE</label>
+                            <div class="fw-600">@((Model.Storage ?? "N/A"))</div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="text-muted smaller-2 d-block mb-1">GRAPHICS</label>
+                            <div class="fw-600">@((Model.GraphicsCard ?? "N/A"))</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="text-muted smaller-2 d-block mb-1">OPERATING SYSTEM</label>
+                            <div class="fw-600">@((Model.OperatingSystem ?? "N/A"))</div>
+                        </div>
+                        <div class="col-md-4">
                             <label class="text-muted smaller-2 d-block mb-1">SERIAL NUMBER</label>
                             <div class="fw-600">@(string.IsNullOrEmpty(Model.SerialNumber) ? "N/A" : Model.SerialNumber)</div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label class="text-muted smaller-2 d-block mb-1">MODEL / SKU</label>
                             <div class="fw-600">@(string.IsNullOrEmpty(Model.Model) ? "N/A" : Model.Model)</div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label class="text-muted smaller-2 d-block mb-1">VENDOR / MANUFACTURER</label>
                             <div class="fw-600">@(string.IsNullOrEmpty(Model.Vendor) ? "N/A" : Model.Vendor)</div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label class="text-muted smaller-2 d-block mb-1">CURRENT LOCATION</label>
-                            <div class="fw-600">@(string.IsNullOrEmpty(Model.Location) ? "In Stock / Unknown" : Model.Location)</div>
+                            <div class="fw-600">@(string.IsNullOrEmpty(Model.Location?.Name) && string.IsNullOrEmpty(Model.SpecificLocation) ? "In Stock / Unknown" : (Model.Location?.Name ?? Model.SpecificLocation))</div>
                         </div>
                     </div>
                 </div>
@@ -69,8 +109,8 @@
                             <label class="text-muted smaller-2 d-block mb-1">WARRANTY STATUS</label>
                             @if (Model.WarrantyExpiry.HasValue)
                             {
-                                <div class="fw-600 @(Model.WarrantyExpiry < DateTime.UtcNow ? "text-danger" : "text-success")">
-                                    @(Model.WarrantyExpiry < DateTime.UtcNow ? "Expired" : "Active")
+                                <div class="fw-600 @(Model.WarrantyExpiry < ServiceCore.Helpers.CairoTime.Now ? "text-danger" : "text-success")">
+                                    @(Model.WarrantyExpiry < ServiceCore.Helpers.CairoTime.Now ? "Expired" : "Active")
                                 </div>
                                 <div class="smaller-2 text-muted">Expires: @Model.WarrantyExpiry?.ToString("MMM dd, yyyy")</div>
                             }
@@ -98,9 +138,12 @@
                         <li class="nav-item" role="presentation">
                             <button class="nav-link fw-600 px-4" id="maintenance-tab" data-bs-toggle="tab" data-bs-target="#maintenance" type="button" role="tab">Maintenance</button>
                         </li>
+                        @if (User.IsInRole("Admin"))
+                        {
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link fw-600 px-4" id="audit-tab" data-bs-toggle="tab" data-bs-target="#audit" type="button" role="tab">Audit Trail</button>
+                            <button class="nav-link fw-600 px-4" id="audit-tab" data-bs-toggle="tab" data-bs-target="#audit" type="button" role="tab">@Localizer["Audit Trail"]</button>
                         </li>
+                        }
                         <li class="nav-item" role="presentation">
                             <button class="nav-link fw-600 px-4" id="tickets-tab" data-bs-toggle="tab" data-bs-target="#tickets" type="button" role="tab">Linked Tickets</button>
                         </li>
@@ -189,7 +232,9 @@
                             }
                         </div>
 
-                        <!-- Audit Trail -->
+                        <!-- Audit Trail (Admin Only) -->
+                        @if (User.IsInRole("Admin"))
+                        {
                         <div class="tab-pane fade" id="audit" role="tabpanel">
                             @if (Model.Histories != null && Model.Histories.Any())
                             {
@@ -197,10 +242,10 @@
                                     <table class="table table-hover align-middle smaller-2 mb-0">
                                         <thead>
                                             <tr>
-                                                <th>Timestamp</th>
-                                                <th>Action</th>
-                                                <th>Description</th>
-                                                <th>User</th>
+                                                <th>@Localizer["Timestamp"]</th>
+                                                <th>@Localizer["Action"]</th>
+                                                <th>@Localizer["Description"]</th>
+                                                <th>@Localizer["User"]</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -221,10 +266,11 @@
                             {
                                 <div class="text-center py-5">
                                     <i class="bi bi-journal-text display-6 text-muted mb-2"></i>
-                                    <p class="text-muted small mb-0">No system events logged yet.</p>
+                                    <p class="text-muted small mb-0">@Localizer["No system events logged yet."]</p>
                                 </div>
                             }
                         </div>
+                        }
 
                         <!-- Linked Tickets -->
                         <div class="tab-pane fade" id="tickets" role="tabpanel">
@@ -330,6 +376,33 @@
 
         <!-- Sidebar Info -->
         <div class="col-md-4">
+            <!-- Monitoring Status -->
+            @if (Model.MonitoringAgent != null)
+            {
+                <div class="card glass border-0 shadow-sm mb-4 border-start border-4 border-primary">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="fw-bold mb-0">Live Monitoring</h6>
+                            <span class="badge bg-primary px-2 py-1 text-white">Linked Agent</span>
+                        </div>
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="p-3 bg-primary bg-opacity-10 rounded me-3 text-primary">
+                                <i class="bi bi-shield-check fs-4"></i>
+                            </div>
+                            <div>
+                                <div class="fw-700">@Model.MonitoringAgent.DeviceName</div>
+                                <div class="smaller-1 text-muted">User: @Model.MonitoringAgent.SystemUser</div>
+                            </div>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <a href="/Monitoring/Details/@Model.MonitoringAgent.Id" class="btn btn-primary btn-sm fw-600">
+                                <i class="bi bi-display me-2"></i>View Live Screen
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+
             <!-- Current Custodian -->
             <div class="card glass border-0 shadow-sm mb-4">
                 <div class="card-body p-4">
@@ -356,11 +429,79 @@
                 </div>
             </div>
 
-            <!-- Notes -->
-            <div class="card glass border-0 shadow-sm">
+            <!-- Custody Document -->
+            <div class="card glass border-0 shadow-sm mb-4">
                 <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0"><i class="bi bi-file-earmark-check me-2 text-primary"></i>@Localizer["Custody Document"]</h6>
+                        @if (!string.IsNullOrEmpty(Model.CustodyDocumentPath))
+                        {
+                            <span class="badge bg-success-subtle text-success">@Localizer["Uploaded"]</span>
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(Model.CustodyDocumentPath))
+                    {
+                        <div class="p-3 rounded bg-light border mb-3">
+                            <div class="fw-600 text-truncate" title="@Model.CustodyDocumentName">
+                                <i class="bi bi-file-earmark-text me-1 text-primary"></i>@Model.CustodyDocumentName
+                            </div>
+                            <div class="smaller-2 text-muted mt-1">
+                                @if (Model.CustodyDocumentUploadedAt.HasValue)
+                                {
+                                    <span>@Model.CustodyDocumentUploadedAt.Value.ToString("MMM dd, yyyy HH:mm")</span>
+                                }
+                                @if (Model.CustodyDocumentSize.HasValue)
+                                {
+                                    <span> · @((Model.CustodyDocumentSize.Value / 1024.0).ToString("N1")) KB</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 mb-3">
+                            <a href="/Assets/DownloadCustodyDoc/@Model.Id" target="_blank" class="btn btn-sm btn-outline-primary flex-grow-1">
+                                <i class="bi bi-download me-1"></i>@Localizer["Download / View"]
+                            </a>
+                            <secure-content asp-authorize="@ServiceCore.Constants.Permissions.Assets_Edit">
+                                <form action="/Assets/DeleteCustodyDoc" method="post" onsubmit="return confirm('@Localizer["Delete custody document?"]');" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="assetId" value="@Model.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="@Localizer["Delete"]">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </secure-content>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted smaller-1 mb-3">@Localizer["No custody document uploaded yet."]</p>
+                    }
+
+                    <secure-content asp-authorize="@ServiceCore.Constants.Permissions.Assets_Edit">
+                        <form action="/Assets/UploadCustodyDoc" method="post" enctype="multipart/form-data">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="assetId" value="@Model.Id" />
+                            <div class="mb-2">
+                                <input type="file" name="custodyFile" class="form-control form-control-sm border-sc" required />
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-primary w-100 fw-600">
+                                <i class="bi bi-upload me-1"></i>@Localizer[string.IsNullOrEmpty(Model.CustodyDocumentPath) ? "Upload Custody Document" : "Replace Custody Document"]
+                            </button>
+                        </form>
+                    </secure-content>
+                </div>
+            </div>
+
+            <!-- Description & Notes -->
+            <div class="card glass border-0 shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <h6 class="fw-bold mb-3">Asset Description</h6>
+                    <div class="smaller-1 text-muted mb-4">
+                        @(string.IsNullOrEmpty(Model.Description) ? "No description provided for this asset." : Model.Description)
+                    </div>
+
                     <h6 class="fw-bold mb-3">Administrator Notes</h6>
-                    <div class="smaller-1 text-muted" style="min-height: 100px;">
+                    <div class="smaller-1 text-muted">
                         @(string.IsNullOrEmpty(Model.Notes) ? "No notes available for this asset." : Model.Notes)
                     </div>
                 </div>
@@ -389,6 +530,16 @@
                                 <option value="@user.Id">@user.Name (@user.Email)</option>
                             }
                         </select>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-600">Start Date</label>
+                            <input type="date" class="form-control border-sc" name="startDate" value="@ServiceCore.Helpers.CairoTime.Now.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-600">Expected Return</label>
+                            <input type="date" class="form-control border-sc" name="endDate" />
+                        </div>
                     </div>
                     <div class="mb-0">
                         <label class="form-label small fw-600">Notes / Instructions</label>
@@ -429,7 +580,7 @@
                         <div class="col-md-6">
                             <label class="form-label small fw-600">Actual Cost</label>
                             <div class="input-group">
-                                <span class="input-group-text bg-transparent border-sc">$</span>
+                                <span class="input-group-text bg-transparent border-sc">EGP</span>
                                 <input class="form-control border-sc" type="number" step="0.01" name="cost" required />
                             </div>
                         </div>
@@ -447,3 +598,4 @@
         </div>
     </div>
 </div>
+

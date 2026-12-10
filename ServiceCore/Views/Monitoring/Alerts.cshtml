@@ -1,0 +1,409 @@
+@model IEnumerable<ServiceCore.Models.MonitoringLog>
+@{
+    ViewData["Title"] = "Security Operations Center (SOC)";
+}
+
+<style>
+    .soc-dashboard {
+        background: radial-gradient(circle at top right, #111827, #0b0e14);
+        min-height: 100vh;
+        color: #f3f4f6;
+    }
+    .feed-container {
+        height: calc(100vh - 260px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #374151 transparent;
+    }
+    .feed-container::-webkit-scrollbar {
+        width: 6px;
+    }
+    .feed-container::-webkit-scrollbar-thumb {
+        background-color: #374151;
+        border-radius: 10px;
+    }
+    .activity-row {
+        background: rgba(31, 41, 55, 0.4);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+        transition: all 0.2s ease;
+        margin-bottom: 10px;
+        position: relative;
+        overflow: hidden;
+    }
+    .activity-row:hover {
+        background: rgba(31, 41, 55, 0.7);
+        border-color: rgba(56, 189, 248, 0.3);
+        transform: translateX(4px);
+    }
+    .activity-row.violation {
+        border-left: 4px solid #ef4444;
+        background: rgba(239, 68, 68, 0.05);
+    }
+    .activity-row.violation:hover {
+        background: rgba(239, 68, 68, 0.1);
+        border-color: rgba(239, 68, 68, 0.4);
+    }
+    .activity-row.warning {
+        border-left: 4px solid #f59e0b;
+    }
+    .activity-row.file-change {
+        border-left: 4px solid #06b6d4;
+    }
+    .activity-row.ai-usage {
+        border-left: 4px solid #a855f7;
+    }
+    .pulse-dot {
+        height: 8px;
+        width: 8px;
+        background-color: #10b981;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 8px;
+        box-shadow: 0 0 8px #10b981;
+        animation: pulse 2s infinite;
+    }
+    @@keyframes pulse {
+        0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+        70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+        100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .severity-pill {
+        font-size: 0.65rem;
+        padding: 2px 8px;
+        border-radius: 20px;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+    .stat-box {
+        background: rgba(17, 24, 39, 0.8);
+        border: 1px solid rgba(56, 189, 248, 0.1);
+        border-radius: 16px;
+        padding: 20px;
+    }
+    /* Tab styling */
+    .soc-tabs {
+        display: flex;
+        gap: 4px;
+        background: rgba(17, 24, 39, 0.6);
+        border-radius: 14px;
+        padding: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        flex-wrap: wrap;
+    }
+    .soc-tab {
+        padding: 8px 18px;
+        border-radius: 10px;
+        border: none;
+        background: transparent;
+        color: #9ca3af;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+    }
+    .soc-tab:hover {
+        color: #e5e7eb;
+        background: rgba(56, 189, 248, 0.08);
+    }
+    .soc-tab.active {
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(99, 102, 241, 0.2));
+        color: #f9fafb;
+        box-shadow: 0 2px 10px rgba(56, 189, 248, 0.15);
+    }
+    .soc-tab .tab-count {
+        font-size: 0.7rem;
+        background: rgba(255,255,255,0.1);
+        padding: 1px 7px;
+        border-radius: 10px;
+        min-width: 22px;
+        text-align: center;
+    }
+    .soc-tab.active .tab-count {
+        background: rgba(56, 189, 248, 0.3);
+        color: #fff;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .user-badge {
+        font-size: 0.7rem;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: rgba(99, 102, 241, 0.15);
+        border: 1px solid rgba(99, 102, 241, 0.25);
+        color: #a5b4fc;
+    }
+    .meta-detail {
+        font-size: 0.75rem;
+        color: #9ca3af;
+    }
+    .meta-detail .label {
+        color: #38bdf8;
+        font-weight: 600;
+    }
+    .snippet-box {
+        white-space: pre-wrap;
+        word-break: break-all;
+        max-height: 200px;
+        overflow-y: auto;
+        font-size: 0.78rem;
+        line-height: 1.5;
+    }
+    .stat-number {
+        font-size: 1.8rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+    .stat-label {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #6b7280;
+        font-weight: 700;
+    }
+</style>
+
+@{
+    var allLogs = Model.OrderByDescending(l => l.Timestamp).ToList();
+    var fileLogs = allLogs.Where(l => l.LogType == "FileSystem").ToList();
+    var windowLogs = allLogs.Where(l => l.LogType == "Window").ToList();
+    var aiLogs = allLogs.Where(l => l.LogType == "AI_Usage").ToList();
+    var adAuditLogs = allLogs.Where(l => l.LogType == "AD_Audit").ToList();
+    var violationLogs = allLogs.Where(l => l.Severity == "Violation" || l.LogType == "Alert" || (l.LogType == "AD_Audit" && l.Severity == "Critical")).ToList();
+}
+
+<div class="soc-dashboard p-4">
+    <!-- Header -->
+    <div class="soc-header d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold mb-0"><i class="bi bi-shield-shaded text-info me-2"></i>Security Operations Center</h2>
+            <p class="text-muted small mb-0">Real-time behavior analysis and threat monitoring across all endpoints</p>
+        </div>
+
+        <!-- Filter UI -->
+        <form method="get" class="stat-box py-2 px-3 d-flex flex-wrap gap-2 align-items-end">
+            <div>
+                <label class="x-small text-muted text-uppercase fw-bold ls-wider d-block mb-1">Agent / Employee</label>
+                <select name="agentId" class="form-select form-select-sm bg-dark text-white border-secondary" style="min-width: 180px;">
+                    <option value="">All Agents</option>
+                    @foreach (var agent in (IEnumerable<ServiceCore.Models.MonitoringAgent>)ViewBag.Agents)
+                    {
+                        <option value="@agent.Id" selected="@(ViewBag.SelectedAgentId == agent.Id)">@agent.DeviceName (@agent.SystemUser)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label class="x-small text-muted text-uppercase fw-bold ls-wider d-block mb-1">From</label>
+                <input type="date" name="dateFrom" value="@ViewBag.DateFrom" class="form-control form-control-sm bg-dark text-white border-secondary">
+            </div>
+            <div>
+                <label class="x-small text-muted text-uppercase fw-bold ls-wider d-block mb-1">To</label>
+                <input type="date" name="dateTo" value="@ViewBag.DateTo" class="form-control form-control-sm bg-dark text-white border-secondary">
+            </div>
+            <div class="d-flex gap-1">
+                <button type="submit" class="btn btn-info btn-sm px-3 fw-bold"><i class="bi bi-funnel-fill"></i></button>
+                <a href="~/Monitoring/Alerts" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x-lg"></i></a>
+            </div>
+        </form>
+
+        <div class="d-flex gap-3">
+            <div class="stat-box d-flex align-items-center py-2 px-3">
+                <div class="pulse-dot"></div>
+                <span class="small fw-bold">SOC LIVE</span>
+            </div>
+            <a href="~/Monitoring" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i> Dashboard</a>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="stat-box text-center">
+                <div class="stat-number text-white">@allLogs.Count</div>
+                <div class="stat-label">Total Events</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-box text-center">
+                <div class="stat-number text-cyan" style="color:#06b6d4;">@fileLogs.Count</div>
+                <div class="stat-label">File Changes</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-box text-center">
+                <div class="stat-number" style="color:#22c55e;">@adAuditLogs.Count</div>
+                <div class="stat-label">AD Audit</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-box text-center">
+                <div class="stat-number text-danger">@violationLogs.Count</div>
+                <div class="stat-label">Violations</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="soc-tabs mb-4" id="soc-tab-bar">
+        <button class="soc-tab active" data-tab="tab-all" onclick="switchTab(this, 'tab-all')">
+            <i class="bi bi-grid-3x3-gap-fill"></i> All Activity <span class="tab-count">@allLogs.Count</span>
+        </button>
+        <button class="soc-tab" data-tab="tab-files" onclick="switchTab(this, 'tab-files')">
+            <i class="bi bi-folder2-open"></i> File Changes <span class="tab-count">@fileLogs.Count</span>
+        </button>
+        <button class="soc-tab" data-tab="tab-windows" onclick="switchTab(this, 'tab-windows')">
+            <i class="bi bi-window-stack"></i> Window Tracking <span class="tab-count">@windowLogs.Count</span>
+        </button>
+        <button class="soc-tab" data-tab="tab-ai" onclick="switchTab(this, 'tab-ai')">
+            <i class="bi bi-robot"></i> AI Usage <span class="tab-count">@aiLogs.Count</span>
+        </button>
+        <button class="soc-tab" data-tab="tab-ad" onclick="switchTab(this, 'tab-ad')">
+            <i class="bi bi-diagram-3-fill"></i> AD Audit <span class="tab-count">@adAuditLogs.Count</span>
+        </button>
+        <button class="soc-tab" data-tab="tab-violations" onclick="switchTab(this, 'tab-violations')">
+            <i class="bi bi-exclamation-triangle-fill"></i> Violations <span class="tab-count">@violationLogs.Count</span>
+        </button>
+    </div>
+
+    <!-- Tab Content -->
+    <div id="alerts-feed-content">
+
+        <!-- ALL ACTIVITY TAB -->
+        <div class="tab-panel active" id="tab-all">
+            <div class="stat-box feed-container">
+                @if (!allLogs.Any())
+                {
+                    <div class="text-center py-5">
+                        <i class="bi bi-shield-check display-1 text-success opacity-25"></i>
+                        <p class="text-muted mt-3">Monitoring engines active. No events recorded.</p>
+                    </div>
+                }
+                @foreach (var log in allLogs)
+                {
+                    @await Html.PartialAsync("_AlertRow", log)
+                }
+            </div>
+        </div>
+
+        <!-- FILE CHANGES TAB -->
+        <div class="tab-panel" id="tab-files">
+            <div class="stat-box feed-container">
+                @if (!fileLogs.Any())
+                {
+                    <div class="text-center py-5">
+                        <i class="bi bi-folder-x display-1 text-info opacity-25"></i>
+                        <p class="text-muted mt-3">No file system events recorded yet.</p>
+                    </div>
+                }
+                @foreach (var log in fileLogs)
+                {
+                    @await Html.PartialAsync("_AlertRow", log)
+                }
+            </div>
+        </div>
+
+        <!-- WINDOW TRACKING TAB -->
+        <div class="tab-panel" id="tab-windows">
+            <div class="stat-box feed-container">
+                @if (!windowLogs.Any())
+                {
+                    <div class="text-center py-5">
+                        <i class="bi bi-window display-1 text-warning opacity-25"></i>
+                        <p class="text-muted mt-3">No window tracking events recorded yet.</p>
+                    </div>
+                }
+                @foreach (var log in windowLogs)
+                {
+                    @await Html.PartialAsync("_AlertRow", log)
+                }
+            </div>
+        </div>
+
+        <!-- AI USAGE TAB -->
+        <div class="tab-panel" id="tab-ai">
+            <div class="stat-box feed-container">
+                @if (!aiLogs.Any())
+                {
+                    <div class="text-center py-5">
+                        <i class="bi bi-robot display-1 opacity-25" style="color:#a855f7;"></i>
+                        <p class="text-muted mt-3">No AI tool usage detected yet.</p>
+                    </div>
+                }
+                @foreach (var log in aiLogs)
+                {
+                    @await Html.PartialAsync("_AlertRow", log)
+                }
+            </div>
+        </div>
+
+        <!-- ACTIVE DIRECTORY AUDIT TAB -->
+        <div class="tab-panel" id="tab-ad">
+            <div class="stat-box feed-container">
+                @if (!adAuditLogs.Any())
+                {
+                    <div class="text-center py-5">
+                        <i class="bi bi-diagram-3 display-1 text-success opacity-25"></i>
+                        <p class="text-muted mt-3">No Active Directory audit events collected yet.</p>
+                    </div>
+                }
+                @foreach (var log in adAuditLogs)
+                {
+                    @await Html.PartialAsync("_AlertRow", log)
+                }
+            </div>
+        </div>
+
+        <!-- VIOLATIONS TAB -->
+        <div class="tab-panel" id="tab-violations">
+            <div class="stat-box feed-container">
+                @if (!violationLogs.Any())
+                {
+                    <div class="text-center py-5">
+                        <i class="bi bi-shield-check display-1 text-success opacity-25"></i>
+                        <p class="text-muted mt-3">No policy violations detected. All clear!</p>
+                    </div>
+                }
+                @foreach (var log in violationLogs)
+                {
+                    @await Html.PartialAsync("_AlertRow", log)
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchTab(btn, tabId) {
+        document.querySelectorAll('.soc-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(tabId).classList.add('active');
+    }
+
+    // Auto-refresh the activity feed every 15 seconds
+    setInterval(function() {
+        const url = window.location.href;
+        // Remember which tab is active
+        const activeTab = document.querySelector('.soc-tab.active')?.dataset.tab || 'tab-all';
+        fetch(url)
+            .then(response => response.text())
+            .then(html => {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const newContent = doc.getElementById('alerts-feed-content')?.innerHTML;
+                if (newContent) {
+                    document.getElementById('alerts-feed-content').innerHTML = newContent;
+                    // Re-activate the previously active tab
+                    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+                    const panel = document.getElementById(activeTab);
+                    if (panel) panel.classList.add('active');
+                }
+                console.log("SOC feed auto-updated: " + new Date().toLocaleTimeString());
+            })
+            .catch(err => console.warn('Live update failed:', err));
+    }, 15000);
+</script>

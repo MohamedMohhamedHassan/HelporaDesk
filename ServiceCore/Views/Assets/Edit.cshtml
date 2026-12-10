@@ -28,6 +28,10 @@
                                 <label class="form-label fw-600 small">Asset Name</label>
                                 <input class="form-control" asp-for="Name" required />
                             </div>
+                            <div class="col-12">
+                                <label class="form-label fw-600 small">Asset Description</label>
+                                <textarea class="form-control" asp-for="Description" rows="2" placeholder="Describe asset details, intended use, accessories, or notes..."></textarea>
+                            </div>
                         </div>
                     </div>
 
@@ -48,24 +52,56 @@
                             <div class="col-md-4">
                                 <label class="form-label fw-600 small">Status</label>
                                 <select class="form-select" asp-for="Status">
-                                    <option value="Available">Available</option>
-                                    <option value="In Use">In Use</option>
-                                    <option value="Under Maintenance">Under Maintenance</option>
-                                    <option value="Retired">Retired</option>
-                                    <option value="Disposed">Disposed</option>
+                                    @foreach (var status in (List<ServiceCore.Models.AssetStatus>)ViewBag.Statuses)
+                                    {
+                                        <option value="@status.Name">@Localizer[status.Name]</option>
+                                    }
                                 </select>
                             </div>
-                            <div class="col-md-4">
-                                <label class="form-label fw-600 small">Permanent Location</label>
-                                <input class="form-control" asp-for="Location" />
+                            <div class="col-md-3">
+                                <label class="form-label fw-600 small">Registered Location</label>
+                                <select class="form-select" asp-for="LocationId">
+                                    <option value="">-- All Locations / Global --</option>
+                                    @if(ViewBag.Locations != null)
+                                    {
+                                        foreach(var loc in ViewBag.Locations)
+                                        {
+                                            <option value="@loc.Id">@loc.Name</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-600 small">Specific Location (Room/Desk)</label>
+                                <input class="form-control" asp-for="SpecificLocation" placeholder="e.g. Floor 2, Desk 45" />
                             </div>
                         </div>
                     </div>
 
-                    <!-- Hardware Details -->
+                    <!-- Hardware & Device Specifications -->
                     <div class="col-12">
-                        <div class="sc-section-title mb-3">Hardware Details</div>
+                        <div class="sc-section-title mb-3">Device Specifications</div>
                         <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-600 small">CPU</label>
+                                <input class="form-control" asp-for="CPU" placeholder="e.g. Intel Core i7-12700H" />
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-600 small">RAM</label>
+                                <input class="form-control" asp-for="RAM" placeholder="e.g. 16GB" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-600 small">Hard Disk / Storage</label>
+                                <input class="form-control" asp-for="Storage" placeholder="e.g. 512GB SSD" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-600 small">Graphics Card</label>
+                                <input class="form-control" asp-for="GraphicsCard" placeholder="e.g. RTX 3060" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-600 small">Operating System</label>
+                                <input class="form-control" asp-for="OperatingSystem" placeholder="e.g. Windows 11 Pro" />
+                            </div>
                             <div class="col-md-4">
                                 <label class="form-label fw-600 small">Serial Number</label>
                                 <input class="form-control" asp-for="SerialNumber" />
@@ -77,6 +113,18 @@
                             <div class="col-md-4">
                                 <label class="form-label fw-600 small">Vendor / Manufacturer</label>
                                 <input class="form-control" asp-for="Vendor" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-600 small text-primary"><i class="bi bi-shield-check me-1"></i> Linked Monitoring Agent</label>
+                                <select class="form-select border-primary" asp-for="MonitoringAgentId">
+                                    <option value="">-- No Monitoring Agent --</option>
+                                    @if(ViewBag.MonitoringAgents != null) {
+                                        foreach(var agent in (List<ServiceCore.Models.MonitoringAgent>)ViewBag.MonitoringAgents) {
+                                            <option value="@agent.Id">@agent.DeviceName (@agent.SystemUser)</option>
+                                        }
+                                    }
+                                </select>
+                                <div class="x-small text-muted mt-1">Link this asset to a live tracking device for real-time telemetry.</div>
                             </div>
                         </div>
                     </div>
@@ -92,7 +140,7 @@
                             <div class="col-md-3">
                                 <label class="form-label fw-600 small">Purchase Cost</label>
                                 <div class="input-group">
-                                    <span class="input-group-text">$</span>
+                                    <span class="input-group-text">EGP</span>
                                     <input class="form-control" type="number" step="0.01" asp-for="PurchaseCost" />
                                 </div>
                             </div>
@@ -103,7 +151,7 @@
                             <div class="col-md-3">
                                 <label class="form-label fw-600 small">Residual Value</label>
                                 <div class="input-group">
-                                    <span class="input-group-text">$</span>
+                                    <span class="input-group-text">EGP</span>
                                     <input class="form-control" type="number" step="0.01" asp-for="ResidualValue" />
                                 </div>
                             </div>

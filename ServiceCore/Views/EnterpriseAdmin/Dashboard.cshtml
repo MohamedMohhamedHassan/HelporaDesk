@@ -1,0 +1,112 @@
+@{
+    ViewData["Title"] = "Enterprise Directory Dashboard";
+    var jobs = ViewBag.RecentJobs as IEnumerable<ServiceCore.Models.SyncJob> ?? Enumerable.Empty<ServiceCore.Models.SyncJob>();
+}
+
+<div class="content">
+    <div class="mb-5 d-flex justify-content-between align-items-end">
+        <div>
+            <h1 class="display-6 fw-bold mb-1">Enterprise Directory Dashboard</h1>
+            <p class="text-muted mb-0">Overview of your Active Directory integration and synchronization status.</p>
+        </div>
+        <button class="btn btn-primary shadow-sm" id="startSyncBtn">
+            <i class="bi bi-arrow-repeat me-2"></i>Sync Now
+        </button>
+    </div>
+
+    <!-- Stats row -->
+    <div class="row g-4 mb-5">
+        @foreach (var item in new[] {
+            ("Total Users", ViewBag.TotalUsers, "bi-people", "text-primary"), 
+            ("Total Groups", ViewBag.TotalGroups, "bi-collection", "text-info"), 
+            ("Total GPOs", ViewBag.TotalGpos, "bi-shield-lock", "text-warning"),
+            ("Enabled Policies", ViewBag.EnabledPolicies, "bi-check-circle", "text-success"), 
+            ("Disabled Policies", ViewBag.DisabledPolicies, "bi-x-circle", "text-secondary"),
+            ("Failed Sync Jobs", ViewBag.FailedSyncJobs, "bi-exclamation-triangle", "text-danger"), 
+            ("Permission Violations", ViewBag.PermissionViolations, "bi-shield-x", "text-danger"),
+            ("AD Audit Events", ViewBag.RecentAdAuditEvents, "bi-diagram-3", "text-success"),
+            ("Failed Logons", ViewBag.FailedLogons, "bi-person-x", "text-danger"),
+            ("Account Lockouts", ViewBag.AccountLockouts, "bi-lock", "text-warning")
+        })
+        {
+            <div class="col-sm-6 col-md-4 col-xl-3">
+                <div class="card glass border-0 shadow-sm h-100 p-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="rounded-circle bg-light d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
+                            <i class="bi @item.Item3 fs-4 @item.Item4"></i>
+                        </div>
+                        <h6 class="text-muted fw-600 mb-0">@item.Item1</h6>
+                    </div>
+                    <div class="display-5 fw-bold text-dark">@item.Item2</div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Recent Sync Jobs -->
+    <h4 class="fw-bold mb-4">Recent Sync Jobs</h4>
+    <div class="card glass border-0 shadow-lg overflow-hidden">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light text-muted smaller-1 fw-700">
+                        <tr>
+                            <th class="ps-4">TYPE</th>
+                            <th>STATUS</th>
+                            <th>STARTED</th>
+                            <th>FINISHED</th>
+                            <th class="text-center">USERS</th>
+                            <th class="text-center">GROUPS</th>
+                            <th class="text-center">GPOS</th>
+                            <th class="pe-4">ERROR MESSAGE</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!jobs.Any())
+                        {
+                            <tr><td colspan="8" class="text-center py-5 text-muted italic">No sync jobs found.</td></tr>
+                        }
+                        @foreach (var job in jobs)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-600">
+                                    <i class="bi @(job.Type == "Scheduled" ? "bi-clock" : "bi-person") text-muted me-2"></i>@job.Type
+                                </td>
+                                <td>
+                                    @if (job.Status == "Succeeded") { <span class="badge bg-success-subtle text-success">@job.Status</span> }
+                                    else if (job.Status == "Failed") { <span class="badge bg-danger-subtle text-danger">@job.Status</span> }
+                                    else if (job.Status == "Running") { <span class="badge bg-primary-subtle text-primary"><span class="spinner-border spinner-border-sm me-1"></span>@job.Status</span> }
+                                    else { <span class="badge bg-secondary-subtle text-secondary">@job.Status</span> }
+                                </td>
+                                <td class="smaller-1 text-muted">@job.StartedAt.ToLocalTime().ToString("MMM dd, yyyy HH:mm:ss")</td>
+                                <td class="smaller-1 text-muted">@(job.FinishedAt?.ToLocalTime().ToString("MMM dd, yyyy HH:mm:ss") ?? "-")</td>
+                                <td class="text-center fw-600">@job.UsersSynced</td>
+                                <td class="text-center fw-600">@job.GroupsSynced</td>
+                                <td class="text-center fw-600">@job.GposSynced</td>
+                                <td class="pe-4 smaller-2 text-danger">@job.ErrorMessage</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.getElementById('startSyncBtn')?.addEventListener('click', async () => {
+    const button = document.getElementById('startSyncBtn');
+    button.disabled = true;
+    button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Syncing...';
+    try {
+        await fetch('/api/admin/sync/start', { method: 'POST' });
+        setTimeout(() => location.reload(), 500);
+    } catch (err) {
+        button.disabled = false;
+        button.innerHTML = '<i class="bi bi-arrow-repeat me-2"></i>Sync Now';
+        alert('Failed to start sync');
+    }
+});
+</script>
+}

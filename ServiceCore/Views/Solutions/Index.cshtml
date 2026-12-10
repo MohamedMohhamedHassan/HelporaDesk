@@ -19,7 +19,7 @@
                     <i class="bi bi-speedometer2 me-2"></i>Dashboard
                 </a>
             }
-            <secure-content asp-authorize="@ServiceCore.Constants.Permissions.Solutions_Manage">
+            <secure-content asp-authorize="@ServiceCore.Constants.Permissions.Solutions_Create" asp-alternative-authorize="@ServiceCore.Constants.Permissions.Solutions_Manage">
             <a asp-action="Create" class="btn btn-primary shadow-sm">
                 <i class="bi bi-plus-circle me-2"></i>New Solution
             </a>
@@ -103,7 +103,7 @@
                                                     <i class="bi bi-tags"></i> @solution.Keywords
                                                 </div>
                                             }
-                                            @if (User.IsInRole("Admin") && solution.ReviewDate.HasValue && solution.ReviewDate.Value <= DateTime.Now && solution.Status != "Expired")
+                                            @if (User.IsInRole("Admin") && solution.ReviewDate.HasValue && solution.ReviewDate.Value <= ServiceCore.Helpers.CairoTime.Now && solution.Status != "Expired")
                                             {
                                                 <span class="badge rounded-pill text-bg-warning smaller-2" title="Needs technical review">
                                                     <i class="bi bi-exclamation-triangle me-1"></i>TECHNICAL REVIEW
@@ -139,6 +139,12 @@
                                            class="btn btn-sm btn-outline-primary">
                                             <i class="bi bi-eye"></i> View
                                         </a>
+                                        <secure-content asp-authorize="@ServiceCore.Constants.Permissions.Solutions_Edit" asp-alternative-authorize="@ServiceCore.Constants.Permissions.Solutions_Manage">
+                                        <a asp-action="Edit" asp-route-id="@solution.Id" 
+                                           class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-pencil"></i> Edit
+                                        </a>
+                                        </secure-content>
                                     </td>
                                 </tr>
                             }
@@ -158,3 +164,4 @@
         </div>
     </div>
 </div>
+

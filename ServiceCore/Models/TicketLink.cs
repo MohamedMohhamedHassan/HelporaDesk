@@ -20,6 +20,7 @@ namespace ServiceCore.Models
         [StringLength(50)]
         public string LinkType { get; set; } = "Related"; // Duplicates, Blocks, Relates to, etc.
 
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
     }
 }
+

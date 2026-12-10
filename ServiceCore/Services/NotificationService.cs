@@ -27,20 +27,40 @@ namespace ServiceCore.Services
             var notification = new Notification
             {
                 UserId = userId,
+                LocationId = user.LocationId, // Ensure consistency with user's location
                 Title = title,
                 Message = message,
                 LinkAction = linkAction,
-                CreatedAt = DateTime.Now,
+                CreatedAt = ServiceCore.Helpers.CairoTime.Now,
                 IsRead = false
             };
 
-            _db.Notifications.Add(notification);
-            await _db.SaveChangesAsync();
+            try
+            {
+                _db.Notifications.Add(notification);
+                await _db.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                // Log error but don't crash the whole request (especially for reminders)
+                Console.WriteLine($"[ERROR] Failed to save notification for user {userId}: {ex.Message}");
+                if (ex.InnerException != null) 
+                    Console.WriteLine($"[INNER ERROR] {ex.InnerException.Message}");
+                
+                // Optional: If we can't save in-app, we still try to send the email below
+            }
 
             // 2. Send Email
             if (!string.IsNullOrEmpty(user.Email))
             {
-                await _emailService.SendEmailAsync(user.Email, title, message);
+                try
+                {
+                    await _emailService.SendEmailAsync(user.Email, title, message);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[ERROR] Failed to send email to {user.Email}: {ex.Message}");
+                }
             }
         }
 
@@ -112,3 +132,4 @@ namespace ServiceCore.Services
         }
     }
 }
+

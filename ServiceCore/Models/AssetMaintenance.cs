@@ -11,7 +11,7 @@ namespace ServiceCore.Models
         public Asset? Asset { get; set; }
 
         [Required]
-        public DateTime MaintenanceDate { get; set; } = DateTime.UtcNow;
+        public DateTime MaintenanceDate { get; set; } = ServiceCore.Helpers.CairoTime.Now;
 
         [StringLength(100)]
         public string Type { get; set; } = "Routine"; // Routine, Repair, Upgrade, Inspection
@@ -27,3 +27,4 @@ namespace ServiceCore.Models
         public DateTime? NextServiceDate { get; set; }
     }
 }
+

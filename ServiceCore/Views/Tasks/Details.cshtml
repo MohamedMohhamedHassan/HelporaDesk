@@ -4,19 +4,92 @@
     ViewData["Title"] = "Task Details";
 }
 
+<div class="print-report-header">
+    <h1>Helpora Desk - Task Detail Report</h1>
+    <p>Generated on @ServiceCore.Helpers.CairoTime.Now.ToString("f")</p>
+</div>
+
 <div class="container py-4">
+    @if (TempData["Error"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show no-print" role="alert">
+            @errorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["Success"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show no-print" role="alert">
+            @successMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row no-print">
+        <div class="col-12 text-end mb-3">
+             <a asp-controller="Projects" asp-action="Details" asp-route-id="@Model.ProjectId" class="btn btn-outline-secondary me-2">
+                <i class="bi bi-arrow-left me-2"></i>Back to Project
+            </a>
+             <secure-content asp-authorize="@ServiceCore.Constants.Permissions.UI_PrintReport">
+                <button onclick="window.print()" class="btn btn-outline-primary">
+                    <i class="bi bi-printer me-2"></i>Print Report
+                </button>
+            </secure-content>
+        </div>
+    </div>
     <div class="row">
         <div class="col-md-8">
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-start mb-3">
                         <h1 class="h4 fw-bold mb-0">@Model.Title</h1>
-                        <span class="badge bg-light text-dark border">@Model.Status</span>
+                        @if ((bool)(ViewBag.CanChangeStatus ?? false))
+                        {
+                            <form asp-action="UpdateStatus" method="post" class="d-inline-flex align-items-center gap-2">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <select name="status" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()" title="Change Status">
+                                    @foreach (var s in new[] { "Not Started", "In Progress", "Done", "Cancelled", "On Hold" })
+                                    {
+                                        if (Model.Status == s)
+                                        {
+                                            <option value="@s" selected>@s</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@s">@s</option>
+                                        }
+                                    }
+                                </select>
+                            </form>
+                        }
+                        else
+                        {
+                            <span class="badge bg-light text-dark border">@Model.Status</span>
+                        }
                     </div>
                     
-                    <p class="text-secondary mb-4">@Model.Description</p>
+                    @if (!string.IsNullOrWhiteSpace(Model.Description))
+                    {
+                        <div class="rich-content-readonly mb-4 p-3 rounded border task-description-box">
+                            @Html.Raw(Model.Description)
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-secondary mb-4 fst-italic">No description provided.</p>
+                    }
 
                     <div class="d-flex gap-4">
+                        <div>
+                            <div class="small fw-bold text-secondary">Created At</div>
+                            <div>@Model.CreatedAt.ToString("f")</div>
+                        </div>
+                        <div>
+                            <div class="small fw-bold text-secondary">Updated At</div>
+                            <div>@(Model.UpdatedAt?.ToString("f") ?? "Not updated yet")</div>
+                        </div>
                         <div>
                             <div class="small fw-bold text-secondary">Priority</div>
                             <span class="badge bg-light text-dark">@Model.Priority</span>
@@ -26,12 +99,42 @@
                             <div>@Model.DueDate?.ToShortDateString()</div>
                         </div>
                         <div>
-                            <div class="small fw-bold text-secondary">Assignee</div>
+                            <div class="small fw-bold text-secondary">Assignees</div>
+                            <div class="d-flex flex-wrap align-items-center gap-3 mt-1">
+                                @if (Model.Assignees.Any())
+                                {
+                                    @foreach (var user in Model.Assignees)
+                                    {
+                                        <div class="d-flex align-items-center gap-2" title="@user.Name">
+                                            <div class="avatar-xs bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width:24px;height:24px;font-size:10px;">
+                                                @user.Name.Substring(0, 1)
+                                            </div>
+                                            <small>@user.Name</small>
+                                        </div>
+                                    }
+                                }
+                                else if (Model.Assignee != null)
+                                {
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="avatar-xs bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width:24px;height:24px;font-size:10px;">
+                                            @Model.Assignee.Name.Substring(0, 1)
+                                        </div>
+                                        <small>@Model.Assignee.Name</small>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <small class="text-muted">Unassigned</small>
+                                }
+                            </div>
+                        </div>
+                        <div>
+                            <div class="small fw-bold text-secondary">Creator</div>
                             <div class="d-flex align-items-center gap-2 mt-1">
-                                <div class="avatar-xs bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center" style="width:24px;height:24px;font-size:10px;">
-                                    @(Model.Assignee?.Name.Substring(0,1) ?? "?")
+                                <div class="avatar-xs bg-info text-white rounded-circle d-flex align-items-center justify-content-center" style="width:24px;height:24px;font-size:10px;">
+                                    @(Model.Creator?.Name.Substring(0, 1) ?? "U")
                                 </div>
-                                <small>@(Model.Assignee?.Name ?? "Unassigned")</small>
+                                <small>@(Model.Creator?.Name ?? "System/Unknown")</small>
                             </div>
                         </div>
                     </div>
@@ -40,19 +143,45 @@
 
             <!-- Comments Section -->
             <div class="card shadow-sm border-0">
-                <div class="card-header bg-white py-3">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                     <h6 class="mb-0 fw-bold">Comments</h6>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleCommentSort()">
+                        <i class="bi bi-arrow-down-up me-1"></i>Sort by Date
+                    </button>
                 </div>
                 <div class="card-body">
-                    <div class="mb-4">
-                        @foreach(var comment in Model.Comments.OrderBy(c => c.CreatedAt)) {
-                            <div class="d-flex gap-3 mb-3">
+                    <div class="mb-4" id="commentsList">
+                        @foreach(var comment in Model.Comments.OrderByDescending(c => c.CreatedAt)) {
+                            var authorName = comment.User?.Name ?? "Unknown";
+                            var rawContent = Html.Encode(comment.Content ?? "");
+                            var linkFormatted = System.Text.RegularExpressions.Regex.Replace(rawContent, @"(https?://[^\s<>""']+)", "<a href='$1' target='_blank' rel='noopener noreferrer'>$1</a>");
+                            var mentionFormatted = System.Text.RegularExpressions.Regex.Replace(linkFormatted, @"@([\w\.\-]+)", "<span class=\"badge bg-primary-subtle text-primary border border-primary-subtle fw-semibold\"><i class=\"bi bi-at\"></i>$1</span>");
+
+                            <div class="d-flex gap-3 mb-3 p-2 rounded hover-bg-light">
                                 <div class="avatar-sm bg-light text-secondary rounded-circle d-flex align-items-center justify-content-center border" style="width:32px;height:32px;">
                                     @(comment.User?.Name.Substring(0,1) ?? "U")
                                 </div>
-                                <div>
-                                    <div class="small fw-bold">@(comment.User?.Name ?? "Unknown") <span class="text-muted fw-normal ms-2">@comment.CreatedAt.ToString("g")</span></div>
-                                    <div class="small mt-1">@comment.Content</div>
+                                <div class="flex-grow-1">
+                                    <div class="small fw-bold d-flex align-items-center gap-2">
+                                        <span>@authorName</span>
+                                        <span class="text-muted fw-normal" style="font-size:0.75rem;">@comment.CreatedAt.ToString("f")</span>
+                                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 ms-auto reply-comment-btn" data-author="@authorName" style="font-size:0.75rem;">
+                                            <i class="bi bi-reply-fill me-1"></i>Reply
+                                        </button>
+                                    </div>
+                                    <div class="small mt-1 comment-content">@Html.Raw(mentionFormatted)</div>
+                                    @if (!string.IsNullOrEmpty(comment.AttachmentPath))
+                                    {
+                                        var commentAttachmentName = !string.IsNullOrWhiteSpace(comment.AttachmentFileName)
+                                            ? comment.AttachmentFileName
+                                            : System.IO.Path.GetFileName(comment.AttachmentPath);
+                                        <div class="mt-1">
+                                            <a href="@Url.Action("DownloadCommentAttachment", "Tasks", new { id = comment.Id })"
+                                               class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:0.75rem;">
+                                                <i class="bi bi-paperclip me-1"></i>@(commentAttachmentName ?? "Attachment")
+                                            </a>
+                                        </div>
+                                    }
                                 </div>
                             </div>
                         }
@@ -60,27 +189,87 @@
                             <div class="text-muted small">No comments yet.</div>
                         }
                     </div>
+                    <script>
+                        function toggleCommentSort() {
+                            const list = document.getElementById('commentsList');
+                            const comments = Array.from(list.querySelectorAll('.hover-bg-light'));
+                            comments.reverse().forEach(c => list.appendChild(c));
+                        }
+                    </script>
 
-                    <form asp-action="AddComment" method="post" class="mb-4">
+                    @if ((bool)(ViewBag.CanAddComment ?? true))
+                    {
+                    <form asp-action="AddComment" method="post" enctype="multipart/form-data" class="mb-4" id="addCommentForm">
                         <input type="hidden" name="taskId" value="@Model.Id" />
                         <div class="mb-2">
-                            <textarea name="content" class="form-control" rows="2" placeholder="Write a comment..." required></textarea>
+                            <textarea name="content" class="form-control" rows="2" placeholder="Write a comment... (Type @@username or click Reply to mention)" required></textarea>
+                            <small class="text-muted"><i class="bi bi-at text-primary me-1"></i>Type <code>@@username</code> or click <strong>Reply</strong> to tag and email a team member.</small>
                         </div>
-                        <button type="submit" class="btn btn-sm btn-primary">Post Comment</button>
+                        <div class="mb-2">
+                            <label class="form-label small text-muted mb-1"><i class="bi bi-paperclip me-1"></i>Attach files (optional)</label>
+                            <input type="file" name="attachments" class="form-control form-control-sm" multiple />
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary" id="addCommentBtn">
+                            <span class="normal-text">Post Comment</span>
+                            <span class="loading-text d-none">
+                                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                Uploading...
+                            </span>
+                        </button>
                     </form>
+                    <script>
+                        document.getElementById('addCommentForm')?.addEventListener('submit', function() {
+                            const btn = document.getElementById('addCommentBtn');
+                            if(btn) {
+                                btn.querySelector('.normal-text').classList.add('d-none');
+                                btn.querySelector('.loading-text').classList.remove('d-none');
+                                btn.disabled = true;
+                            }
+                        });
+
+                        document.addEventListener('click', function(e) {
+                            const replyBtn = e.target.closest('.reply-comment-btn');
+                            if (replyBtn) {
+                                const author = replyBtn.getAttribute('data-author');
+                                const textarea = document.querySelector('#addCommentForm textarea[name="content"]');
+                                if (textarea) {
+                                    const mentionTag = '@@' + author + ' ';
+                                    if (!textarea.value.includes(mentionTag)) {
+                                        textarea.value = mentionTag + textarea.value;
+                                    }
+                                    textarea.focus();
+                                    textarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                }
+                            }
+                        });
+                    </script>
+                    }
 
                     <h6 class="fw-bold mb-3">Attachments</h6>
                     <div class="mb-3">
                                         @{ var currentUserId = 0; int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out currentUserId); }
-                                        @foreach (var file in Model.Attachments)
+                                        @foreach (var file in Model.Attachments.OrderByDescending(a => a.UploadedAt))
                                         {
                                             <div class="d-flex align-items-center gap-2 mb-2 p-2 border rounded bg-light">
                                                 <i class="bi bi-file-earmark-text text-primary"></i>
-                                                <a href="@file.FilePath" target="_blank" class="text-decoration-none text-dark small fw-medium">@file.FileName</a>
-                                                <span class="text-muted small ms-auto">@file.UploadedAt.ToShortDateString()</span>
-                                                @if (file.UserId == currentUserId || User.IsInRole("Admin"))
+                                                <span class="text-dark small fw-medium flex-grow-1">@file.FileName</span>
+                                                <span class="text-muted small">@file.UploadedAt.ToString("g")</span>
+                                                @if (ViewBag.CanPreviewAttachment != false)
                                                 {
-                                                    <form asp-action="DeleteAttachment" method="post" class="ms-2">
+                                                <button type="button" class="btn btn-sm btn-outline-info preview-btn" data-id="@file.Id" data-name="@file.FileName" title="Preview">
+                                                    <i class="bi bi-eye"></i>
+                                                </button>
+                                                }
+                                                @if (ViewBag.CanDownloadAttachment != false)
+                                                {
+                                                <a href="@Url.Action("DownloadAttachment", "Tasks", new { id = file.Id })"
+                                                   class="btn btn-sm btn-outline-primary" title="Download">
+                                                    <i class="bi bi-download"></i>
+                                                </a>
+                                                }
+                                                @if (ViewBag.CanDeleteAttachment != false && (file.UserId == currentUserId || User.IsInRole("Admin") || ViewBag.CanDeleteAttachment == true))
+                                                {
+                                                    <form asp-action="DeleteAttachment" method="post" class="m-0 p-0">
                                                         <input type="hidden" name="attachmentId" value="@file.Id" />
                                                         <input type="hidden" name="taskId" value="@Model.Id" />
                                                         <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete attachment">
@@ -95,34 +284,508 @@
                         }
                     </div>
                     
-                    <form asp-action="UploadAttachment" method="post" enctype="multipart/form-data">
+                    @if (ViewBag.CanUploadAttachment != false)
+                    {
+                    <form id="uploadForm" enctype="multipart/form-data">
+                         @Html.AntiForgeryToken()
                          <input type="hidden" name="taskId" value="@Model.Id" />
-                         <div class="input-group input-group-sm">
-                             <input type="file" name="file" class="form-control" required />
-                             <button type="submit" class="btn btn-outline-secondary">Upload</button>
+                          <div class="input-group input-group-sm mb-2">
+                              <input type="file" name="files" id="fileInput" class="form-control" multiple required />
+                              <button type="button" id="clearFilesBtn" class="btn btn-outline-danger" title="Clear selected files" style="display:none;">
+                                  <i class="bi bi-x-circle me-1"></i>Clear
+                              </button>
+                              <button type="submit" id="uploadBtn" class="btn btn-outline-secondary">
+                                  <i class="bi bi-upload me-1"></i>Upload
+                              </button>
+                          </div>
+                          <div id="selectedFilesInfo" class="small text-muted mb-1" style="display:none;"></div>
+
+                         @* Detailed upload progress area *@
+                         <div id="uploadProgress" class="d-none mt-2">
+                             <div class="d-flex align-items-center gap-2 mb-1">
+                                 <i class="bi bi-file-earmark-arrow-up text-primary"></i>
+                                 <small id="uploadFileName" class="text-muted text-truncate fw-semibold" style="max-width:70%"></small>
+                             </div>
+
+                             @* Step indicators *@
+                             <div class="d-flex gap-3 mb-2" id="uploadSteps">
+                                 <span class="badge rounded-pill" id="step1" style="background:#e9ecef;color:#6c757d;font-size:0.72rem;">1. Preparing</span>
+                                 <span class="badge rounded-pill" id="step2" style="background:#e9ecef;color:#6c757d;font-size:0.72rem;">2. Uploading</span>
+                                 <span class="badge rounded-pill" id="step3" style="background:#e9ecef;color:#6c757d;font-size:0.72rem;">3. Processing</span>
+                                 <span class="badge rounded-pill" id="step4" style="background:#e9ecef;color:#6c757d;font-size:0.72rem;">4. Done</span>
+                             </div>
+
+                             <div class="progress mb-1" style="height:10px;border-radius:6px;">
+                                 <div id="uploadBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary"
+                                      role="progressbar" style="width:0%;transition:width 0.3s ease"></div>
+                             </div>
+
+                             <div class="d-flex justify-content-between mt-1 align-items-center">
+                                 <div class="d-flex align-items-center gap-3">
+                                     <small id="uploadPct" class="fw-bold text-primary" style="font-size:1rem;">0%</small>
+                                     <small id="uploadStats" class="text-muted"></small>
+                                 </div>
+                                 <small id="uploadTimeLeft" class="text-muted fst-italic"></small>
+                             </div>
+                             <small id="uploadStepLabel" class="text-secondary d-block mt-1" style="font-size:0.72rem;"></small>
                          </div>
                     </form>
+                    }
+
+                    <script>
+                    (function () {
+                        if (!document.getElementById('uploadForm')) return;
+
+                        const form      = document.getElementById('uploadForm');
+                        const fileInput = document.getElementById('fileInput');
+                        const uploadBtn = document.getElementById('uploadBtn');
+                        const clearFilesBtn = document.getElementById('clearFilesBtn');
+                        const selectedFilesInfo = document.getElementById('selectedFilesInfo');
+                        const progress  = document.getElementById('uploadProgress');
+                        const bar       = document.getElementById('uploadBar');
+                        const pct       = document.getElementById('uploadPct');
+                        const stats     = document.getElementById('uploadStats');
+                        const timeLeft  = document.getElementById('uploadTimeLeft');
+                        const fileName  = document.getElementById('uploadFileName');
+                        const stepLabel = document.getElementById('uploadStepLabel');
+                        const steps     = [
+                            document.getElementById('step1'),
+                            document.getElementById('step2'),
+                            document.getElementById('step3'),
+                            document.getElementById('step4'),
+                        ];
+
+                        const CHUNK_SIZE = 10 * 1024 * 1024; // 10MB
+
+                        function formatBytes(b) {
+                            if (b < 1024) return b + ' B';
+                            if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+                            return (b / 1048576).toFixed(1) + ' MB';
+                        }
+
+                        function setStep(n, state) {
+                            const colors = {
+                                done:    { bg: '#198754', txt: '#fff' },
+                                active:  { bg: '#0d6efd', txt: '#fff' },
+                                pending: { bg: '#e9ecef', txt: '#6c757d' },
+                                error:   { bg: '#dc3545', txt: '#fff' },
+                            };
+                            const c = colors[state] || colors.pending;
+                            steps[n].style.background = c.bg;
+                            steps[n].style.color = c.txt;
+                        }
+
+                        function resetSteps() {
+                            steps.forEach((_, i) => setStep(i, 'pending'));
+                        }
+
+                        fileInput.addEventListener('change', function() {
+                            if (this.files.length > 0) {
+                                clearFilesBtn.style.display = 'block';
+                                selectedFilesInfo.style.display = 'block';
+                                selectedFilesInfo.textContent = this.files.length + ' file(s) selected';
+                            } else {
+                                clearFilesBtn.style.display = 'none';
+                                selectedFilesInfo.style.display = 'none';
+                            }
+                        });
+
+                        clearFilesBtn.addEventListener('click', function() {
+                            fileInput.value = '';
+                            clearFilesBtn.style.display = 'none';
+                            selectedFilesInfo.style.display = 'none';
+                        });
+
+                        function showError(msg) {
+                            bar.classList.add('bg-danger');
+                            bar.classList.remove('progress-bar-animated', 'bg-primary', 'bg-success');
+                            pct.style.color = '#dc3545';
+                            timeLeft.textContent = msg;
+                            timeLeft.style.color = '#dc3545';
+                            stats.textContent = '';
+                            stepLabel.textContent = msg;
+                            uploadBtn.disabled = false;
+                            fileInput.disabled = false;
+                            setStep(0, 'error'); setStep(1, 'error');
+                        }
+
+                        async function uploadFileChunked(file) {
+                            const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+                            
+                            // 1. Init
+                            setStep(0, 'active');
+                            stepLabel.textContent = 'Step 1 of 4 — Initializing...';
+                            bar.style.width = '0%';
+                            
+                            const initRes = await fetch('/api/upload/init', {
+                                method: 'POST',
+                                credentials: 'same-origin',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    fileName: file.name,
+                                    totalSize: file.size,
+                                    totalChunks: totalChunks,
+                                    taskId: @Model.Id
+                                })
+                            });
+                            
+                            if (!initRes.ok) {
+                                const errText = await initRes.text();
+                                throw new Error('Initialization failed: ' + initRes.status + ' ' + errText);
+                            }
+                            const initData = await initRes.json();
+                            const uploadId = initData.uploadId;
+                            
+                            // 2. Upload Chunks
+                            setStep(0, 'done');
+                            setStep(1, 'active');
+                            
+                            for (let i = 0; i < totalChunks; i++) {
+                                const start = i * CHUNK_SIZE;
+                                const end = Math.min(start + CHUNK_SIZE, file.size);
+                                const chunk = file.slice(start, end);
+                                
+                                const formData = new FormData();
+                                formData.append('chunk', chunk);
+                                
+                                const chunkRes = await fetch(`/api/upload/chunk/${uploadId}?chunkIndex=${i}`, {
+                                    method: 'POST',
+                                    credentials: 'same-origin',
+                                    body: formData
+                                });
+                                
+                                if (!chunkRes.ok) {
+                                    const errText = await chunkRes.text();
+                                    throw new Error(`Failed to upload chunk ${i}: ${errText}`);
+                                }
+                                
+                                const p = Math.round(((i + 1) / totalChunks) * 100);
+                                bar.style.width = p + '%';
+                                pct.textContent = p + '%';
+                                stepLabel.textContent = `Step 2 of 4 — Uploading to server (${i + 1}/${totalChunks})...`;
+                                stats.textContent = formatBytes(end) + ' / ' + formatBytes(file.size);
+                            }
+                            
+                            // 3. Poll Status
+                            setStep(1, 'done');
+                            setStep(2, 'active');
+                            stepLabel.textContent = 'Step 3 of 4 — Server is moving file...';
+                            stats.textContent = 'Waiting for background worker...';
+                            
+                            while (true) {
+                                await new Promise(r => setTimeout(r, 2000));
+                                const statRes = await fetch(`/api/upload/status/${uploadId}`, { credentials: 'same-origin' });
+                                if (!statRes.ok) {
+                                    const statusText = await statRes.text();
+                                    throw new Error(`Failed to get status (${statRes.status}): ${statusText || statRes.statusText}`);
+                                }
+                                
+                                const statData = await statRes.json();
+                                if (statData.status === 'Ready' || statData.status === 'Completed') {
+                                    break;
+                                }
+                                if (statData.status === 'Error') {
+                                    throw new Error(statData.error || 'Server error during transfer');
+                                }
+                            }
+                            
+                            // 4. Done
+                            setStep(2, 'done');
+                            setStep(3, 'active');
+                            stepLabel.textContent = 'Step 4 of 4 — Saved! Refreshing...';
+                            bar.style.width = '100%';
+                            pct.textContent = '100%';
+                            bar.classList.add('bg-success');
+                        }
+
+                        form.addEventListener('submit', async function (e) {
+                            e.preventDefault();
+                            const files = fileInput.files;
+                            if (files.length === 0) return;
+
+                            progress.classList.remove('d-none');
+                            uploadBtn.disabled = true;
+                            fileInput.disabled = true;
+                            fileName.textContent = files.length === 1 ? files[0].name : files.length + ' files selected';
+                            resetSteps();
+                            
+                            try {
+                                for (let file of files) {
+                                    fileName.textContent = file.name;
+                                    await uploadFileChunked(file);
+                                }
+                                setTimeout(() => location.reload(), 800);
+                            } catch (err) {
+                                showError(err.message);
+                            }
+                        });
+                    })();
+                    </script>
                 </div>
             </div>
         </div>
 
         <div class="col-md-4">
+            @if (ViewBag.CanManageTask == true)
+            {
             <div class="card shadow-sm border-0">
                 <div class="card-body">
                     <h6 class="fw-bold mb-3">Actions</h6>
                     <div class="d-grid gap-2">
+                        <form asp-action="SendReminder" method="post" class="d-grid m-0 p-0">
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <button type="submit" class="btn btn-primary d-flex align-items-center justify-content-center gap-2">
+                                <i class="bi bi-bell"></i> Send Reminder
+                            </button>
+                        </form>
                         <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Edit Task</a>
-                        <button class="btn btn-outline-danger">Delete Task</button>
+                        @if (ViewBag.CanDeleteTask == true)
+                        {
+                        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Delete Task</a>
+                        }
                     </div>
                     
                     <hr class="my-3">
                     
                     <div class="small text-muted">
                         <div>Project: <a asp-controller="Projects" asp-action="Details" asp-route-id="@Model.ProjectId">@Model.Project?.Name</a></div>
-                        <div class="mt-2">Created: @DateTime.Now.ToString("d")</div>
+                        <div class="mt-2">Created: @Model.CreatedAt.ToString("g")</div>
+                        <div class="mt-2">Updated: @(Model.UpdatedAt?.ToString("g") ?? "Not updated yet")</div>
                     </div>
                 </div>
+            </div>
+            }
+            else
+            {
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="small text-muted">
+                        <div>Project: <a asp-controller="Projects" asp-action="Details" asp-route-id="@Model.ProjectId">@Model.Project?.Name</a></div>
+                        <div class="mt-2">Created: @Model.CreatedAt.ToString("g")</div>
+                        <div class="mt-2">Updated: @(Model.UpdatedAt?.ToString("g") ?? "Not updated yet")</div>
+                    </div>
+                </div>
+            </div>
+            }
+
+            @{
+                var assignees = Model.Assignees.ToList();
+                if (!assignees.Any() && Model.Assignee != null)
+                {
+                    assignees.Add(Model.Assignee);
+                }
+            }
+
+            @if (assignees.Any() && Model.Project?.Tasks != null)
+            {
+                <div class="card shadow-sm border-0 mt-4">
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-3">Assignee Workload</h6>
+                        <p class="text-muted small mb-3">Within @Model.Project.Name</p>
+                        
+                        <div class="d-flex flex-column gap-3">
+                            @foreach (var user in assignees)
+                            {
+                                var userTasks = Model.Project.Tasks.Where(t => t.AssigneeId == user.Id || t.Assignees.Any(a => a.Id == user.Id)).ToList();
+                                var totalCount = userTasks.Count;
+                                var completedCount = userTasks.Count(t => t.Status == "Done");
+                                var progressCount = userTasks.Count(t => t.Status == "In Progress");
+                                var overdueCount = userTasks.Count(t => t.DueDate < ServiceCore.Helpers.CairoTime.Now && t.Status != "Done");
+
+                                <div class="border rounded p-3 bg-light">
+                                    <div class="d-flex align-items-center gap-2 mb-2">
+                                        <div class="avatar-xs bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width:24px;height:24px;font-size:10px;">
+                                            @(user.Name?.Length >= 2 ? user.Name.Substring(0, 2).ToUpper() : "U")
+                                        </div>
+                                        <span class="fw-bold fs-6">@user.Name</span>
+                                    </div>
+                                    
+                                    <div class="row g-2 text-center mt-2">
+                                        <div class="col-3">
+                                            <div class="small fw-bold text-dark">@totalCount</div>
+                                            <div class="text-muted" style="font-size: 0.70rem;">TOTAL</div>
+                                        </div>
+                                        <div class="col-3">
+                                            <div class="small fw-bold text-warning">@progressCount</div>
+                                            <div class="text-muted" style="font-size: 0.70rem;">ACTIVE</div>
+                                        </div>
+                                        <div class="col-3">
+                                            <div class="small fw-bold text-success">@completedCount</div>
+                                            <div class="text-muted" style="font-size: 0.70rem;">DONE</div>
+                                        </div>
+                                        <div class="col-3">
+                                            <div class="small fw-bold text-danger">@overdueCount</div>
+                                            <div class="text-muted" style="font-size: 0.70rem;">OVERDUE</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (User.IsInRole("Admin"))
+            {
+                var adminLogs = ViewBag.AdminAuditLogs as List<ServiceCore.Models.AuditLog> ?? new List<ServiceCore.Models.AuditLog>();
+                <div class="card shadow-sm border-0 mt-4">
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-3">
+                            <i class="bi bi-clock-history me-1 text-primary"></i>@Localizer["Activity Log"]
+                        </h6>
+                        <div style="max-height: 360px; overflow-y: auto;">
+                            @if (adminLogs.Any())
+                            {
+                                foreach (var log in adminLogs)
+                                {
+                                    <div class="border-bottom pb-2 mb-2">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="fw-bold small text-dark">@log.Action</span>
+                                            <span class="text-muted" style="font-size: 0.72rem;">@ServiceCore.Helpers.CairoTime.FromUtc(log.CreatedAt).ToString("yyyy-MM-dd HH:mm")</span>
+                                        </div>
+                                        <div class="text-primary" style="font-size: 0.75rem;">
+                                            <i class="bi bi-person me-1"></i>@(string.IsNullOrWhiteSpace(log.Actor) ? "System" : log.Actor)
+                                        </div>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="text-muted small">@Localizer["No activity logs recorded yet."]</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@if (Model.Project != null && (Model.Project.FollowUpMembers.Any() || Model.Project.ExecutiveMembers.Any()))
+{
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-body">
+            <h6 class="fw-bold mb-3">Project Team Access</h6>
+            <p class="text-muted small mb-3">Members with oversight access from project "@Model.Project.Name"</p>
+
+            @if (Model.Project.FollowUpMembers.Any())
+            {
+                <div class="mb-3">
+                    <div class="fw-bold text-secondary small mb-2">Follow-Up Members</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var fm in Model.Project.FollowUpMembers)
+                        {
+                            <div class="badge bg-light text-dark border p-2">
+                                <i class="bi bi-person me-1"></i>@fm.Name
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (Model.Project.ExecutiveMembers.Any())
+            {
+                <div>
+                    <div class="fw-bold text-secondary small mb-2">Executive Members</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var em in Model.Project.ExecutiveMembers)
+                        {
+                            <div class="badge bg-light text-dark border p-2">
+                                <i class="bi bi-person-badge me-1"></i>@em.Name
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<!-- Preview Modal -->
+<div class="modal fade" id="previewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content h-100" style="min-height: 80vh;">
+            <div class="modal-header">
+                <h5 class="modal-title" id="previewModalLabel">Preview</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0" id="previewContainer" style="background-color: #f8f9fa; display: flex; align-items: center; justify-content: center; min-height: calc(80vh - 60px);">
+                <!-- Dynamic Content goes here -->
             </div>
         </div>
     </div>
 </div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const previewBtns = document.querySelectorAll('.preview-btn');
+        const modalEl = document.getElementById('previewModal');
+        let previewModal = null;
+        if (typeof bootstrap !== 'undefined' && modalEl) {
+            previewModal = new bootstrap.Modal(modalEl);
+        }
+
+        previewBtns.forEach(btn => {
+            btn.addEventListener('click', async function() {
+                const attachmentId = this.getAttribute('data-id');
+                const fileName = this.getAttribute('data-name');
+                const container = document.getElementById('previewContainer');
+                document.getElementById('previewModalLabel').textContent = fileName;
+                container.innerHTML = '<div class="spinner-border text-primary" role="status"></div>';
+                
+                if (previewModal) previewModal.show();
+
+                const ext = fileName.split('.').pop().toLowerCase();
+                const url = `/Tasks/PreviewAttachment/${attachmentId}`;
+
+                if (['mp4', 'webm', 'mkv', 'avi', 'mov'].includes(ext)) {
+                    container.innerHTML = `<video controls style="max-width: 100%; max-height: calc(80vh - 60px); width: 100%;"><source src="${url}" type="video/${ext === 'mp4' ? 'mp4' : 'webm'}">Your browser does not support the video tag.</video>`;
+                } else if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) {
+                    container.innerHTML = `<img src="${url}" style="max-width: 100%; max-height: calc(80vh - 60px); object-fit: contain;">`;
+                } else if (ext === 'pdf') {
+                    container.innerHTML = `<iframe src="${url}" style="width: 100%; height: calc(80vh - 60px); border: none;"></iframe>`;
+                } else if (['txt', 'csv', 'log', 'json', 'xml'].includes(ext)) {
+                    try {
+                        const res = await fetch(url);
+                        const text = await res.text();
+                        container.innerHTML = `<pre style="width: 100%; max-height: calc(80vh - 60px); overflow: auto; padding: 1rem; background: white; margin: 0; text-align: left;">${text}</pre>`;
+                    } catch (e) {
+                        container.innerHTML = `<div class="p-4 text-center">Error loading text file.</div>`;
+                    }
+                } else {
+                    // Try to fetch to see if it's Office JSON or raw
+                    try {
+                        const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                        const contentType = res.headers.get('content-type');
+                        
+                        if (contentType && contentType.includes('application/json')) {
+                            const data = await res.json();
+                            if (data.type === 'office') {
+                                window.open(data.url, '_blank');
+                                if (previewModal) previewModal.hide();
+                                return;
+                            }
+                        }
+                        
+                        container.innerHTML = `
+                            <div class="text-center p-4">
+                                <i class="bi bi-file-earmark-x display-1 text-muted mb-3"></i>
+                                <h5>Preview not available</h5>
+                                <p class="text-muted">This file type cannot be previewed in the browser.</p>
+                                <a href="/Tasks/DownloadAttachment/${attachmentId}" class="btn btn-primary mt-2">Download File</a>
+                            </div>`;
+                    } catch (e) {
+                        container.innerHTML = `<div class="p-4 text-center">Preview failed to load.</div>`;
+                    }
+                }
+            });
+        });
+        
+        // Stop video when modal closes
+        if (modalEl) {
+            modalEl.addEventListener('hidden.bs.modal', function () {
+                document.getElementById('previewContainer').innerHTML = '';
+            });
+        }
+    });
+</script>

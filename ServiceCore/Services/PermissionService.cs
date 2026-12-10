@@ -8,10 +8,12 @@ namespace ServiceCore.Services
     public class PermissionService : IPermissionService
     {
         private readonly ServiceCoreDbContext _db;
+        private readonly IConfiguration _configuration;
 
-        public PermissionService(ServiceCoreDbContext db)
+        public PermissionService(ServiceCoreDbContext db, IConfiguration configuration)
         {
             _db = db;
+            _configuration = configuration;
         }
 
         public async Task<bool> HasPermissionAsync(ClaimsPrincipal user, string permission)
@@ -29,7 +31,21 @@ namespace ServiceCore.Services
             // Admin always has access
             if (role == "Admin") return true;
 
-            // Check database for explicit permission
+            if (_configuration.GetValue<bool>("AccessControl:AppendOnlyHistoryEnabled"))
+            {
+                // New decisions are append-only. The newest decision wins while the
+                // legacy RolePermissions row remains an immutable baseline.
+                var historicalDecision = await _db.RolePermissionHistory
+                    .Where(p => p.RoleName == role && p.FeatureKey == permission)
+                    .OrderByDescending(p => p.Id)
+                    .Select(p => (bool?)p.IsAllowed)
+                    .FirstOrDefaultAsync();
+
+                if (historicalDecision.HasValue)
+                    return historicalDecision.Value;
+            }
+
+            // Fall back to the existing role-permission baseline.
             var isAllowed = await _db.RolePermissions
                 .Where(p => p.RoleName == role && p.FeatureKey == permission)
                 .Select(p => (bool?)p.IsAllowed)

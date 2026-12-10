@@ -6,8 +6,28 @@ namespace ServiceCore.Models
     {
         public int Id { get; set; }
         public string? FileName { get; set; }
+
+        /// <summary>
+        /// Relative web path (/uploads/...) for legacy files, or
+        /// full UNC path (\\FS-SERVER\WData\...) for files stored via the new pipeline.
+        /// </summary>
         public string? FilePath { get; set; }
-        public DateTime UploadedAt { get; set; } = DateTime.Now;
+
+        /// <summary>File size in bytes. 0 for legacy records.</summary>
+        public long FileSize { get; set; }
+
+        /// <summary>
+        /// Ready (default / legacy), Uploading, Merging, Moving, Error
+        /// </summary>
+        public string Status { get; set; } = "Ready";
+
+        /// <summary>
+        /// Links to the upload session while the file is in transit.
+        /// NULL once the file has reached shared storage (Status = Ready).
+        /// </summary>
+        public string? UploadSessionId { get; set; }
+
+        public DateTime UploadedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
 
         public int ProjectTaskId { get; set; }
         public ProjectTask? ProjectTask { get; set; }

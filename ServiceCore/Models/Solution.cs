@@ -32,7 +32,7 @@ namespace ServiceCore.Models
         public User? Creator { get; set; }
 
         [DataType(DataType.DateTime)]
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
 
         [DataType(DataType.Date)]
         public DateTime? ReviewDate { get; set; }
@@ -41,5 +41,9 @@ namespace ServiceCore.Models
         public DateTime? ExpiryDate { get; set; }
 
         public ICollection<SolutionAttachment> Attachments { get; set; } = new List<SolutionAttachment>();
+
+        public int? LocationId { get; set; }
+        public Location? Location { get; set; }
     }
 }
+

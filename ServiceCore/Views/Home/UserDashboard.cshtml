@@ -1,0 +1,194 @@
+@{
+    ViewData["Title"] = "User Dashboard";
+    var recentTickets = (List<ServiceCore.Models.Ticket>)ViewBag.RecentTickets;
+    var recentSolutions = (List<ServiceCore.Models.Solution>)ViewBag.RecentSolutions;
+    var userName = User.Identity?.Name ?? "User";
+}
+
+<div class="user-dashboard py-4">
+    <!-- Header Section -->
+    <div class="row align-items-center mb-5 no-print">
+        <div class="col-md-8">
+            <h1 class="display-5 fw-bold mb-1">@Localizer["Welcome back,"], <span class="text-primary">@userName</span>!</h1>
+            <p class="text-muted fs-5">@Localizer["Here's what's happening with your requests today."]</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <secure-content asp-authorize="@ServiceCore.Constants.Permissions.Tickets_Create">
+            <a href="~/Tickets/Create" class="btn btn-primary btn-lg shadow-sm rounded-pill px-4">
+                <i class="bi bi-plus-lg me-2"></i> @Localizer["Create New Ticket"]
+            </a>
+            </secure-content>
+        </div>
+    </div>
+
+    <!-- Metrics row -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-gradient-blue text-white p-2">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="bg-white bg-opacity-25 rounded-circle p-3">
+                            <i class="bi bi-ticket-detailed fs-3"></i>
+                        </div>
+                        <div class="text-end">
+                            <div class="h2 fw-bold mb-0">@ViewBag.MyOpenTickets</div>
+                            <div class="small opacity-75">@Localizer["Open Tickets"]</div>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-2 border-top border-white border-opacity-10 small">
+                        <i class="bi bi-arrow-right-circle me-1"></i> @Localizer["View all"] @ViewBag.MyTotalTickets @Localizer["tickets"]
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-white p-2">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="bg-success-subtle text-success rounded-circle p-3">
+                            <i class="bi bi-laptop fs-3"></i>
+                        </div>
+                        <div class="text-end">
+                            <div class="h2 fw-bold mb-0 text-dark">@ViewBag.MyAssets</div>
+                            <div class="small text-muted">@Localizer["Assigned Assets"]</div>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-2 border-top border-light small text-muted">
+                        <i class="bi bi-shield-check me-1 text-success"></i> @Localizer["System health: Optimal"]
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-white p-2" style="cursor: pointer;" onclick="window.location.href='/Tasks'">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="bg-warning-subtle text-warning rounded-circle p-3">
+                            <i class="bi bi-list-check fs-3"></i>
+                        </div>
+                        <div class="text-end">
+                            <div class="h2 fw-bold mb-0 text-dark">@ViewBag.MyTasks</div>
+                            <div class="small text-muted">@Localizer["Pending Tasks"]</div>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-2 border-top border-light small text-muted">
+                        <i class="bi bi-calendar-event me-1"></i> @Localizer["Check your latest project updates"]
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recent Tickets -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 text-dark">@Localizer["Recent Tickets"]</h5>
+                    <a href="~/Tickets" class="btn btn-sm btn-light rounded-pill">@Localizer["View All"]</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light text-muted small text-uppercase">
+                                <tr>
+                                    <th class="ps-4 border-0">@Localizer["ID & Subject"]</th>
+                                    <th class="border-0">@Localizer["Status"]</th>
+                                    <th class="border-0">@Localizer["Priority"]</th>
+                                    <th class="pe-4 border-0">@Localizer["Date"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (recentTickets != null && recentTickets.Any())
+                                {
+                                    foreach (var ticket in recentTickets)
+                                    {
+                                        <tr style="cursor: pointer;" onclick="window.location.href='/Tickets/Details/@ticket.Id'">
+                                            <td class="ps-4">
+                                                <div class="fw-bold text-dark">#@ticket.Id</div>
+                                                <div class="text-muted small text-truncate" style="max-width: 250px;">@ticket.Subject</div>
+                                            </td>
+                                            <td>
+                                                @{
+                                                    var statusClass = ticket.Status?.Name == "Closed" ? "bg-secondary" : 
+                                                                     ticket.Status?.Name == "In Progress" ? "bg-primary" : "bg-warning text-dark";
+                                                }
+                                                <span class="badge @statusClass rounded-pill px-3">@ticket.Status?.Name</span>
+                                            </td>
+                                            <td>
+                                                @{
+                                                    var priorityClass = ticket.Priority?.Name == "High" ? "text-danger" : 
+                                                                       ticket.Priority?.Name == "Normal" ? "text-info" : "text-success";
+                                                }
+                                                <i class="bi bi-circle-fill me-1 @priorityClass" style="font-size: 0.6rem;"></i> @ticket.Priority?.Name
+                                            </td>
+                                            <td class="pe-4 text-muted small">@ticket.CreatedAt.ToString("MMM dd")</td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center py-5 text-muted">
+                                            <i class="bi bi-emoji-smile fs-1 d-block mb-2 opacity-25"></i>
+                                            @Localizer["No tickets found. Need help? Create a new ticket!"]
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resources & Help -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="fw-bold mb-0 text-dark">@Localizer["Knowledge Base"]</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        @if (recentSolutions != null && recentSolutions.Any())
+                        {
+                            foreach (var sol in recentSolutions)
+                            {
+                                <a href="~/Solutions/Details/@sol.Id" class="list-group-item list-group-item-action border-0 px-0 py-3">
+                                    <div class="d-flex w-100 justify-content-between align-items-start">
+                                        <h6 class="mb-1 fw-bold text-dark text-truncate" style="max-width: 90%;">@sol.Title</h6>
+                                    </div>
+                                    <p class="mb-1 small text-muted text-truncate">@sol.Topic?.Name</p>
+                                </a>
+                            }
+                        }
+                    </div>
+                    <div class="d-grid mt-4">
+                        <a href="~/Solutions" class="btn btn-outline-primary rounded-pill">
+                            <i class="bi bi-search me-2"></i> @Localizer["Search Solutions"]
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-gradient-blue {
+        background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+    }
+    .user-dashboard .card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .user-dashboard .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 1rem 3rem rgba(0,0,0,.1) !important;
+    }
+    .user-dashboard .table tr {
+        transition: background-color 0.2s ease;
+    }
+    .user-dashboard .table tr:hover {
+        background-color: rgba(13, 110, 253, 0.03);
+    }
+</style>

@@ -19,9 +19,10 @@ namespace ServiceCore.Models
         public string FilePath { get; set; } = string.Empty;
 
         [DataType(DataType.DateTime)]
-        public DateTime UploadedAt { get; set; } = DateTime.Now;
+        public DateTime UploadedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
 
         public int UserId { get; set; }
         public User? User { get; set; }
     }
 }
+

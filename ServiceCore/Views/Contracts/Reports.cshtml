@@ -1,104 +1,547 @@
 @model List<ServiceCore.Models.Contract>
 @{
-    ViewData["Title"] = "Contract Reports";
+    ViewData["Title"] = "Contracts Report";
+    var fromDateStr = ViewBag.FromDate as string;
+    var toDateStr = ViewBag.ToDate as string;
+    var selectedStatus = ViewBag.Status as string;
+    var selectedTxStatus = ViewBag.TxStatus as string;
+    var selectedTypeId = ViewBag.ContractTypeId as int?;
+    var selectedVendorId = ViewBag.VendorId as int?;
+    var totalReportValueEgp = (decimal)(ViewBag.TotalReportValueEgp ?? 0m);
+    var totalPaymentsEgp = (decimal)(ViewBag.TotalPaymentsEgp ?? 0m);
+    var paidPaymentsEgp = (decimal)(ViewBag.PaidPaymentsEgp ?? 0m);
+    var pendingPaymentsEgp = (decimal)(ViewBag.PendingPaymentsEgp ?? 0m);
+    var activeCount = (int)(ViewBag.ActiveCount ?? 0);
+    var expiredCount = (int)(ViewBag.ExpiredCount ?? 0);
+    var rates = (Dictionary<string, decimal>)(ViewBag.Rates ?? new Dictionary<string, decimal>());
+    var vendors = ViewBag.Vendors as List<ServiceCore.Models.Vendor> ?? new();
+    var contractTypes = ViewBag.ContractTypes as List<ServiceCore.Models.ContractType> ?? new();
+
+    var paymentTransactions = ViewBag.PaymentTransactions as List<ServiceCore.Models.ContractPaymentTransaction> ?? new();
+    var txTotalCount = (int)(ViewBag.TxTotalCount ?? paymentTransactions.Count);
+    var txPaidCount = (int)(ViewBag.TxPaidCount ?? paymentTransactions.Count(t => t.Status == "Paid"));
+    var txPendingCount = (int)(ViewBag.TxPendingCount ?? paymentTransactions.Count(t => t.Status != "Paid"));
+    var txTotalEgp = (decimal)(ViewBag.TxTotalEgp ?? paymentTransactions.Sum(t => t.EgpAmount));
+    var txPaidEgp = (decimal)(ViewBag.TxPaidEgp ?? paymentTransactions.Where(t => t.Status == "Paid").Sum(t => t.EgpAmount));
+    var txPendingEgp = (decimal)(ViewBag.TxPendingEgp ?? paymentTransactions.Where(t => t.Status != "Paid").Sum(t => t.EgpAmount));
+
+    string CurrencySymbol(string? cur) => cur switch {
+        "USD" => "$", "EUR" => "€", "GBP" => "£", "SAR" => "﷼", "AED" => "د.إ", _ => "EGP "
+    };
+
+    string StatusBadgeClass(string? s) => s switch {
+        "Active" => "bg-success-subtle text-success",
+        "Expired" => "bg-danger-subtle text-danger",
+        "Terminated" => "bg-dark text-light",
+        "Draft" => "bg-secondary-subtle text-secondary",
+        "Pending Approval" => "bg-warning-subtle text-warning",
+        _ => "bg-info-subtle text-info"
+    };
+
+    string PaymentStatusBadge(ServiceCore.Models.Contract c) {
+        var latestRn = c.Renewals?.OrderByDescending(r => r.RenewedAt).FirstOrDefault();
+        if (latestRn != null) {
+            if (latestRn.IsPaid) {
+                var amt = latestRn.PaidAmount > 0 ? latestRn.PaidAmount : latestRn.NewTotalCost;
+                var pType = !string.IsNullOrWhiteSpace(latestRn.PaymentType) ? $" ({latestRn.PaymentType})" : "";
+                return $"<span class='badge bg-success-subtle text-success'><i class='bi bi-check-circle-fill me-1'></i>Paid: {c.Currency} {amt:N2}{pType}</span>";
+            }
+            return "<span class='badge bg-warning-subtle text-warning'>Unpaid</span>";
+        }
+
+        if (c.Payments != null && c.Payments.Any()) {
+            var paid = c.Payments.Count(p => p.Status == "Paid");
+            var total = c.Payments.Count;
+            if (paid == total) return "<span class='badge bg-success-subtle text-success'>All Paid</span>";
+            if (paid == 0) return "<span class='badge bg-danger-subtle text-danger'>Unpaid</span>";
+            return $"<span class='badge bg-warning-subtle text-warning'>{paid}/{total} Paid</span>";
+        }
+        if (c.IsPaid) {
+            return "<span class='badge bg-success-subtle text-success'><i class='bi bi-check-circle-fill me-1'></i>Paid</span>";
+        }
+        return "<span class='badge bg-secondary-subtle text-secondary'>Unpaid</span>";
+    }
+
+    decimal GetContractVal(ServiceCore.Models.Contract c) {
+        var latestRn = c.Renewals?.OrderByDescending(r => r.RenewedAt).FirstOrDefault();
+        decimal baseVal = latestRn != null ? latestRn.NewTotalCost : c.Value;
+        decimal extraVal = c.ExtraLimits?.Where(el => el.ContractRenewalId == null).Sum(el => el.Price) ?? c.ExtraSubscriptionPrice;
+        return baseVal + extraVal;
+    }
+
+    decimal GetEgpEquiv(ServiceCore.Models.Contract c) {
+        decimal val = GetContractVal(c);
+        return val * (rates.TryGetValue(c.Currency ?? "EGP", out var r) ? r : 1m);
+    }
 }
 
 <div class="content">
-    <div class="mb-5">
-        <h1 class="display-6 fw-bold mb-1">Analytics & Reporting</h1>
-        <p class="text-muted">Financial performance and compliance metrics for all contracts.</p>
+    <!-- Page Header -->
+    <div class="mb-4 d-flex justify-content-between align-items-end flex-wrap gap-2 no-print">
+        <div>
+            <h1 class="display-6 fw-bold mb-1"><i class="bi bi-bar-chart-line me-2 text-primary"></i>@Localizer["Contracts Report"]</h1>
+            <p class="text-muted mb-0">@Localizer["Filter and analyze contracts by date range, status, type, and vendor."]</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-action="ExportReportExcel"
+               asp-route-fromDate="@fromDateStr"
+               asp-route-toDate="@toDateStr"
+               asp-route-status="@selectedStatus"
+               asp-route-contractTypeId="@selectedTypeId"
+               asp-route-vendorId="@selectedVendorId"
+               asp-route-txStatus="@selectedTxStatus"
+               class="btn btn-outline-success shadow-sm">
+                <i class="bi bi-file-earmark-spreadsheet me-2"></i>@Localizer["Export Excel"]
+            </a>
+            <a asp-action="ReportPrint"
+               asp-route-fromDate="@fromDateStr"
+               asp-route-toDate="@toDateStr"
+               asp-route-status="@selectedStatus"
+               asp-route-contractTypeId="@selectedTypeId"
+               asp-route-vendorId="@selectedVendorId"
+               asp-route-txStatus="@selectedTxStatus"
+               target="_blank"
+               class="btn btn-outline-secondary shadow-sm">
+                <i class="bi bi-printer me-2"></i>@Localizer["Print PDF"]
+            </a>
+            <a asp-action="Index" class="btn btn-outline-primary shadow-sm">
+                <i class="bi bi-arrow-left me-2"></i>@Localizer["Dashboard"]
+            </a>
+        </div>
     </div>
 
-    <!-- Quick Cards -->
-    <div class="row g-4 mb-5">
-        <div class="col-md-3">
-            <div class="card glass border-0 shadow-sm p-3">
-                <div class="smaller-2 fw-700 text-muted uppercase mb-1">Active Value</div>
-                <h3 class="fw-bold text-success">@(((decimal)ViewBag.TotalActiveValue).ToString("C"))</h3>
+    <!-- Filter Card -->
+    <div class="card glass border-0 shadow-sm mb-4 no-print">
+        <div class="card-body p-4">
+            <form method="get" asp-action="Reports" class="row g-3 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label fw-600 smaller-1 text-muted text-uppercase">@Localizer["From Date"]</label>
+                    <input type="date" name="fromDate" value="@fromDateStr" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-600 smaller-1 text-muted text-uppercase">@Localizer["To Date"]</label>
+                    <input type="date" name="toDate" value="@toDateStr" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-600 smaller-1 text-muted text-uppercase">@Localizer["Contract Status"]</label>
+                    <select name="status" class="form-select">
+                        <option value="">@Localizer["All Statuses"]</option>
+                        @foreach (var s in new[] { "Active", "Expiring Soon", "Expired", "Terminated", "Draft", "Pending Approval" })
+                        {
+                            if (selectedStatus == s)
+                            {
+                                <option value="@s" selected>@Localizer[s]</option>
+                            }
+                            else
+                            {
+                                <option value="@s">@Localizer[s]</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-600 smaller-1 text-muted text-uppercase">@Localizer["Payment Status"]</label>
+                    <select name="txStatus" class="form-select">
+                        <option value="">@Localizer["All Transactions"]</option>
+                        @if (selectedTxStatus == "Paid")
+                        {
+                            <option value="Paid" selected>@Localizer["Paid Only"]</option>
+                        }
+                        else
+                        {
+                            <option value="Paid">@Localizer["Paid Only"]</option>
+                        }
+                        @if (selectedTxStatus == "Pending")
+                        {
+                            <option value="Pending" selected>@Localizer["Pending Only"]</option>
+                        }
+                        else
+                        {
+                            <option value="Pending">@Localizer["Pending Only"]</option>
+                        }
+                        @if (selectedTxStatus == "Overdue")
+                        {
+                            <option value="Overdue" selected>@Localizer["Overdue Only"]</option>
+                        }
+                        else
+                        {
+                            <option value="Overdue">@Localizer["Overdue Only"]</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-600 smaller-1 text-muted text-uppercase">@Localizer["Contract Type"]</label>
+                    <select name="contractTypeId" class="form-select">
+                        <option value="">@Localizer["All Types"]</option>
+                        @foreach (var t in contractTypes)
+                        {
+                            if (selectedTypeId == t.Id)
+                            {
+                                <option value="@t.Id" selected>@t.Name</option>
+                            }
+                            else
+                            {
+                                <option value="@t.Id">@t.Name</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-600 smaller-1 text-muted text-uppercase">@Localizer["Vendor"]</label>
+                    <select name="vendorId" class="form-select">
+                        <option value="">@Localizer["All Vendors"]</option>
+                        @foreach (var v in vendors)
+                        {
+                            if (selectedVendorId == v.Id)
+                            {
+                                <option value="@v.Id" selected>@v.Name</option>
+                            }
+                            else
+                            {
+                                <option value="@v.Id">@v.Name</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-12 d-flex justify-content-end gap-2">
+                    <a asp-action="Reports" class="btn btn-outline-secondary">
+                        <i class="bi bi-x-lg me-1"></i>@Localizer["Reset"]
+                    </a>
+                    <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                        <i class="bi bi-funnel me-1"></i>@Localizer["Apply Filter"]
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Summary Stats Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card glass border-0 shadow-sm p-3 h-100">
+                <div class="smaller-2 fw-700 text-muted text-uppercase mb-1"><i class="bi bi-files me-1"></i>@Localizer["Total Contracts"]</div>
+                <h3 class="fw-bold mb-0">@Model.Count</h3>
+                <div class="smaller-2 text-muted mt-1">@activeCount @Localizer["active"] / @expiredCount @Localizer["expired"]</div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card glass border-0 shadow-sm p-3">
-                <div class="smaller-2 fw-700 text-muted uppercase mb-1">Pending Approval</div>
-                <h3 class="fw-bold text-warning">@ViewBag.PendingApprovals</h3>
+        <div class="col-6 col-md-3">
+            <div class="card glass border-0 shadow-sm p-3 h-100">
+                <div class="smaller-2 fw-700 text-muted text-uppercase mb-1"><i class="bi bi-cash-coin me-1"></i>@Localizer["Total Value (EGP)"]</div>
+                <h3 class="fw-bold mb-0 text-success">EGP @totalReportValueEgp.ToString("N0")</h3>
+                <div class="smaller-2 text-muted mt-1">@Localizer["Active contracts value"]</div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card glass border-0 shadow-sm p-3">
-                <div class="smaller-2 fw-700 text-muted uppercase mb-1">Expiring < 30 Days</div>
-                <h3 class="fw-bold text-danger">@ViewBag.ExpiringSoon</h3>
+        <div class="col-6 col-md-3">
+            <div class="card glass border-0 shadow-sm p-3 h-100">
+                <div class="smaller-2 fw-700 text-muted text-uppercase mb-1"><i class="bi bi-check-circle me-1"></i>@Localizer["Paid Transactions (EGP)"]</div>
+                <h3 class="fw-bold mb-0 text-primary">EGP @txPaidEgp.ToString("N0")</h3>
+                <div class="smaller-2 text-muted mt-1">@txPaidCount @Localizer["paid transactions"]</div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card glass border-0 shadow-sm p-3">
-                <div class="smaller-2 fw-700 text-muted uppercase mb-1">Total Contracts</div>
-                <h3 class="fw-bold">@Model.Count</h3>
+        <div class="col-6 col-md-3">
+            <div class="card glass border-0 shadow-sm p-3 h-100">
+                <div class="smaller-2 fw-700 text-muted text-uppercase mb-1"><i class="bi bi-hourglass-split me-1"></i>@Localizer["Pending / Due (EGP)"]</div>
+                <h3 class="fw-bold mb-0 text-warning">EGP @txPendingEgp.ToString("N0")</h3>
+                <div class="smaller-2 text-muted mt-1">@txPendingCount @Localizer["pending transactions"]</div>
             </div>
         </div>
     </div>
 
-    <div class="row g-4">
-        <!-- Distribution by Vendor -->
-        <div class="col-md-6">
-            <div class="card glass border-0 shadow-sm p-4">
-                <h6 class="fw-700 mb-4">Cost Distribution by Vendor</h6>
-                <div class="table-responsive">
-                    <table class="table table-sm table-borderless align-middle smaller-1">
-                        <thead>
-                            <tr class="text-muted border-bottom">
-                                <th>VENDOR</th>
-                                <th class="text-end">CONTRACTS</th>
-                                <th class="text-end">TOTAL VALUE</th>
+    <!-- Contracts Table -->
+    <div class="card glass border-0 shadow-lg overflow-hidden">
+        <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+            <h5 class="fw-700 mb-0"><i class="bi bi-table me-2"></i>@Localizer["Contracts"]</h5>
+            <span class="badge bg-primary-subtle text-primary px-3">@Model.Count @Localizer["records"]</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 smaller-1">
+                    <thead class="bg-light text-muted smaller-2 fw-700">
+                        <tr>
+                            <th class="ps-4">#</th>
+                            <th>@Localizer["Type"]</th>
+                            <th>@Localizer["Contract Name"]</th>
+                            <th>@Localizer["Vendor"]</th>
+                            <th>@Localizer["Currency"]</th>
+                            <th class="text-end">@Localizer["Value"]</th>
+                            <th class="text-end">@Localizer["EGP Equiv."]</th>
+                            <th>@Localizer["Start Date"]</th>
+                            <th>@Localizer["End Date"]</th>
+                            <th class="text-center">@Localizer["Duration"]</th>
+                            <th class="text-center">@Localizer["Status"]</th>
+                            <th class="text-center">@Localizer["Payments"]</th>
+                            <th class="text-center pe-4">@Localizer["Action"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="13" class="text-center py-5 text-muted">
+                                    <i class="bi bi-search fs-3 d-block mb-2 opacity-25"></i>
+                                    @Localizer["No contracts found for the selected filters."]
+                                </td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var g in Model.GroupBy(c => c.Vendor?.Name ?? "Unknown").OrderByDescending(g => g.Sum(c => c.Value)))
-                            {
-                                <tr>
-                                    <td class="fw-600">@g.Key</td>
-                                    <td class="text-end">@g.Count()</td>
-                                    <td class="text-end fw-700">@g.Sum(c => c.Value).ToString("C")</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
+                        }
+                        @{int rowNum = 1;}
+                        @foreach (var c in Model)
+                        {
+                            var daysLeft = (c.EndDate - ServiceCore.Helpers.CairoTime.Now).Days;
+                            var duration = (c.EndDate - c.StartDate).Days;
+                            var egpEquiv = GetEgpEquiv(c);
+                            <tr class="@(c.Status == "Active" && daysLeft <= 30 ? "table-warning bg-opacity-25" : "")">
+                                <td class="ps-4 fw-600 text-muted">@rowNum</td>
+                                <td>
+                                    <span class="badge bg-primary-subtle text-primary smaller-2 px-2">@(c.ContractType?.Name ?? "—")</span>
+                                </td>
+                                <td>
+                                    <div class="fw-700">@c.Name</div>
+                                    <div class="smaller-2 text-muted">#@c.Number</div>
+                                </td>
+                                <td><div class="fw-600">@(c.Vendor?.Name ?? "—")</div></td>
+                                <td><span class="badge bg-secondary-subtle text-secondary">@(c.Currency ?? "EGP")</span></td>
+                                <td class="text-end">
+                                    @{
+                                        var rRn = c.Renewals?.OrderByDescending(r => r.RenewedAt).FirstOrDefault();
+                                        decimal rBase = rRn != null ? rRn.NewTotalCost : c.Value;
+                                        decimal rExtra = c.ExtraLimits?.Where(el => el.ContractRenewalId == null).Sum(el => el.Price) ?? c.ExtraSubscriptionPrice;
+                                        decimal rTotal = rBase + rExtra;
+                                    }
+                                    <div class="fw-700">@rTotal.ToString("N2")</div>
+                                    @if (c.CanPurchaseExtraSubscription && rExtra > 0)
+                                    {
+                                        <div class="smaller-2 text-success">+@rExtra.ToString("N2") extra</div>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    @if (c.Currency != "EGP")
+                                    {
+                                        <div class="fw-600">EGP @egpEquiv.ToString("N0")</div>
+                                    }
+                                    else
+                                    {
+                                        <div class="text-muted">—</div>
+                                    }
+                                </td>
+                                <td class="smaller-1">@c.StartDate.ToString("dd MMM yyyy")</td>
+                                <td class="smaller-1">
+                                    <div>@c.EndDate.ToString("dd MMM yyyy")</div>
+                                    @if (c.Status == "Active" && daysLeft <= 30)
+                                    {
+                                        <span class="badge bg-warning text-dark smaller-2">@daysLeft d left</span>
+                                    }
+                                </td>
+                                <td class="text-center smaller-1 text-muted">@duration d</td>
+                                <td class="text-center">
+                                    <span class="badge @StatusBadgeClass(c.Status) smaller-2 px-2">@Localizer[c.Status ?? "Unknown"]</span>
+                                </td>
+                                <td class="text-center">@Html.Raw(PaymentStatusBadge(c))</td>
+                                <td class="text-center pe-4">
+                                    <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-action" title="@Localizer["View Details"]">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            rowNum++;
+                        }
+                    </tbody>
+                    @if (Model.Any())
+                    {
+                        <tfoot class="bg-light fw-700 border-top">
+                            <tr>
+                                <td colspan="6" class="ps-4 py-3">@Localizer["TOTAL"] — @Model.Count @Localizer["Contracts"]</td>
+                                <td class="text-end py-3 text-success">EGP @totalReportValueEgp.ToString("N0")</td>
+                                <td colspan="4" class="py-3 ps-3 smaller-1 text-muted">
+                                    <i class="bi bi-check-circle text-success me-1"></i>@Localizer["Paid"]: EGP @paidPaymentsEgp.ToString("N0") &nbsp;
+                                    <i class="bi bi-hourglass-split text-warning me-1"></i>@Localizer["Pending"]: EGP @pendingPaymentsEgp.ToString("N0")
+                                </td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    }
+                </table>
             </div>
         </div>
+    </div>
 
-        <!-- Distribution by Type -->
-        <div class="col-md-6">
-            <div class="card glass border-0 shadow-sm p-4">
-                <h6 class="fw-700 mb-4">Contracts by Type</h6>
-                <div class="table-responsive">
-                    <table class="table table-sm table-borderless align-middle smaller-1">
-                        <thead>
-                            <tr class="text-muted border-bottom">
-                                <th>TYPE</th>
-                                <th class="text-end">COUNT</th>
-                                <th class="text-end">PERCENTAGE</th>
+    <!-- Contract Payment Transactions & Invoices Section -->
+    <div class="card glass border-0 shadow-lg overflow-hidden mt-4">
+        <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h5 class="fw-700 mb-0 d-flex align-items-center gap-2">
+                    <i class="bi bi-cash-stack text-success"></i>@Localizer["Contract Payment Transactions & Invoices"]
+                </h5>
+                <span class="text-muted smaller-2">All subscription renewals, extra limits, and contract payments filtered by transaction date</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-success-subtle text-success px-3">@paymentTransactions.Count @Localizer["transactions"]</span>
+                @if (!string.IsNullOrEmpty(selectedTxStatus))
+                {
+                    <span class="badge bg-primary-subtle text-primary">@selectedTxStatus only</span>
+                }
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 smaller-1">
+                    <thead class="bg-light text-muted smaller-2 fw-700">
+                        <tr>
+                            <th class="ps-4">#</th>
+                            <th>@Localizer["Date"]</th>
+                            <th>@Localizer["Contract"]</th>
+                            <th>@Localizer["Vendor"]</th>
+                            <th>@Localizer["Type"]</th>
+                            <th>@Localizer["Description / Title"]</th>
+                            <th>@Localizer["Payment Method"]</th>
+                            <th>@Localizer["Reference"]</th>
+                            <th class="text-end">@Localizer["Amount"]</th>
+                            <th class="text-end">@Localizer["EGP Equiv."]</th>
+                            <th class="text-center">@Localizer["Status"]</th>
+                            <th class="text-center">@Localizer["Invoice"]</th>
+                            <th class="text-center pe-4">@Localizer["Action"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!paymentTransactions.Any())
+                        {
+                            <tr>
+                                <td colspan="13" class="text-center py-5 text-muted">
+                                    <i class="bi bi-wallet2 fs-3 d-block mb-2 opacity-25"></i>
+                                    @Localizer["No payment transactions found for the selected filters."]
+                                </td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @{
-                                var total = Model.Count;
-                            }
-                            @foreach (var g in Model.GroupBy(c => c.ContractType?.Name ?? "General").OrderByDescending(g => g.Count()))
-                            {
-                                <tr>
-                                    <td class="fw-600">@g.Key</td>
-                                    <td class="text-end">@g.Count()</td>
-                                    <td class="text-end">@((g.Count() * 100.0 / (total > 0 ? total : 1)).ToString("N1"))%</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
+                        }
+                        @{int txRowNum = 1;}
+                        @foreach (var tx in paymentTransactions)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-600 text-muted">@txRowNum</td>
+                                <td class="fw-600">@tx.TransactionDate.ToString("dd MMM yyyy")</td>
+                                <td>
+                                    <div class="fw-700">@tx.ContractName</div>
+                                    <div class="smaller-2 text-muted">#@tx.ContractNumber</div>
+                                </td>
+                                <td><div class="fw-600 text-muted">@(tx.VendorName ?? "—")</div></td>
+                                <td>
+                                    @if (tx.TransactionType.Contains("Renewal"))
+                                    {
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle smaller-2">
+                                            <i class="bi bi-arrow-repeat me-1"></i>Renewal
+                                        </span>
+                                    }
+                                    else if (tx.TransactionType.Contains("Extra"))
+                                    {
+                                        <span class="badge bg-info-subtle text-info border border-info-subtle smaller-2">
+                                            <i class="bi bi-plus-circle me-1"></i>Extra Limit
+                                        </span>
+                                    }
+                                    else if (tx.TransactionType.Contains("Initial"))
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary border smaller-2">
+                                            <i class="bi bi-bookmark-check me-1"></i>Initial
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-dark-subtle text-dark border smaller-2">
+                                            <i class="bi bi-credit-card me-1"></i>Installment
+                                        </span>
+                                    }
+                                </td>
+                                <td><strong class="text-dark">@tx.Title</strong></td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(tx.PaymentType))
+                                    {
+                                        <span class="badge bg-light text-dark border border-secondary-subtle smaller-2">
+                                            <i class="bi bi-credit-card-2-front me-1 text-primary"></i>@tx.PaymentType
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted smaller-2">—</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="smaller-2 text-muted font-monospace">@(tx.Reference ?? "—")</span>
+                                </td>
+                                <td class="text-end fw-bold">
+                                    @CurrencySymbol(tx.Currency)@tx.Amount.ToString("N2")
+                                </td>
+                                <td class="text-end fw-600 text-success">
+                                    EGP @tx.EgpAmount.ToString("N0")
+                                </td>
+                                <td class="text-center">
+                                    @if (tx.Status == "Paid")
+                                    {
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle smaller-2">
+                                            <i class="bi bi-check-circle-fill me-1"></i>Paid
+                                        </span>
+                                    }
+                                    else if (tx.Status == "Overdue")
+                                    {
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle smaller-2">
+                                            <i class="bi bi-exclamation-triangle-fill me-1"></i>Overdue
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle smaller-2">
+                                            <i class="bi bi-hourglass-split me-1"></i>Pending
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (tx.AttachmentId.HasValue)
+                                    {
+                                        <a asp-action="ViewAttachment" asp-route-id="@tx.AttachmentId.Value" target="_blank" class="btn btn-sm btn-outline-danger py-0 px-2 smaller-2" title="@(tx.InvoiceFileName ?? "Invoice")">
+                                            <i class="bi bi-file-earmark-pdf"></i>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted smaller-2">—</span>
+                                    }
+                                </td>
+                                <td class="text-center pe-4">
+                                    <a asp-action="Details" asp-route-id="@tx.ContractId" class="btn btn-sm btn-action" title="@Localizer["View Contract"]">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            txRowNum++;
+                        }
+                    </tbody>
+                    @if (paymentTransactions.Any())
+                    {
+                        <tfoot class="bg-light fw-700 border-top">
+                            <tr>
+                                <td colspan="8" class="ps-4 py-3">@Localizer["TOTAL TRANSACTIONS"] — @paymentTransactions.Count @Localizer["Records"]</td>
+                                <td class="text-end py-3"></td>
+                                <td class="text-end py-3 text-success">EGP @paymentTransactions.Sum(t => t.EgpAmount).ToString("N0")</td>
+                                <td colspan="3" class="py-3 ps-3 smaller-1 text-muted">
+                                    <i class="bi bi-check-circle text-success me-1"></i>@Localizer["Paid"]: EGP @paymentTransactions.Where(t => t.Status == "Paid").Sum(t => t.EgpAmount).ToString("N0") &nbsp;
+                                    <i class="bi bi-hourglass-split text-warning me-1"></i>@Localizer["Pending"]: EGP @paymentTransactions.Where(t => t.Status != "Paid").Sum(t => t.EgpAmount).ToString("N0")
+                                </td>
+                            </tr>
+                        </tfoot>
+                    }
+                </table>
+            </div>
+        </div>
+    </div>
+                </table>
             </div>
         </div>
     </div>
 </div>
 
 <style>
-    .uppercase { text-transform: uppercase; }
+    .icon-box { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+    .btn-action { width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: rgba(0,0,0,0.03); margin: 0 2px; }
+    .btn-action:hover { background: var(--sc-primary); color: white; }
+    @@media print {
+        .no-print { display: none !important; }
+        .card { box-shadow: none !important; border: 1px solid #dee2e6 !important; }
+        body { font-size: 10px; }
+    }
 </style>

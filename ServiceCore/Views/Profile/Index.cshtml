@@ -11,7 +11,7 @@
                 <div class="card-body p-0">
                     <div class="bg-primary p-5 text-white position-relative">
                         <div class="d-flex align-items-center gap-4">
-                            <div class="avatar-lg bg-white text-primary rounded-circle d-flex align-items-center justify-content-center fs-1 fw-bold border border-4 border-primary-subtle shadow" style="width: 100px; height: 100px;">
+                            <div class="avatar-lg bg-body text-primary rounded-circle d-flex align-items-center justify-content-center fs-1 fw-bold border border-4 border-primary-subtle shadow" style="width: 100px; height: 100px;">
                                 @(Model.Name?.Substring(0, Math.Min(2, Model.Name.Length)).ToUpper() ?? "U")
                             </div>
                             <div>
@@ -69,7 +69,7 @@
                 <div class="col-md-8">
                     <div class="row g-4 mb-4">
                         <div class="col-sm-6">
-                            <div class="card shadow-sm border-0 p-4 h-100 bg-white">
+                            <div class="card shadow-sm border-0 p-4 h-100">
                                 <div class="d-flex align-items-center gap-3">
                                     <div class="bg-primary-subtle p-3 rounded-3">
                                         <i class="bi bi-ticket-perforated text-primary fs-3"></i>
@@ -82,7 +82,7 @@
                             </div>
                         </div>
                         <div class="col-sm-6">
-                            <div class="card shadow-sm border-0 p-4 h-100 bg-white">
+                            <div class="card shadow-sm border-0 p-4 h-100">
                                 <div class="d-flex align-items-center gap-3">
                                     <div class="bg-success-subtle p-3 rounded-3">
                                         <i class="bi bi-check2-circle text-success fs-3"></i>
@@ -99,7 +99,7 @@
                     <div class="row g-4">
                         <div class="col-md-6">
                             <div class="card shadow-sm border-0 h-100">
-                                <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+                                <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
                                     <h5 class="fw-bold mb-0">Assigned Equipment</h5>
                                 </div>
                                 <div class="card-body p-4">
@@ -108,9 +108,9 @@
                                         <div class="list-group list-group-flush gap-2">
                                             @foreach (var asset in Model.Assets)
                                             {
-                                                <div class="list-group-item border rounded-3 p-3 bg-light-subtle">
+                                                <div class="list-group-item border rounded-3 p-3 bg-body-tertiary">
                                                     <div class="d-flex align-items-center gap-3">
-                                                        <div class="bg-white p-2 rounded-2 shadow-sm">
+                                                        <div class="bg-body p-2 rounded-2 shadow-sm">
                                                             <i class="bi bi-laptop fs-4 text-primary"></i>
                                                         </div>
                                                         <div>
@@ -134,7 +134,7 @@
                         </div>
                         <div class="col-md-6">
                             <div class="card shadow-sm border-0 h-100">
-                                <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+                                <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
                                     <h5 class="fw-bold mb-0">Recent Activity</h5>
                                 </div>
                                 <div class="card-body p-4">

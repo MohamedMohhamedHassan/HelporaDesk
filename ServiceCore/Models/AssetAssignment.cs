@@ -17,7 +17,7 @@ namespace ServiceCore.Models
         public Department? Department { get; set; }
 
         [Required]
-        public DateTime AssignedDate { get; set; } = DateTime.UtcNow;
+        public DateTime AssignedDate { get; set; } = ServiceCore.Helpers.CairoTime.Now;
 
         public DateTime? ReturnDate { get; set; }
 
@@ -27,3 +27,4 @@ namespace ServiceCore.Models
         public string? Notes { get; set; }
     }
 }
+

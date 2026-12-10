@@ -1,0 +1,179 @@
+@model ServiceCore.Models.MonitoringLog
+
+@{
+    var log = Model;
+    var isViolation = log.Severity == "Violation" || log.LogType == "Alert" ||
+                     log.Content.ToLower().Contains("powershell") ||
+                     log.Content.ToLower().Contains("cmd.exe");
+    var isWarning = log.Content.Contains("Settings") || log.Content.Contains("Registry");
+    var isFile = log.LogType == "FileSystem";
+    var isAI = log.LogType == "AI_Usage";
+    var isAdAudit = log.LogType == "AD_Audit";
+
+    var rowClass = isViolation ? "violation" : isFile ? "file-change" : isAI ? "ai-usage" : isAdAudit ? "warning" : isWarning ? "warning" : "";
+
+    // Parse metadata
+    var fullPath = "";
+    var snippet = "";
+    var fileUser = "";
+    var fileAction = "";
+    var activeWindow = "";
+    var adCategory = "";
+    var adActor = "";
+    var adTarget = "";
+    var adSourceIp = "";
+    var adWorkstation = "";
+    var adLogonType = "";
+    var adDomainController = "";
+    if (!string.IsNullOrEmpty(log.Metadata))
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(log.Metadata);
+            fullPath = doc.RootElement.TryGetProperty("FullPath", out var fp) ? fp.GetString() ?? "" : "";
+            snippet = doc.RootElement.TryGetProperty("Snippet", out var s) ? s.GetString() ?? "" : "";
+            fileUser = doc.RootElement.TryGetProperty("User", out var u) ? u.GetString() ?? "" : "";
+            fileAction = doc.RootElement.TryGetProperty("Action", out var a) ? a.GetString() ?? "" : "";
+            activeWindow = doc.RootElement.TryGetProperty("ActiveWindow", out var aw) ? aw.GetString() ?? "" : "";
+            adCategory = doc.RootElement.TryGetProperty("Category", out var cat) ? cat.GetString() ?? "" : "";
+            adActor = doc.RootElement.TryGetProperty("Actor", out var actor) ? actor.GetString() ?? "" : "";
+            adTarget = doc.RootElement.TryGetProperty("TargetAccount", out var target) ? target.GetString() ?? "" : "";
+            adSourceIp = doc.RootElement.TryGetProperty("SourceIpAddress", out var ip) ? ip.GetString() ?? "" : "";
+            adWorkstation = doc.RootElement.TryGetProperty("WorkstationName", out var ws) ? ws.GetString() ?? "" : "";
+            adLogonType = doc.RootElement.TryGetProperty("LogonType", out var lt) ? lt.GetString() ?? "" : "";
+            adDomainController = doc.RootElement.TryGetProperty("DomainController", out var dc) ? dc.GetString() ?? "" : "";
+        }
+        catch { }
+    }
+
+    // Icon logic
+    var icon = "bi-activity text-success";
+    if (isFile) icon = "bi-folder2-open text-info";
+    else if (isViolation) icon = "bi-shield-exclamation text-danger";
+    else if (isAI) icon = "bi-robot text-purple";
+    else if (isAdAudit) icon = "bi-diagram-3-fill text-success";
+    else if (log.LogType == "Window") icon = "bi-window-stack text-warning";
+
+    // Action icon for file events
+    var actionIcon = "bi-pencil-square";
+    if (fileAction == "Created") actionIcon = "bi-plus-circle-fill";
+    else if (fileAction == "Deleted") actionIcon = "bi-trash3-fill";
+    else if (fileAction == "Modified") actionIcon = "bi-pencil-square";
+}
+
+<div class="activity-row p-3 @rowClass">
+    <div class="row align-items-start">
+        <!-- Timestamp -->
+        <div class="col-md-2 col-lg-1">
+            <div class="text-muted x-small">@log.Timestamp.ToLocalTime().ToString("HH:mm:ss")</div>
+            <div class="text-info x-small fw-bold">@log.Timestamp.ToLocalTime().ToString("MMM dd")</div>
+        </div>
+
+        <!-- Agent & User -->
+        <div class="col-md-3 col-lg-2">
+            <div class="d-flex align-items-center">
+                <i class="bi @icon me-2 fs-5"></i>
+                <div>
+                    <div class="small fw-bold text-white">@(log.Agent?.DeviceName ?? "Unknown")</div>
+                    <div class="text-muted x-small">@(log.Agent?.SystemUser ?? "System")</div>
+                </div>
+            </div>
+            @if (!string.IsNullOrEmpty(fileUser))
+            {
+                <div class="mt-1">
+                    <span class="user-badge"><i class="bi bi-person-fill me-1"></i>@fileUser</span>
+                </div>
+            }
+        </div>
+
+        <!-- Content -->
+        <div class="col-md-5 col-lg-7">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="small text-white-50">@log.LogType</span>
+                @if (isFile && !string.IsNullOrEmpty(fileAction))
+                {
+                    <span class="severity-pill @(fileAction == "Deleted" ? "bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25" : fileAction == "Created" ? "bg-success bg-opacity-10 text-success border border-success border-opacity-25" : "bg-info bg-opacity-10 text-info border border-info border-opacity-25")">
+                        <i class="bi @actionIcon me-1"></i>@fileAction
+                    </span>
+                }
+            </div>
+            <div class="small fw-bold text-white text-truncate" title="@log.Content">
+                @if (isViolation) { <i class="bi bi-exclamation-triangle-fill text-danger me-1"></i> }
+                @if (isAI) { <i class="bi bi-robot me-1" style="color:#a855f7;"></i> }
+                @if (isAdAudit) { <i class="bi bi-diagram-3-fill text-success me-1"></i> }
+                @log.Content
+            </div>
+
+            @if (isAdAudit)
+            {
+                <div class="meta-detail mt-1">
+                    @if (!string.IsNullOrEmpty(adCategory)) { <span><span class="label">Event:</span> @adCategory</span> }
+                    @if (!string.IsNullOrEmpty(adTarget)) { <span class="ms-2"><span class="label">Target:</span> @adTarget</span> }
+                    @if (!string.IsNullOrEmpty(adActor)) { <span class="ms-2"><span class="label">Actor:</span> @adActor</span> }
+                </div>
+                <div class="meta-detail text-truncate">
+                    @if (!string.IsNullOrEmpty(adSourceIp)) { <span><span class="label">IP:</span> @adSourceIp</span> }
+                    @if (!string.IsNullOrEmpty(adWorkstation)) { <span class="ms-2"><span class="label">Workstation:</span> @adWorkstation</span> }
+                    @if (!string.IsNullOrEmpty(adLogonType)) { <span class="ms-2"><span class="label">Logon:</span> @adLogonType</span> }
+                    @if (!string.IsNullOrEmpty(adDomainController)) { <span class="ms-2"><span class="label">DC:</span> @adDomainController</span> }
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(fullPath))
+            {
+                <div class="meta-detail mt-1 text-truncate" title="@fullPath">
+                    <span class="label">Path:</span> @fullPath
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(activeWindow) && activeWindow != "Unknown")
+            {
+                <div class="meta-detail text-truncate" title="@activeWindow">
+                    <span class="label">Window:</span> @activeWindow
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(snippet))
+            {
+                <div class="mt-1">
+                    <button class="btn btn-link p-0 x-small text-info text-decoration-none" type="button" data-bs-toggle="collapse" data-bs-target="#meta-@log.Id">
+                        <i class="bi bi-code-square me-1"></i> View File Content
+                    </button>
+                    <div class="collapse mt-2" id="meta-@log.Id">
+                        <div class="bg-dark p-2 rounded border border-secondary x-small font-monospace shadow-sm">
+                            <div class="snippet-box text-white-50 p-2 bg-black bg-opacity-50 rounded border border-secondary border-opacity-25">@snippet</div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Severity Badge -->
+        <div class="col-md-2 text-end">
+            @if (isViolation)
+            {
+                <span class="severity-pill bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25">Critical</span>
+            }
+            else if (isAI)
+            {
+                <span class="severity-pill border" style="background:rgba(168,85,247,0.1); color:#a855f7; border-color:rgba(168,85,247,0.25)!important;">AI Tool</span>
+            }
+            else if (isAdAudit)
+            {
+                <span class="severity-pill bg-success bg-opacity-10 text-success border border-success border-opacity-25">AD Audit</span>
+            }
+            else if (isFile)
+            {
+                <span class="severity-pill bg-info bg-opacity-10 text-info border border-info border-opacity-25">File Change</span>
+            }
+            else if (isWarning)
+            {
+                <span class="severity-pill bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25">Warning</span>
+            }
+            else
+            {
+                <span class="severity-pill bg-success bg-opacity-10 text-success border border-success border-opacity-25">Normal</span>
+            }
+        </div>
+    </div>
+</div>

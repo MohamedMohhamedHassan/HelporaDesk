@@ -56,7 +56,7 @@ namespace ServiceCore.Models
         
         public string? ClosureNotes { get; set; }
 
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
         public DateTime? UpdatedAt { get; set; }
         public DateTime? ClosedAt { get; set; }
 
@@ -65,6 +65,9 @@ namespace ServiceCore.Models
         public ICollection<ChangeTask> Tasks { get; set; } = new List<ChangeTask>();
         public ICollection<ChangeActivity> Activities { get; set; } = new List<ChangeActivity>();
         public ICollection<ChangeAsset> LinkedAssets { get; set; } = new List<ChangeAsset>();
+
+        public int? LocationId { get; set; }
+        public Location? Location { get; set; }
     }
 
     public class ChangeApproval
@@ -82,7 +85,7 @@ namespace ServiceCore.Models
         public string Status { get; set; } = "Pending";
         public string? Comments { get; set; }
         public DateTime? ActionedAt { get; set; }
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
     }
 
     public class ChangeTask
@@ -104,7 +107,7 @@ namespace ServiceCore.Models
         
         public DateTime? DueDate { get; set; }
         public DateTime? CompletedAt { get; set; }
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
     }
 
     public class ChangeActivity
@@ -120,7 +123,7 @@ namespace ServiceCore.Models
 
         public string Action { get; set; } = string.Empty;
         public string Details { get; set; } = string.Empty;
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
     }
 
     public class ChangeAsset
@@ -134,6 +137,7 @@ namespace ServiceCore.Models
         [ForeignKey("AssetId")]
         public Asset? Asset { get; set; }
 
-        public DateTime LinkedAt { get; set; } = DateTime.Now;
+        public DateTime LinkedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
     }
 }
+

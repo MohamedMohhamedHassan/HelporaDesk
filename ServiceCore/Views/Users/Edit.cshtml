@@ -32,6 +32,13 @@
                             <span asp-validation-for="Email" class="text-danger"></span>
                         </div>
 
+                        <div class="mb-3">
+                            <label asp-for="AdUsername" class="form-label">Domain Username (AD)</label>
+                            <input asp-for="AdUsername" class="form-control" placeholder="e.g. m.hassan" />
+                            <div class="form-text">Used for Active Directory login linkage.</div>
+                            <span asp-validation-for="AdUsername" class="text-danger"></span>
+                        </div>
+
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label asp-for="Role" class="form-label">Role</label>
@@ -50,10 +57,39 @@
                             </div>
                         </div>
 
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Position" class="form-label">Position / Job Title</label>
+                                <input asp-for="Position" class="form-control" placeholder="e.g. Marketing Director" />
+                                <span asp-validation-for="Position" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="PhoneNumber" class="form-label">Phone Number</label>
+                                <input asp-for="PhoneNumber" class="form-control" type="tel" />
+                                <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                            </div>
+                        </div>
+
                         <div class="mb-3">
-                            <label asp-for="PhoneNumber" class="form-label">Phone Number</label>
-                            <input asp-for="PhoneNumber" class="form-control" type="tel" />
-                            <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                            <label asp-for="ReportsToId" class="form-label">Reports To (Org Chart Manager)</label>
+                            @{
+                                var managersList = new SelectList(ViewBag.Managers as IEnumerable<ServiceCore.Models.User> ?? new List<ServiceCore.Models.User>(), "Id", "Name");
+                            }
+                            <select asp-for="ReportsToId" asp-items="managersList" class="form-select">
+                                <option value="">-- Top Level / No Manager --</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="LocationId" class="form-label">Location</label>
+                            @{
+                                var locationsList = new SelectList(ViewBag.Locations as IEnumerable<ServiceCore.Models.Location> ?? new List<ServiceCore.Models.Location>(), "Id", "Name");
+                            }
+                            <select asp-for="LocationId" asp-items="locationsList" class="form-select">
+                                <option value="">-- No Location / All --</option>
+                            </select>
+                            <span asp-validation-for="LocationId" class="text-danger"></span>
                         </div>
 
                         <div class="mb-3">

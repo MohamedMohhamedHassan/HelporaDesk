@@ -1,0 +1,38 @@
+@{
+    ViewData["Title"] = "AI Studio";
+    Layout = "_Layout";
+}
+
+<style>
+    /* Override main content padding so the AI studio fills the area */
+    .content {
+        padding: 0 !important;
+        overflow: hidden;
+    }
+</style>
+
+<div style="width:100%; height:calc(100vh - 60px); position:relative; overflow:hidden;">
+    <iframe
+        src="~/ai-chat/index.html"
+        style="width:100%; height:100%; border:none; display:block;"
+        title="AI Studio — Image Generator"
+        allow="clipboard-write"
+        id="aiChatFrame">
+    </iframe>
+</div>
+
+@section Scripts {
+    <script>
+        // Ensure the iframe fills the available height after topbar
+        function resizeFrame() {
+            const topbar = document.querySelector('.topbar');
+            const frame  = document.getElementById('aiChatFrame');
+            if (topbar && frame) {
+                const topbarH = topbar.offsetHeight;
+                frame.parentElement.style.height = `calc(100vh - ${topbarH}px)`;
+            }
+        }
+        window.addEventListener('resize', resizeFrame);
+        document.addEventListener('DOMContentLoaded', resizeFrame);
+    </script>
+}

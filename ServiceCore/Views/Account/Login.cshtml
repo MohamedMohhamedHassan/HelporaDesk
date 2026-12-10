@@ -1,39 +1,76 @@
 @{
     ViewData["Title"] = "Login";
-    Layout = "_Layout";
+    Layout = null;
 }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Helpora Desk</title>
+    <link rel="icon" type="image/png" href="~/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/servicecore.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/enterprise-polish.css" asp-append-version="true" />
+    <script>
+        (function () {
+            const theme = localStorage.getItem('theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+</head>
+<body class="sc-login-page">
+<main class="sc-login-shell">
+    <div class="sc-login-brand">
+        <h1>Helpora Desk</h1>
+        <p>Welcome back. Please sign in to continue.</p>
+    </div>
+    <div class="card sc-login-card border-0">
+        <div class="card-body">
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger py-2 mb-4" role="alert">@ViewBag.Error</div>
+            }
 
-<div class="container">
-    <div class="row justify-content-center mt-5">
-        <div class="col-md-6 col-lg-4">
-            <div class="card shadow-sm">
-                <div class="card-body p-4">
-                    <h2 class="text-center mb-4">Welcome Back</h2>
-                    
-                    @if (ViewBag.Error != null)
-                    {
-                        <div class="alert alert-danger">@ViewBag.Error</div>
-                    }
-
-                    <form method="post">
-                        <div class="mb-3">
-                            <label for="email" class="form-label">Email Address</label>
-                            <input type="email" class="form-control" id="email" name="email" required autofocus>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="password" class="form-label">Password</label>
-                            <input type="password" class="form-control" id="password" name="password" required>
-                        </div>
-
-                        <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
-
-                        <button type="submit" class="btn btn-primary w-100 mb-3">
-                            <i class="bi bi-box-arrow-in-right"></i> Login
-                        </button>
-                    </form>
+            <form method="post">
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email / Domain Username</label>
+                    <input type="text" class="form-control form-control-lg" id="email" name="email" required autofocus autocomplete="username" aria-required="true">
                 </div>
-            </div>
+
+                <div class="mb-4">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" class="form-control form-control-lg" id="password" name="password" required autocomplete="current-password" aria-required="true">
+                </div>
+
+                <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+
+                <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="rememberMe" name="rememberMe" value="true">
+                        <label class="form-check-label" for="rememberMe">Remember me</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="useAD" name="useAD" value="true">
+                        <label class="form-check-label fw-semibold text-primary" for="useAD">Domain Login (AD)</label>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg w-100">
+                    <i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i> Sign In
+                </button>
+            </form>
         </div>
     </div>
-</div>
+    <div class="sc-login-footer">
+        &copy; 2026 Helpora Desk System
+    </div>
+</main>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/action-loading.js" asp-append-version="true"></script>
+</body>
+</html>

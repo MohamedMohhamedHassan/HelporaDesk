@@ -14,7 +14,7 @@ namespace ServiceCore.Models
         [Required]
         public string FilePath { get; set; } = string.Empty;
 
-        public DateTime UploadedAt { get; set; } = DateTime.Now;
+        public DateTime UploadedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
 
         public int TicketId { get; set; }
         public Ticket? Ticket { get; set; }
@@ -23,3 +23,4 @@ namespace ServiceCore.Models
         public User? User { get; set; }
     }
 }
+

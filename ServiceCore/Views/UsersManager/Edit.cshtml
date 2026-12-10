@@ -1,12 +1,12 @@
 @model ServiceCore.Models.User
 @{
-    ViewData["Title"] = "Edit User";
+    ViewData["Title"] = Localizer["Edit User"];
 }
 
 <div class="content">
     <div class="mb-4">
-        <h1 class="h3 fw-700">Edit User</h1>
-        <p class="text-muted small">Modify profile and access settings for <strong>@Model.Name</strong></p>
+        <h1 class="h3 fw-700">@Localizer["Edit User"]</h1>
+        <p class="text-muted small">@Localizer["Modify profile and access settings for"] <strong>@Model.Name</strong></p>
     </div>
 
     <div class="card glass border-0 shadow-sm" style="max-width: 600px;">
@@ -17,40 +17,98 @@
                 
                 <div class="row g-3">
                     <div class="col-12">
-                        <label class="form-label fw-600 small">Full Name</label>
+                        <label class="form-label fw-600 small">@Localizer["Full Name"]</label>
                         <input class="form-control" asp-for="Name" required />
                     </div>
 
                     <div class="col-12">
-                        <label class="form-label fw-600 small">Email Address</label>
+                        <label class="form-label fw-600 small">@Localizer["Email Address"]</label>
                         <input class="form-control" asp-for="Email" type="email" required />
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label fw-600 small">Role</label>
+                        <label class="form-label fw-600 small">@Localizer["Role"]</label>
                         <select class="form-select" asp-for="Role">
-                            @foreach (var role in (string[])ViewBag.Roles)
+                            @foreach (var role in (IEnumerable<string>)ViewBag.Roles)
                             {
-                                <option value="@role">@role</option>
+                                if (Model.Role == role)
+                                {
+                                    <option value="@role" selected>@Localizer[role]</option>
+                                }
+                                else
+                                {
+                                    <option value="@role">@Localizer[role]</option>
+                                }
                             }
                         </select>
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label fw-600 small">Department</label>
+                        <label class="form-label fw-600 small">@Localizer["Department"]</label>
                         <select class="form-select" asp-for="Department">
-                            <option value="">None</option>
+                            <option value="">@Localizer["None"]</option>
                             @foreach (var dept in (List<string>)ViewBag.Departments)
                             {
-                                <option value="@dept">@dept</option>
+                                if (Model.Department == dept)
+                                {
+                                    <option value="@dept" selected>@dept</option>
+                                }
+                                else
+                                {
+                                    <option value="@dept">@dept</option>
+                                }
                             }
                         </select>
                     </div>
 
+                    <div class="col-md-12">
+                        <label class="form-label fw-600 small">@Localizer["Position / Job Title"]</label>
+                        <input class="form-control" asp-for="Position" placeholder="e.g. Senior Graphic Designer" />
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label fw-600 small">@Localizer["Location"] <span class="text-muted fw-normal">(@Localizer["Optional"])</span></label>
+                        <select class="form-select" asp-for="LocationId">
+                            <option value="">-- @Localizer["All Locations (Global Access)"] --</option>
+                            @foreach (var loc in (List<ServiceCore.Models.Location>)ViewBag.Locations)
+                            {
+                                <option value="@loc.Id" selected="@(Model.LocationId == loc.Id)">@loc.Name</option>
+                            }
+                        </select>
+                        <div class="form-text smaller-2">@Localizer["Limits the user's view to tickets and assets for this location (unless they are Admin)."]</div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-600 small">@Localizer["Approval Manager"]</label>
+                        <select class="form-select" asp-for="ApprovalManagerId">
+                            <option value="">@Localizer["None (Approval routed to any Admin/Agent)"]</option>
+                            @foreach (var mgr in (List<ServiceCore.Models.User>)ViewBag.Managers)
+                            {
+                                if (Model.ApprovalManagerId == mgr.Id)
+                                {
+                                    <option value="@mgr.Id" selected>@mgr.Name - @Localizer[mgr.Role ?? "User"]</option>
+                                }
+                                else
+                                {
+                                    <option value="@mgr.Id">@mgr.Name - @Localizer[mgr.Role ?? "User"]</option>
+                                }
+                            }
+                        </select>
+                        <div class="form-text smaller-2">@Localizer["Direct ticket approval requests to this manager."]</div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" asp-for="AutoAssignEnabled" id="autoAssignSwitch">
+                            <label class="form-check-label fw-600 small" for="autoAssignSwitch">@Localizer["Allow Ticket Auto-Assignment"]</label>
+                            <p class="text-muted smaller mb-0">@Localizer["Include this user in the automatic ticket load balancing system."]</p>
+                        </div>
+                    </div>
+
                     <div class="col-12 mt-4">
                         <div class="d-flex gap-2">
-                            <button class="btn btn-primary px-4" type="submit">Save Changes</button>
-                            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                            <button class="btn btn-primary px-4" type="submit">@Localizer["Save Changes"]</button>
+                            <a asp-action="Index" class="btn btn-outline-secondary">@Localizer["Cancel"]</a>
                         </div>
                     </div>
                 </div>

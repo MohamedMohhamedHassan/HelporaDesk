@@ -34,7 +34,14 @@ namespace ServiceCore.Models
         public User? Assigned { get; set; }
 
         [DataType(DataType.DateTime)]
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public int? ContractId { get; set; }
+        public Contract? Contract { get; set; }
+
+        public int? LocationId { get; set; }
+        public Location? Location { get; set; }
+
+
+        public DateTime CreatedAt { get; set; } = ServiceCore.Helpers.CairoTime.Now;
 
         [DataType(DataType.DateTime)]
         public DateTime? UpdatedAt { get; set; }
@@ -51,17 +58,10 @@ namespace ServiceCore.Models
         public ICollection<TicketLink> LinkedFrom { get; set; } = new List<TicketLink>();
         public ICollection<TicketLink> LinkedTo { get; set; } = new List<TicketLink>();
 
-        public void CalculateDueDate(string priorityName)
+        public void CalculateDueDate(TicketPriority priority)
         {
-            int hours = priorityName.ToLower() switch
-            {
-                "critical" => 4,
-                "high" => 8,
-                "medium" => 24,
-                "low" => 48,
-                _ => 24
-            };
-            DueDate = CreatedAt.AddHours(hours);
+            DueDate = CreatedAt.AddHours(priority.SlaHours);
         }
     }
 }
+

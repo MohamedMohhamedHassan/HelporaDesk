@@ -7,13 +7,48 @@
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="h3 mb-1 fw-bold">Projects</h1>
-            <p class="text-secondary small mb-0">Manage your active projects and workflows.</p>
+            <h1 class="h3 mb-1 fw-bold">@Localizer["Projects"]</h1>
+            <p class="text-secondary small mb-0">@Localizer["Manage your active projects and workflows."]</p>
         </div>
+        <secure-content asp-authorize="@ServiceCore.Constants.Permissions.Projects_Create">
         <a asp-action="Create" class="btn btn-primary d-flex align-items-center gap-2 shadow-sm">
-            <i class="bi bi-plus-lg"></i> New Project
+            <i class="bi bi-plus-lg"></i> @Localizer["New Project"]
         </a>
+        </secure-content>
     </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 mb-4 rounded-3 shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+            <div>@TempData["Error"]</div>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 mb-4 rounded-3 shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill fs-5"></i>
+            <div>@TempData["Success"]</div>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <form method="get" class="row g-2 align-items-end mb-4">
+        <div class="col-12 col-md-4 col-lg-3">
+            <label class="form-label small fw-semibold text-muted">Location</label>
+            <select name="locationId" class="form-select" onchange="this.form.submit()">
+                @if (ViewBag.CanViewAllLocations == true)
+                {
+                    <option value="-1" selected="@(ViewBag.SelectedLocationId == null)">All Locations</option>
+                }
+                @foreach (var location in (ViewBag.Locations as IEnumerable<ServiceCore.Models.Location> ?? Enumerable.Empty<ServiceCore.Models.Location>()))
+                {
+                    <option value="@location.Id" selected="@(ViewBag.SelectedLocationId == location.Id)">@location.Name</option>
+                }
+            </select>
+        </div>
+    </form>
 
     <div class="row g-4">
         @foreach (var item in Model) {
@@ -28,12 +63,16 @@
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end border-0 shadow">
                                     <secure-content asp-authorize="@ServiceCore.Constants.Permissions.Projects_Edit">
-                                    <li><a class="dropdown-item" asp-action="Edit" asp-route-id="@item.Id">Edit</a></li>
+                                    <li><a class="dropdown-item" asp-action="Edit" asp-route-id="@item.Id">@Localizer["Edit"]</a></li>
                                     </secure-content>
-                                    <li><a class="dropdown-item" asp-action="Details" asp-route-id="@item.Id">Dashboard</a></li>
+                                    <li><a class="dropdown-item" asp-action="Details" asp-route-id="@item.Id">@Localizer["Dashboard"]</a></li>
                                     <li><hr class="dropdown-divider"></li>
-                                    <secure-content asp-authorize="@ServiceCore.Constants.Permissions.Projects_Manage">
-                                    <li><a class="dropdown-item text-danger" asp-action="Delete" asp-route-id="@item.Id">Delete</a></li>
+                                    <secure-content asp-authorize="@ServiceCore.Constants.Permissions.Projects_Delete">
+                                    <li>
+                                        <form asp-action="Delete" asp-route-id="@item.Id" method="post" asp-antiforgery="true" onsubmit="return confirm('@Localizer["Are you sure you want to delete this project and all its tasks?"]');" style="display:inline;">
+                                            <button type="submit" class="dropdown-item text-danger border-0 bg-transparent text-start w-100" style="padding: 0.25rem 1rem;">@Localizer["Delete"]</button>
+                                        </form>
+                                    </li>
                                     </secure-content>
                                 </ul>
                             </div>
@@ -42,25 +81,44 @@
                         <h5 class="card-title fw-bold">
                             <a asp-action="Details" asp-route-id="@item.Id" class="text-decoration-none text-dark stretched-link">@item.Name</a>
                         </h5>
-                        <p class="card-text text-muted small text-truncate-2">@item.Description</p>
+                        @{
+                            var rawDesc = item.Description ?? string.Empty;
+                            var withNewlines = System.Text.RegularExpressions.Regex.Replace(rawDesc, @"<(br|BR)\s*/?>|</p>|</div>|</li>", "\n");
+                            var strippedDesc = System.Text.RegularExpressions.Regex.Replace(withNewlines, @"<[^>]+>", " ");
+                            var decodedDesc = System.Net.WebUtility.HtmlDecode(strippedDesc);
+                            var nonEmptyLines = decodedDesc
+                                .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                                .Select(l => System.Text.RegularExpressions.Regex.Replace(l, @"\s+", " ").Trim())
+                                .Where(l => !string.IsNullOrWhiteSpace(l))
+                                .Take(2);
+                            var summaryText = string.Join("\n", nonEmptyLines);
+                        }
+                        <p class="card-text text-muted small mb-0" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line;">@summaryText</p>
                         
+                        @{
+                            var taskCountsDict = ViewBag.TaskCounts as System.Collections.Generic.Dictionary<int, (int Total, int Done)>;
+                            int totalTasks = 0;
+                            int doneTasks = 0;
+                            if (taskCountsDict != null && taskCountsDict.TryGetValue(item.Id, out var cInfo))
+                            {
+                                totalTasks = cInfo.Total;
+                                doneTasks = cInfo.Done;
+                            }
+                            int openTasks = totalTasks - doneTasks;
+                            int pct = totalTasks > 0 ? (doneTasks * 100 / totalTasks) : 0;
+                        }
                         <div class="mt-4 d-flex justify-content-between align-items-end">
                             <div class="avatar-group">
                                 @* Placeholder avatars *@
                                 <div class="avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width:32px;height:32px;font-size:12px;">TD</div>
                             </div>
                             <div class="text-end">
-                                <div class="small fw-bold text-dark">@item.Tasks?.Count(t => t.Status != "Done") open tasks</div>
-                                <div class="small text-muted" style="font-size: 0.75rem;">Due @item.EndDate.ToShortDateString()</div>
+                                <div class="small fw-bold text-dark">@openTasks @Localizer["open tasks"]</div>
+                                <div class="small text-muted" style="font-size: 0.75rem;">@Localizer["Due"] @item.EndDate.ToShortDateString()</div>
                             </div>
                         </div>
                         
                         <div class="progress mt-3" style="height: 6px;">
-                            @{
-                                var done = item.Tasks?.Count(t => t.Status == "Done") ?? 0;
-                                var total = item.Tasks?.Count ?? 0;
-                                var pct = total > 0 ? (done * 100 / total) : 0;
-                            }
                             <div class="progress-bar bg-success" role="progressbar" style="width: @pct%" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100"></div>
                         </div>
                     </div>

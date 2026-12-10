@@ -1,6 +1,6 @@
 @model ServiceCore.Models.Ticket
 @{
-    ViewData["Title"] = "Edit Ticket";
+    ViewData["Title"] = "Edit Ticket #" + Model.Id;
 }
 
 <div class="container-fluid">
@@ -24,47 +24,166 @@
                 <div class="row">
                     <div class="col-md-4 mb-3">
                         <label class="form-label">Category</label>
-                        <select class="form-select" asp-for="CategoryId" asp-items="@(new SelectList(ViewBag.Categories, "Id", "Name"))">
+                        <select class="form-select" asp-for="CategoryId">
                             <option value="">-- Select Category --</option>
+                            @if (ViewBag.Categories != null)
+                            {
+                                foreach (var cat in ViewBag.Categories)
+                                {
+                                    if (Model.CategoryId == cat.Id)
+                                    {
+                                        <option value="@cat.Id" selected>@cat.Name</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@cat.Id">@cat.Name</option>
+                                    }
+                                }
+                            }
                         </select>
                     </div>
                     <div class="col-md-4 mb-3">
                         <label class="form-label">Status</label>
-                        <select class="form-select" asp-for="StatusId" asp-items="@(new SelectList(ViewBag.Statuses, "Id", "Name"))">
-                             <option value="">-- Select Status --</option>
+                        <select class="form-select" asp-for="StatusId">
+                            <option value="">-- Select Status --</option>
+                            @if (ViewBag.Statuses != null)
+                            {
+                                foreach (var s in ViewBag.Statuses)
+                                {
+                                    if (Model.StatusId == s.Id)
+                                    {
+                                        <option value="@s.Id" selected>@s.Name</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@s.Id">@s.Name</option>
+                                    }
+                                }
+                            }
                         </select>
                     </div>
                     <div class="col-md-4 mb-3">
-                         <label class="form-label">Priority</label>
-                        <select class="form-select" asp-for="PriorityId" asp-items="@(new SelectList(ViewBag.Priorities, "Id", "Name"))">
-                             <option value="">-- Select Priority --</option>
+                        <label class="form-label">Priority</label>
+                        <select class="form-select" asp-for="PriorityId">
+                            <option value="">-- Select Priority --</option>
+                            @if (ViewBag.Priorities != null)
+                            {
+                                foreach (var p in ViewBag.Priorities)
+                                {
+                                    if (Model.PriorityId == p.Id)
+                                    {
+                                        <option value="@p.Id" selected>@p.Name</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@p.Id">@p.Name</option>
+                                    }
+                                }
+                            }
                         </select>
                     </div>
                 </div>
                 <div class="row">
                     <div class="col-md-4 mb-3">
                         <label class="form-label">Requester</label>
-                        <select class="form-select" asp-for="RequesterId" asp-items="@(new SelectList(ViewBag.Users, "Id", "Name"))">
-                             <option value="">-- Select Requester --</option>
+                        <select class="form-select" asp-for="RequesterId">
+                            <option value="">-- Select Requester --</option>
+                            @if (ViewBag.Users != null)
+                            {
+                                foreach (var u in ViewBag.Users)
+                                {
+                                    if (Model.RequesterId == u.Id)
+                                    {
+                                        <option value="@u.Id" selected>@u.Name</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@u.Id">@u.Name</option>
+                                    }
+                                }
+                            }
                         </select>
                     </div>
                     <div class="col-md-4 mb-3">
                         <label class="form-label">Assigned To</label>
-                        <select class="form-select" asp-for="AssignedId" asp-items="@(new SelectList(ViewBag.Users, "Id", "Name"))">
-                             <option value="">-- Unassigned --</option>
+                        <select class="form-select" asp-for="AssignedId">
+                            <option value="">-- Unassigned --</option>
+                            @if (ViewBag.Users != null)
+                            {
+                                foreach (var u in ViewBag.Users)
+                                {
+                                    if (Model.AssignedId == u.Id)
+                                    {
+                                        <option value="@u.Id" selected>@u.Name</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@u.Id">@u.Name</option>
+                                    }
+                                }
+                            }
                         </select>
                     </div>
                     <div class="col-md-4 mb-3">
                         <label class="form-label">Related Asset</label>
                         <select class="form-select" asp-for="AssetId">
-                             <option value="">-- None --</option>
-                             @if(ViewBag.UserAssets != null)
-                             {
-                                 foreach (var asset in ViewBag.UserAssets)
-                                 {
-                                     <option value="@asset.Id">@asset.Name (@asset.Tag)</option>
-                                 }
-                             }
+                            <option value="">-- None --</option>
+                            @if (ViewBag.UserAssets != null)
+                            {
+                                foreach (var asset in ViewBag.UserAssets)
+                                {
+                                    if (Model.AssetId == asset.Id)
+                                    {
+                                        <option value="@asset.Id" selected>@asset.Name (@asset.Tag)</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@asset.Id">@asset.Name (@asset.Tag)</option>
+                                    }
+                                }
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Location</label>
+                        <select class="form-select" asp-for="LocationId">
+                            <option value="">-- All Locations / Global --</option>
+                            @if (ViewBag.Locations != null)
+                            {
+                                foreach (var loc in ViewBag.Locations)
+                                {
+                                    if (Model.LocationId == loc.Id)
+                                    {
+                                        <option value="@loc.Id" selected>@loc.Name</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@loc.Id">@loc.Name</option>
+                                    }
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Related Contract</label>
+                        <select class="form-select" asp-for="ContractId">
+                            <option value="">-- None --</option>
+                            @if (ViewBag.Contracts != null)
+                            {
+                                foreach (var contract in ViewBag.Contracts)
+                                {
+                                    if (Model.ContractId == contract.Id)
+                                    {
+                                        <option value="@contract.Id" selected>@contract.Name (@contract.Number)</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@contract.Id">@contract.Name (@contract.Number)</option>
+                                    }
+                                }
+                            }
                         </select>
                     </div>
                 </div>
@@ -72,7 +191,7 @@
                     <button class="btn btn-primary" type="submit">
                         <i class="bi bi-save me-2"></i>Save Changes
                     </button>
-                    <a href="/Tickets" class="btn btn-outline-secondary ms-2">Cancel</a>
+                    <a href="/Tickets/Details/@Model.Id" class="btn btn-outline-secondary ms-2">Cancel</a>
                 </div>
             </form>
         </div>

@@ -1,16 +1,16 @@
 @model IEnumerable<ServiceCore.Models.ChangeRequest>
 @{
-    ViewData["Title"] = "Change Management";
+    ViewData["Title"] = Localizer["Change Management"];
 }
 
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="mb-0 fw-bold">Change Management</h1>
-            <p class="text-muted small mb-0">Control, approve, and monitor infrastructure changes with minimal risk.</p>
+            <h1 class="mb-0 fw-bold">@Localizer["Change Management"]</h1>
+            <p class="text-muted small mb-0">@Localizer["Control, approve, and monitor infrastructure changes with minimal risk."]</p>
         </div>
         <a href="@Url.Action("Create")" class="btn btn-brand-blue shadow-sm">
-            <i class="bi bi-plus-lg me-2"></i>New Change Request
+            <i class="bi bi-plus-lg me-2"></i>@Localizer["New Change Request"]
         </a>
     </div>
 
@@ -24,7 +24,7 @@
                     </div>
                     <div>
                         <div class="h4 mb-0 fw-bold">@Model.Count()</div>
-                        <div class="small text-muted fw-600">Total Requests</div>
+                        <div class="small text-muted fw-600">@Localizer["Total Requests"]</div>
                     </div>
                 </div>
             </div>
@@ -37,7 +37,7 @@
                     </div>
                     <div>
                         <div class="h4 mb-0 fw-bold">@Model.Count(c => c.Status == "Submitted" || c.Status == "Under Assessment")</div>
-                        <div class="small text-muted fw-600">Pending Review</div>
+                        <div class="small text-muted fw-600">@Localizer["Pending Review"]</div>
                     </div>
                 </div>
             </div>
@@ -50,7 +50,7 @@
                     </div>
                     <div>
                         <div class="h4 mb-0 fw-bold">@Model.Count(c => c.Type == "Emergency")</div>
-                        <div class="small text-muted fw-600">Emergency Changes</div>
+                        <div class="small text-muted fw-600">@Localizer["Emergency Changes"]</div>
                     </div>
                 </div>
             </div>
@@ -63,7 +63,7 @@
                     </div>
                     <div>
                         <div class="h4 mb-0 fw-bold">@Model.Count(c => c.Status == "Scheduled")</div>
-                        <div class="small text-muted fw-600">Scheduled</div>
+                        <div class="small text-muted fw-600">@Localizer["Scheduled"]</div>
                     </div>
                 </div>
             </div>
@@ -77,28 +77,28 @@
                 <div class="col-md-4">
                     <div class="input-group">
                         <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-search"></i></span>
-                        <input type="text" name="search" class="form-control border-start-0 ps-0" placeholder="Search title or description..." value="@ViewBag.Search">
+                        <input type="text" name="search" class="form-control border-start-0 ps-0" placeholder="@Localizer["Search title or description..."]" value="@ViewBag.Search">
                     </div>
                 </div>
                 <div class="col-auto">
                     <select name="status" class="form-select" onchange="this.form.submit()">
-                        <option value="">All Statuses</option>
-                        <option value="Draft" selected="@(ViewBag.Status == "Draft")">Draft</option>
-                        <option value="Submitted" selected="@(ViewBag.Status == "Submitted")">Submitted</option>
-                        <option value="Under Assessment" selected="@(ViewBag.Status == "Under Assessment")">Under Assessment</option>
-                        <option value="Approved" selected="@(ViewBag.Status == "Approved")">Approved</option>
-                        <option value="Scheduled" selected="@(ViewBag.Status == "Scheduled")">Scheduled</option>
-                        <option value="In Progress" selected="@(ViewBag.Status == "In Progress")">In Progress</option>
-                        <option value="Implemented" selected="@(ViewBag.Status == "Implemented")">Implemented</option>
-                        <option value="Closed" selected="@(ViewBag.Status == "Closed")">Closed</option>
+                        <option value="">@Localizer["All Statuses"]</option>
+                        <option value="Draft" selected="@(ViewBag.Status == "Draft")">@Localizer["Draft"]</option>
+                        <option value="Submitted" selected="@(ViewBag.Status == "Submitted")">@Localizer["Submitted"]</option>
+                        <option value="Under Assessment" selected="@(ViewBag.Status == "Under Assessment")">@Localizer["Under Assessment"]</option>
+                        <option value="Approved" selected="@(ViewBag.Status == "Approved")">@Localizer["Approved"]</option>
+                        <option value="Scheduled" selected="@(ViewBag.Status == "Scheduled")">@Localizer["Scheduled"]</option>
+                        <option value="In Progress" selected="@(ViewBag.Status == "In Progress")">@Localizer["In Progress"]</option>
+                        <option value="Implemented" selected="@(ViewBag.Status == "Implemented")">@Localizer["Implemented"]</option>
+                        <option value="Closed" selected="@(ViewBag.Status == "Closed")">@Localizer["Closed"]</option>
                     </select>
                 </div>
                 <div class="col-auto">
                     <select name="type" class="form-select" onchange="this.form.submit()">
-                        <option value="">All Types</option>
-                        <option value="Standard" selected="@(ViewBag.Type == "Standard")">Standard</option>
-                        <option value="Normal" selected="@(ViewBag.Type == "Normal")">Normal</option>
-                        <option value="Emergency" selected="@(ViewBag.Type == "Emergency")">Emergency</option>
+                        <option value="">@Localizer["All Types"]</option>
+                        <option value="Standard" selected="@(ViewBag.Type == "Standard")">@Localizer["Standard"]</option>
+                        <option value="Normal" selected="@(ViewBag.Type == "Normal")">@Localizer["Normal"]</option>
+                        <option value="Emergency" selected="@(ViewBag.Type == "Emergency")">@Localizer["Emergency"]</option>
                     </select>
                 </div>
             </form>
@@ -108,13 +108,13 @@
                 <table class="table table-hover align-middle mb-0">
                     <thead class="bg-light">
                         <tr>
-                            <th class="ps-4">ID</th>
-                            <th>Title & Type</th>
-                            <th>Status</th>
-                            <th>Risk / Priority</th>
-                            <th>Requested By</th>
-                            <th>Target Date</th>
-                            <th class="pe-4 text-end">Action</th>
+                            <th class="ps-4">@Localizer["ID"]</th>
+                            <th>@Localizer["Title & Type"]</th>
+                            <th>@Localizer["Status"]</th>
+                            <th>@Localizer["Risk / Priority"]</th>
+                            <th>@Localizer["Requested By"]</th>
+                            <th>@Localizer["Target Date"]</th>
+                            <th class="pe-4 text-end">@Localizer["Action"]</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -124,7 +124,7 @@
                                 <td class="ps-4 fw-bold text-muted small">#CR-@change.Id.ToString("D4")</td>
                                 <td>
                                     <div class="fw-bold text-dark">@change.Title</div>
-                                    <span class="badge bg-light text-dark border smaller px-2">@change.Type</span>
+                                    <span class="badge bg-light text-dark border smaller px-2">@Localizer[change.Type ?? "Normal"]</span>
                                 </td>
                                 <td>
                                     @{
@@ -143,16 +143,16 @@
                                         };
                                     }
                                     <span class="badge @statusClass bg-opacity-10 text-@statusClass.Replace("bg-", "") border border-@statusClass.Replace("bg-", "") border-opacity-25 px-2">
-                                        @change.Status
+                                        @Localizer[change.Status ?? "Draft"]
                                     </span>
                                 </td>
                                 <td>
                                     <div class="d-flex flex-column gap-1">
                                         <span class="smaller fw-600 @(change.RiskLevel == "High" || change.RiskLevel == "Critical" ? "text-danger" : "text-muted")">
-                                            <i class="bi bi-shield-fill-exclamation me-1"></i>Risk: @change.RiskLevel
+                                            <i class="bi bi-shield-fill-exclamation me-1"></i>@Localizer["Risk"]: @Localizer[change.RiskLevel ?? "Low"]
                                         </span>
                                         <span class="smaller fw-600 text-muted">
-                                            <i class="bi bi-flag-fill me-1"></i>Prio: @change.Priority
+                                            <i class="bi bi-flag-fill me-1"></i>@Localizer["Prio"]: @Localizer[change.Priority ?? "Medium"]
                                         </span>
                                     </div>
                                 </td>
@@ -161,15 +161,15 @@
                                         <div class="avatar avatar-xs bg-light text-dark smaller fw-bold">
                                             @(change.RequestedBy?.Name?.Substring(0, 1) ?? "U")
                                         </div>
-                                        <span class="small fw-500">@(change.RequestedBy?.Name ?? "Unknown")</span>
+                                        <span class="small fw-500">@(change.RequestedBy?.Name ?? Localizer["Unknown"])</span>
                                     </div>
                                 </td>
                                 <td class="small">
-                                    @(change.PlannedStartDate?.ToString("MMM dd, yyyy") ?? "Not Set")
+                                    @(change.PlannedStartDate?.ToString("MMM dd, yyyy") ?? Localizer["Not Set"])
                                 </td>
                                 <td class="pe-4 text-end">
                                     <a href="@Url.Action("Details", new { id = change.Id })" class="btn btn-sm btn-outline-primary px-3 shadow-none">
-                                        Manage
+                                        @Localizer["Manage"]
                                     </a>
                                 </td>
                             </tr>
@@ -179,7 +179,7 @@
                             <tr>
                                 <td colspan="7" class="text-center py-5 text-muted">
                                     <i class="bi bi-file-earmark-x fs-1 opacity-25 d-block mb-3"></i>
-                                    No change requests found.
+                                    @Localizer["No change requests found."]
                                 </td>
                             </tr>
                         }

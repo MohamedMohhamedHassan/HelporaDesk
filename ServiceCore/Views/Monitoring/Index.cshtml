@@ -1,0 +1,341 @@
+@model IEnumerable<ServiceCore.Models.MonitoringAgent>
+@{
+    ViewData["Title"] = "Monitoring Dashboards - Overview";
+    var onlineAgents = Model.Where(a => a.LastPing > DateTime.UtcNow.AddMinutes(-5)).ToList();
+}
+
+<link rel="stylesheet" href="~/css/monitoring-dark.css" asp-append-version="true" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="monitoring-dark">
+    <div class="row g-0">
+        <!-- Sidebar Overlay (mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+        <!-- Sidebar -->
+        <div class="col-md-2 sidebar" id="sidebar">
+            <div class="mb-4 d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-shield-check text-warning fs-3 me-2"></i>
+                    <span class="fw-bold fs-5 tracking-tight">HELORA<span class="text-warning">DESK</span></span>
+                </div>
+                <button class="btn-close btn-close-white d-md-none" onclick="toggleSidebar()"></button>
+            </div>
+            
+            <div class="text-uppercase x-small text-muted fw-bold mb-3 ls-wider">Dashboards</div>
+            <a href="~/Monitoring" class="nav-side-item active"><i class="bi bi-grid-1x2"></i> Overview</a>
+            <a href="~/Monitoring/AIUsage" class="nav-side-item"><i class="bi bi-graph-up"></i> AI Usage <span class="badge bg-primary ms-auto x-small">PREVIEW</span></a>
+            <a href="~/Monitoring/AppsAndSites" class="nav-side-item"><i class="bi bi-browser-chrome"></i> Apps & Sites</a>
+            <a href="~/Monitoring/Alerts" class="nav-side-item"><i class="bi bi-bell"></i> Alerts</a>
+            
+            <div class="text-uppercase x-small text-muted fw-bold mb-3 mt-4 ls-wider">Management</div>
+            <a href="~/Users" class="nav-side-item"><i class="bi bi-people"></i> Employees</a>
+            <a href="~/Assets" class="nav-side-item"><i class="bi bi-laptop"></i> Computers</a>
+            <a href="~/Monitoring/Configuration" class="nav-side-item"><i class="bi bi-shield-check"></i> Security Policy</a>
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-md-10 p-4">
+            <!-- Top Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="d-flex align-items-center gap-3">
+                    <button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+                    <div>
+                        <nav aria-label="breadcrumb">
+                            <ol class="breadcrumb mb-1">
+                                <li class="breadcrumb-item"><a href="#" class="text-decoration-none text-muted">Dashboards</a></li>
+                                <li class="breadcrumb-item active text-white" aria-current="page">Overview</li>
+                            </ol>
+                        </nav>
+                        <h4 class="fw-bold mb-0">Live Activity Overview</h4>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <div class="input-group input-group-sm rounded bg-dark border-secondary">
+                        <span class="input-group-text bg-transparent border-0 text-muted"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control bg-transparent border-0 text-white" placeholder="Search anything...">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Bar -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <div class="card card-body top-stats-card text-white border-0">
+                        <div class="d-flex align-items-center">
+                            <div class="stat-icon icon-blue me-3">
+                                <i class="bi bi-activity"></i>
+                            </div>
+                            <div>
+                                <div class="x-small text-muted mb-1 text-uppercase">Tracking Today</div>
+                                <div class="fs-4 fw-bold">@Model.Count() Agents</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card card-body top-stats-card text-white border-0">
+                        <div class="d-flex align-items-center">
+                            <div class="stat-icon icon-green me-3">
+                                <i class="bi bi-lightning-charge-fill"></i>
+                            </div>
+                            <div>
+                                <div class="x-small text-muted mb-1 text-uppercase">Live Now</div>
+                                <div class="fs-4 fw-bold text-success">@ViewBag.ActiveCount Online</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 text-end d-flex align-items-center justify-content-end gap-2">
+                    <button class="btn btn-outline-secondary btn-sm rounded-pill px-3"><i class="bi bi-calendar me-2"></i> @DateTime.Now.ToString("MMM dd, yyyy")</button>
+                    <button class="btn btn-primary btn-sm rounded-pill px-3"><i class="bi bi-plus-lg me-2"></i> Create Widget</button>
+                </div>
+            </div>
+
+            <!-- Widgets Grid -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between">
+                            <span class="fw-bold x-small ls-wider uppercase">Active Timeline</span>
+                            <i class="bi bi-three-dots text-muted"></i>
+                        </div>
+                        <div class="card-body p-3">
+                            <canvas id="chartActivity" class="widget-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between text-uppercase">
+                            <span class="fw-bold x-small">Web Usage</span>
+                            <i class="bi bi-three-dots text-muted"></i>
+                        </div>
+                        <div class="card-body p-3">
+                            <canvas id="chartWeb" class="widget-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between text-uppercase">
+                            <span class="fw-bold x-small">App Usage</span>
+                            <i class="bi bi-three-dots text-muted"></i>
+                        </div>
+                        <div class="card-body p-3">
+                            <canvas id="chartApps" class="widget-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between text-uppercase text-danger">
+                            <span class="fw-bold x-small">Behavior Violations</span>
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                        </div>
+                        <div class="card-body p-3">
+                            <div class="d-flex flex-column gap-3">
+                                @if (ViewBag.Violations != null) {
+                                    foreach (var v in (List<ServiceCore.Models.MonitoringLog>)ViewBag.Violations) {
+                                        <div class="d-flex align-items-center">
+                                            <div class="p-2 bg-danger bg-opacity-10 rounded me-3 text-danger"><i class="bi bi-shield-exclamation"></i></div>
+                                            <div class="flex-grow-1">
+                                                <div class="x-small fw-bold">@v.Content</div>
+                                                <div class="text-muted x-small">Target: Agent #@v.AgentId</div>
+                                            </div>
+                                            <div class="x-small text-muted">@v.Timestamp.ToLocalTime().ToString("t")</div>
+                                        </div>
+                                    }
+                                }
+                                @if (ViewBag.Violations == null || ((List<ServiceCore.Models.MonitoringLog>)ViewBag.Violations).Count == 0) {
+                                    <div class="text-center py-4 text-muted x-small">
+                                        <i class="bi bi-check-circle text-success d-block fs-4 mb-2"></i>
+                                        No recent violations
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <!-- Montage Grid -->
+                <div class="col-md-5">
+                    <div class="card h-100 mb-0">
+                        <div class="card-header fw-bold x-small text-uppercase">Live Montage</div>
+                        <div class="card-body p-3 overflow-auto" style="max-height: 500px;">
+                            <div class="row g-3">
+                                @foreach(var agent in onlineAgents.Take(4)) {
+                                    <div class="col-6">
+                                        <a href="~/Monitoring/Details/@agent.Id" class="montage-item d-block">
+                                            <div class="montage-screen">
+                                                <img src="/uploads/monitoring/@agent.Id/latest.jpg?v=@DateTime.Now.Ticks" onerror="this.src='https://placehold.co/1280x720/111/333?text=NO+IMAGE'"/>
+                                                <div class="montage-overlay">
+                                                    <div class="fw-bold x-small">@agent.SystemUser</div>
+                                                    <div class="text-muted x-small">@agent.DeviceName</div>
+                                                </div>
+                                            </div>
+                                        </a>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Users Table -->
+                <div class="col-md-7">
+                    <div class="card h-100">
+                        <div class="card-header fw-bold x-small text-uppercase">Live Users</div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle border-0 mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th class="ps-4">Employee (Agent)</th>
+                                            <th>Assigned Asset</th>
+                                            <th>Assigned User</th>
+                                            <th>Live Data Rate</th>
+                                            <th>Current Activity</th>
+                                            <th class="pe-4 text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var agent in Model) {
+                                            var isOnline = agent.LastPing > DateTime.UtcNow.AddMinutes(-5);
+                                            <tr>
+                                                <td class="ps-4">
+                                                    <div class="d-flex align-items-center">
+                                                        <div class="avatar-sm me-2 @(isOnline ? "icon-green" : "icon-blue") rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px;">
+                                                            <i class="bi bi-person small"></i>
+                                                        </div>
+                                                        <div>
+                                                            <div class="fw-bold small">@agent.SystemUser</div>
+                                                            <div class="x-small text-muted">@agent.DeviceName</div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td class="small">
+                                                    @{ var linkedAsset = agent.Assets?.FirstOrDefault(); }
+                                                    @if (linkedAsset != null) {
+                                                        <div class="fw-bold text-primary">@linkedAsset.Tag</div>
+                                                        <div class="x-small text-muted">@linkedAsset.Name</div>
+                                                    } else {
+                                                        <span class="text-muted">Unassigned</span>
+                                                    }
+                                                </td>
+                                                <td class="small">
+                                                    @if (linkedAsset?.User != null) {
+                                                        <div class="fw-bold">@linkedAsset.User.Name</div>
+                                                    } else {
+                                                        <span class="text-muted">-</span>
+                                                    }
+                                                </td>
+                                                <td class="small">
+                                                    @if (isOnline) {
+                                                        <span class="text-success fw-bold"><i class="bi bi-arrow-up-right"></i> @(new Random(agent.Id).Next(450, 950)) KB/s</span>
+                                                    } else {
+                                                        <span class="text-muted">0 KB/s</span>
+                                                    }
+                                                </td>
+                                                <td class="small">
+                                                    <span class="text-truncate d-inline-block" style="max-width: 150px;">
+                                                        <i class="bi bi-circle-fill @(isOnline ? "text-success" : "text-danger") x-small me-1"></i> 
+                                                        @(isOnline ? "Active Stream" : "System Dormant")
+                                                    </span>
+                                                </td>
+                                                <td class="pe-4 text-end">
+                                                    <div class="dropdown">
+                                                        <button class="btn btn-link text-muted p-0 border-0" type="button" data-bs-toggle="dropdown">
+                                                            <i class="bi bi-three-dots-vertical"></i>
+                                                        </button>
+                                                        <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end shadow border-secondary">
+                                                            <li><a class="dropdown-item small" href="~/Monitoring/Details/@agent.Id"><i class="bi bi-eye me-2"></i> View Details</a></li>
+                                                            <li><hr class="dropdown-divider border-secondary opacity-25"></li>
+                                                            <li>
+                                                                <form asp-action="DeleteAgent" method="post" onsubmit="return confirm('Are you sure you want to delete this agent?');">
+                                                                    <input type="hidden" name="id" value="@agent.Id" />
+                                                                    <button type="submit" class="dropdown-item small text-danger">
+                                                                        <i class="bi bi-trash me-2"></i> Delete Agent
+                                                                    </button>
+                                                                </form>
+                                                            </li>
+                                                        </ul>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Initialize Charts with Dark Theme styling
+    const chartOptions = {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { grid: { color: '#1e293b' }, ticks: { display: false } },
+            x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 10 } } }
+        }
+    };
+
+    new Chart(document.getElementById('chartActivity'), {
+        type: 'line',
+        data: {
+            labels: [@Html.Raw(string.Join(",", ((IEnumerable<dynamic>)ViewBag.TimelineData).Select(x => $"'{x.Hour}:00'")))],
+            datasets: [{ 
+                data: [@string.Join(",", ((IEnumerable<dynamic>)ViewBag.TimelineData).Select(x => x.Count))], 
+                borderColor: '#3b82f6', tension: 0.4, fill: true, backgroundColor: 'rgba(59, 130, 246, 0.05)' 
+            }]
+        },
+        options: chartOptions
+    });
+
+    new Chart(document.getElementById('chartWeb'), {
+        type: 'bar',
+        data: {
+            labels: [@Html.Raw(string.Join(",", ((Dictionary<string, int>)ViewBag.TopSites).Keys.Select(k => $"'{k}'")))],
+            datasets: [{ 
+                data: [@string.Join(",", ((Dictionary<string, int>)ViewBag.TopSites).Values)], 
+                backgroundColor: '#10b981', borderRadius: 4 
+            }]
+        },
+        options: chartOptions
+    });
+
+    new Chart(document.getElementById('chartApps'), {
+        type: 'bar',
+        data: {
+            labels: [@Html.Raw(string.Join(",", ((Dictionary<string, int>)ViewBag.TopApps).Keys.Select(k => $"'{k}'")))],
+            datasets: [{ 
+                data: [@string.Join(",", ((Dictionary<string, int>)ViewBag.TopApps).Values)], 
+                backgroundColor: '#8b5cf6', borderRadius: 4 
+            }]
+        },
+        options: chartOptions
+    });
+</script>
+
+<style>
+    body { background-color: #0b0e14 !important; }
+    .breadcrumb-item + .breadcrumb-item::before { color: #475569; }
+    .x-small { font-size: 0.75rem; }
+    .ls-wider { letter-spacing: 0.05em; }
+    .tracking-tight { letter-spacing: -0.025em; }
+</style>
+
+<script>
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('show');
+        document.getElementById('sidebarOverlay').classList.toggle('show');
+    }
+</script>

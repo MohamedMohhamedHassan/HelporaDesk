@@ -1,0 +1,334 @@
+@model List<ServiceCore.Models.Contract>
+@{
+    ViewData["Title"] = "Contracts Report — Print";
+    Layout = null;
+    var fromDateStr = ViewBag.FromDate as string;
+    var toDateStr = ViewBag.ToDate as string;
+    var selectedStatus = ViewBag.Status as string;
+    var totalReportValueEgp = (decimal)(ViewBag.TotalReportValueEgp ?? 0m);
+    var totalPaymentsEgp = (decimal)(ViewBag.TotalPaymentsEgp ?? 0m);
+    var paidPaymentsEgp = (decimal)(ViewBag.PaidPaymentsEgp ?? 0m);
+    var pendingPaymentsEgp = totalPaymentsEgp > paidPaymentsEgp ? totalPaymentsEgp - paidPaymentsEgp : 0m;
+    var rates = (Dictionary<string, decimal>)(ViewBag.Rates ?? new Dictionary<string, decimal>());
+    var paymentTransactions = ViewBag.PaymentTransactions as List<ServiceCore.Models.ContractPaymentTransaction> ?? new();
+    var selectedTxStatus = ViewBag.TxStatus as string;
+
+    decimal GetContractPaid(ServiceCore.Models.Contract c) {
+        if (c.Payments != null && c.Payments.Any(p => p.Status == "Paid"))
+            return c.Payments.Where(p => p.Status == "Paid").Sum(p => p.Amount);
+        if (c.IsPaid && c.LastPaidAmount.HasValue)
+            return c.LastPaidAmount.Value;
+        var r = c.Renewals?.FirstOrDefault(rn => rn.IsPaid);
+        if (r != null)
+            return r.PaidAmount > 0 ? r.PaidAmount : r.NewTotalCost;
+        return 0m;
+    }
+
+    decimal GetEgpEquiv(ServiceCore.Models.Contract c) {
+        decimal val = (c.Payments != null && c.Payments.Any()) ? c.Payments.Sum(p => p.Amount) : c.TotalValue;
+        return val * (rates.TryGetValue(c.Currency ?? "EGP", out var r) ? r : 1m);
+    }
+
+    string FilterDesc = string.Join(" | ", new[] {
+        string.IsNullOrEmpty(fromDateStr) ? null : $"From: {fromDateStr}",
+        string.IsNullOrEmpty(toDateStr) ? null : $"To: {toDateStr}",
+        string.IsNullOrEmpty(selectedStatus) ? null : $"Status: {selectedStatus}"
+    }.Where(x => x != null));
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Contracts Report — HelporaDesk</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10px; color: #1a1a2e; background: #fff; }
+
+        .print-header { display: flex; justify-content: space-between; align-items: flex-start; padding: 16px 20px 10px; border-bottom: 3px solid #0d6efd; margin-bottom: 14px; }
+        .print-header .org-name { font-size: 18px; font-weight: 800; color: #0d6efd; }
+        .print-header .report-title { font-size: 13px; font-weight: 700; color: #333; margin-top: 2px; }
+        .print-header .meta { text-align: right; font-size: 9px; color: #666; line-height: 1.6; }
+
+        .summary-row { display: flex; gap: 10px; padding: 0 20px 12px; flex-wrap: wrap; }
+        .summary-card { flex: 1; min-width: 120px; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px 12px; background: #f8f9fa; }
+        .summary-card .sc-label { font-size: 8px; font-weight: 700; text-transform: uppercase; color: #888; margin-bottom: 2px; }
+        .summary-card .sc-value { font-size: 13px; font-weight: 800; color: #1a1a2e; }
+        .summary-card .sc-sub { font-size: 8px; color: #888; margin-top: 2px; }
+        .sc-green { color: #198754 !important; }
+        .sc-blue { color: #0d6efd !important; }
+        .sc-warning { color: #fd7e14 !important; }
+
+        .section-title { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #0d6efd; padding: 4px 20px 4px; border-left: 3px solid #0d6efd; margin: 8px 20px 6px; letter-spacing: 0.5px; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 9px; }
+        thead th { background: #0d6efd; color: #fff; font-weight: 700; padding: 5px 7px; text-align: left; white-space: nowrap; }
+        tbody tr:nth-child(even) { background: #f8f9fa; }
+        tbody tr:hover { background: #e9f1ff; }
+        tbody td { padding: 4px 7px; border-bottom: 1px solid #e9ecef; vertical-align: middle; }
+        tfoot td { font-weight: 700; padding: 6px 7px; border-top: 2px solid #0d6efd; background: #e8f0fe; }
+
+        .badge-active { background: #d1e7dd; color: #0a3622; padding: 1px 5px; border-radius: 3px; font-weight: 700; font-size: 8px; }
+        .badge-expired { background: #f8d7da; color: #58151c; padding: 1px 5px; border-radius: 3px; font-weight: 700; font-size: 8px; }
+        .badge-terminated { background: #343a40; color: #fff; padding: 1px 5px; border-radius: 3px; font-weight: 700; font-size: 8px; }
+        .badge-draft { background: #e2e3e5; color: #41464b; padding: 1px 5px; border-radius: 3px; font-weight: 700; font-size: 8px; }
+        .badge-pending { background: #fff3cd; color: #664d03; padding: 1px 5px; border-radius: 3px; font-weight: 700; font-size: 8px; }
+        .badge-info { background: #cff4fc; color: #055160; padding: 1px 5px; border-radius: 3px; font-weight: 700; font-size: 8px; }
+
+        .table-container { padding: 0 20px; }
+        .print-footer { margin-top: 16px; padding: 10px 20px; border-top: 1px solid #dee2e6; display: flex; justify-content: space-between; font-size: 8px; color: #888; }
+
+        @@media print {
+            @@page { size: A4 landscape; margin: 10mm; }
+            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .no-print { display: none !important; }
+            thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="print-header">
+        <div>
+            <div class="org-name">HelporaDesk</div>
+            <div class="report-title">Contracts Report</div>
+            @if (!string.IsNullOrEmpty(FilterDesc))
+            {
+                <div style="font-size:9px;color:#555;margin-top:3px;">Filters: @FilterDesc</div>
+            }
+        </div>
+        <div class="meta">
+            <div><strong>Generated:</strong> @ServiceCore.Helpers.CairoTime.Now.ToString("dd MMM yyyy HH:mm")</div>
+            <div><strong>Total Records:</strong> @Model.Count contracts</div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="summary-row">
+        <div class="summary-card">
+            <div class="sc-label">Total Contracts</div>
+            <div class="sc-value">@Model.Count</div>
+            <div class="sc-sub">@Model.Count(c => c.Status == "Active") active</div>
+        </div>
+        <div class="summary-card">
+            <div class="sc-label">Total Value (EGP)</div>
+            <div class="sc-value sc-green">EGP @totalReportValueEgp.ToString("N0")</div>
+            <div class="sc-sub">All currencies &rarr; EGP</div>
+        </div>
+        <div class="summary-card">
+            <div class="sc-label">Total Paid (EGP)</div>
+            <div class="sc-value sc-blue">EGP @paidPaymentsEgp.ToString("N0")</div>
+            <div class="sc-sub">Contracts with paid invoices</div>
+        </div>
+        <div class="summary-card">
+            <div class="sc-label">Payments Scheduled (EGP)</div>
+            <div class="sc-value">EGP @totalPaymentsEgp.ToString("N0")</div>
+            <div class="sc-sub">From payment schedules</div>
+        </div>
+        <div class="summary-card">
+            <div class="sc-label">Pending (EGP)</div>
+            <div class="sc-value sc-warning">EGP @pendingPaymentsEgp.ToString("N0")</div>
+            <div class="sc-sub">Upcoming / unpaid</div>
+        </div>
+    </div>
+
+    <!-- Active Contracts -->
+    @{
+        var activeList = Model.Where(c => c.Status == "Active").OrderBy(c => c.EndDate).ToList();
+        var otherList = Model.Where(c => c.Status != "Active").OrderBy(c => c.Status).ThenBy(c => c.EndDate).ToList();
+    }
+
+    @if (activeList.Any())
+    {
+        <div class="section-title">Active Contracts (@activeList.Count)</div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Type</th>
+                        <th>Contract Name</th>
+                        <th>Vendor</th>
+                        <th>Currency</th>
+                        <th style="text-align:right">Base Value</th>
+                        <th style="text-align:right">Extra Limits</th>
+                        <th style="text-align:right">Total Value</th>
+                        <th style="text-align:right">EGP Equiv.</th>
+                        <th>Start Date</th>
+                        <th>End Date</th>
+                        <th style="text-align:center">Days</th>
+                        <th style="text-align:right">Last Paid</th>
+                        <th style="text-align:center">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{int ai = 1;}
+                    @foreach (var c in activeList)
+                    {
+                        var egp = GetEgpEquiv(c);
+                        var dur = (c.EndDate - c.StartDate).Days;
+                        var paid = GetContractPaid(c);
+                        <tr>
+                            <td>@ai</td>
+                            <td>@(c.ContractType?.Name ?? "—")</td>
+                            <td><strong>@c.Name</strong><br /><span style="color:#888;font-size:8px">#@c.Number</span></td>
+                            <td>@(c.Vendor?.Name ?? "—")</td>
+                            <td>@(c.Currency ?? "EGP")</td>
+                            <td style="text-align:right">@c.Value.ToString("N2")</td>
+                            <td style="text-align:right;color:#198754">@(c.ExtraSubscriptionPrice > 0 ? c.ExtraSubscriptionPrice.ToString("N2") : "—")</td>
+                            <td style="text-align:right;font-weight:700">@c.TotalValue.ToString("N2")</td>
+                            <td style="text-align:right">@(c.Currency != "EGP" ? "EGP " + egp.ToString("N0") : "—")</td>
+                            <td>@c.StartDate.ToString("dd/MM/yyyy")</td>
+                            <td>@c.EndDate.ToString("dd/MM/yyyy")</td>
+                            <td style="text-align:center">@dur</td>
+                            <td style="text-align:right;color:#198754;font-weight:700">@(paid > 0 ? paid.ToString("N2") : "—")</td>
+                            <td style="text-align:center"><span class="badge-active">Active</span></td>
+                        </tr>
+                        ai++;
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="7"><strong>SUBTOTAL — @activeList.Count Active Contracts</strong></td>
+                        <td style="text-align:right"><strong>@(activeList.Sum(c => c.TotalValue).ToString("N2"))</strong></td>
+                        <td style="text-align:right"><strong>EGP @(activeList.Sum(c => GetEgpEquiv(c)).ToString("N0"))</strong></td>
+                        <td colspan="3"></td>
+                        <td style="text-align:right;color:#198754"><strong>@(activeList.Sum(c => GetContractPaid(c)).ToString("N2"))</strong></td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+
+    @if (otherList.Any())
+    {
+        <div class="section-title" style="margin-top:14px">Other Contracts (@otherList.Count)</div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Type</th>
+                        <th>Contract Name</th>
+                        <th>Vendor</th>
+                        <th>Currency</th>
+                        <th style="text-align:right">Base Value</th>
+                        <th style="text-align:right">Extra Limits</th>
+                        <th style="text-align:right">Total Value</th>
+                        <th style="text-align:right">EGP Equiv.</th>
+                        <th>Start Date</th>
+                        <th>End Date</th>
+                        <th style="text-align:center">Days</th>
+                        <th style="text-align:right">Last Paid</th>
+                        <th style="text-align:center">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{int oi = 1;}
+                    @foreach (var c in otherList)
+                    {
+                        var egp = GetEgpEquiv(c);
+                        var dur = (c.EndDate - c.StartDate).Days;
+                        var paid = GetContractPaid(c);
+                        <tr>
+                            <td>@oi</td>
+                            <td>@(c.ContractType?.Name ?? "—")</td>
+                            <td><strong>@c.Name</strong><br /><span style="color:#888;font-size:8px">#@c.Number</span></td>
+                            <td>@(c.Vendor?.Name ?? "—")</td>
+                            <td>@(c.Currency ?? "EGP")</td>
+                            <td style="text-align:right">@c.Value.ToString("N2")</td>
+                            <td style="text-align:right;color:#198754">@(c.ExtraSubscriptionPrice > 0 ? c.ExtraSubscriptionPrice.ToString("N2") : "—")</td>
+                            <td style="text-align:right;font-weight:700">@c.TotalValue.ToString("N2")</td>
+                            <td style="text-align:right">@(c.Currency != "EGP" ? "EGP " + egp.ToString("N0") : "—")</td>
+                            <td>@c.StartDate.ToString("dd/MM/yyyy")</td>
+                            <td>@c.EndDate.ToString("dd/MM/yyyy")</td>
+                            <td style="text-align:center">@dur</td>
+                            <td style="text-align:right;color:#198754;font-weight:700">@(paid > 0 ? paid.ToString("N2") : "—")</td>
+                            <td style="text-align:center"><span class="badge-draft">@(c.Status ?? "Unknown")</span></td>
+                        </tr>
+                        oi++;
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (paymentTransactions.Any())
+    {
+        <div class="section-title" style="margin-top:16px">Contract Payment Transactions (@paymentTransactions.Count)</div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Date</th>
+                        <th>Contract</th>
+                        <th>Vendor</th>
+                        <th>Type</th>
+                        <th>Description / Title</th>
+                        <th>Method</th>
+                        <th>Reference</th>
+                        <th style="text-align:right">Amount</th>
+                        <th style="text-align:right">EGP Equiv.</th>
+                        <th style="text-align:center">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{int pti = 1;}
+                    @foreach (var tx in paymentTransactions)
+                    {
+                        <tr>
+                            <td>@pti</td>
+                            <td>@tx.TransactionDate.ToString("dd/MM/yyyy")</td>
+                            <td><strong>@tx.ContractName</strong><br /><span style="color:#888;font-size:8px">#@tx.ContractNumber</span></td>
+                            <td>@(tx.VendorName ?? "—")</td>
+                            <td>@tx.TransactionType</td>
+                            <td>@tx.Title</td>
+                            <td>@(tx.PaymentType ?? "—")</td>
+                            <td><span style="font-family:monospace;font-size:8px">@(tx.Reference ?? "—")</span></td>
+                            <td style="text-align:right;font-weight:700">@tx.Currency @tx.Amount.ToString("N2")</td>
+                            <td style="text-align:right;color:#198754">EGP @tx.EgpAmount.ToString("N0")</td>
+                            <td style="text-align:center">
+                                @if (tx.Status == "Paid")
+                                {
+                                    <span class="badge-active">Paid</span>
+                                }
+                                else if (tx.Status == "Overdue")
+                                {
+                                    <span class="badge-expired">Overdue</span>
+                                }
+                                else
+                                {
+                                    <span class="badge-pending">Pending</span>
+                                }
+                            </td>
+                        </tr>
+                        pti++;
+                    }
+                </tbody>
+                <tfoot>
+                    <tr style="background:#f8f9fa;font-weight:700">
+                        <td colspan="8">TOTAL TRANSACTIONS: @paymentTransactions.Count</td>
+                        <td></td>
+                        <td style="text-align:right;color:#198754">EGP @paymentTransactions.Sum(t => t.EgpAmount).ToString("N0")</td>
+                        <td style="text-align:center">Paid: @paymentTransactions.Count(t => t.Status == "Paid") | Pend: @paymentTransactions.Count(t => t.Status != "Paid")</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+
+    <!-- Footer -->
+    <div class="print-footer">
+        <div>HelporaDesk — IT Service Management &nbsp;|&nbsp; Confidential</div>
+        <div>Printed: @ServiceCore.Helpers.CairoTime.Now.ToString("dd MMM yyyy HH:mm") Cairo Time</div>
+    </div>
+
+    <script>
+        window.addEventListener('load', function () { window.print(); });
+    </script>
+</body>
+</html>
+

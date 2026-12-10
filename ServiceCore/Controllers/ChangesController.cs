@@ -1,11 +1,13 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ServiceCore.Helpers;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Http;
 using ServiceCore.Data;
 using ServiceCore.Models;
 
@@ -15,19 +17,51 @@ namespace ServiceCore.Controllers
     public class ChangesController : Controller
     {
         private readonly ServiceCoreDbContext _db;
+        private readonly ServiceCore.Services.IAccessScopeService _accessScopeService;
 
-        public ChangesController(ServiceCoreDbContext db)
+        public ChangesController(ServiceCoreDbContext db, ServiceCore.Services.IAccessScopeService accessScopeService)
         {
             _db = db;
+            _accessScopeService = accessScopeService;
         }
 
         public async Task<IActionResult> Index(string search = "", string status = "", string type = "")
         {
+            var userIdString = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var userId = int.TryParse(userIdString, out int id) ? id : 0;
+            var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? string.Empty;
+
+            var currentUser = _db.Users.AsNoTracking().FirstOrDefault(u => u.Id == userId);
+            int? userLocationId = HttpContext.ResolveEffectiveLocationId(currentUser?.LocationId);
+
             var query = _db.ChangeRequests
                 .Include(c => c.RequestedBy)
                 .Include(c => c.AssignedTo)
                 .Include(c => c.Category)
                 .AsQueryable();
+
+            if (!User.IsInRole("Admin"))
+            {
+                var scopeLocations = await _accessScopeService.GetAllowedLocationIdsAsync(User, "Changes");
+                query = scopeLocations.Count == 0 ? query.Where(_ => false) : query.Where(c => c.LocationId.HasValue && scopeLocations.Contains(c.LocationId.Value));
+            }
+
+            // Apply Location Filter
+            if (role == "Admin")
+            {
+                if (userLocationId.HasValue) query = query.Where(c => c.LocationId == userLocationId.Value);
+            }
+            else if (role == "Agent" || role == "Technical")
+            {
+                if (userLocationId.HasValue) 
+                    query = query.Where(c => c.LocationId == userLocationId.Value || c.RequestedById == userId || c.AssignedToId == userId);
+                else
+                    query = query.Where(c => c.RequestedById == userId || c.AssignedToId == userId);
+            }
+            else
+            {
+                query = query.Where(c => c.RequestedById == userId || (userLocationId.HasValue && c.LocationId == userLocationId.Value));
+            }
 
             if (!string.IsNullOrEmpty(search))
             {
@@ -88,11 +122,18 @@ namespace ServiceCore.Controllers
         {
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
             change.RequestedById = userId;
-            change.CreatedAt = DateTime.Now;
+            change.CreatedAt = ServiceCore.Helpers.CairoTime.Now;
             change.Status = "Draft";
 
             if (ModelState.IsValid)
             {
+                // Auto-set LocationId if not provided
+                if (change.LocationId == null || change.LocationId == 0)
+                {
+                    var currentUser = _db.Users.AsNoTracking().FirstOrDefault(u => u.Id == userId);
+                    change.LocationId = HttpContext.ResolveEffectiveLocationId(currentUser?.LocationId);
+                }
+
                 _db.Add(change);
                 await _db.SaveChangesAsync();
 
@@ -125,7 +166,7 @@ namespace ServiceCore.Controllers
             {
                 try
                 {
-                    change.UpdatedAt = DateTime.Now;
+                    change.UpdatedAt = ServiceCore.Helpers.CairoTime.Now;
                     _db.Update(change);
                     await _db.SaveChangesAsync();
                     await LogActivity(id, "Updated", "Change request details were updated.");
@@ -147,7 +188,7 @@ namespace ServiceCore.Controllers
             if (change == null) return NotFound();
 
             change.Status = "Submitted";
-            change.UpdatedAt = DateTime.Now;
+            change.UpdatedAt = ServiceCore.Helpers.CairoTime.Now;
             await _db.SaveChangesAsync();
 
             await LogActivity(id, "Submitted", "Change request was submitted for review.");
@@ -178,7 +219,7 @@ namespace ServiceCore.Controllers
 
             approval.Status = status;
             approval.Comments = comments;
-            approval.ActionedAt = DateTime.Now;
+            approval.ActionedAt = ServiceCore.Helpers.CairoTime.Now;
             await _db.SaveChangesAsync();
 
             await LogActivity(approval.ChangeRequestId, $"Approval {status}", $"Approval was {status.ToLower()} by the reviewer.");
@@ -225,7 +266,7 @@ namespace ServiceCore.Controllers
             if (task == null) return NotFound();
 
             task.Status = "Completed";
-            task.CompletedAt = DateTime.Now;
+            task.CompletedAt = ServiceCore.Helpers.CairoTime.Now;
             await _db.SaveChangesAsync();
 
             await LogActivity(task.ChangeRequestId, "Task Completed", $"Task completed: {task.Description}");
@@ -239,11 +280,11 @@ namespace ServiceCore.Controllers
             if (change == null) return NotFound();
 
             change.Status = status;
-            change.UpdatedAt = DateTime.Now;
+            change.UpdatedAt = ServiceCore.Helpers.CairoTime.Now;
             
-            if (status == "Closed") change.ClosedAt = DateTime.Now;
-            if (status == "In Progress") change.ActualStartDate = DateTime.Now;
-            if (status == "Implemented") change.ActualEndDate = DateTime.Now;
+            if (status == "Closed") change.ClosedAt = ServiceCore.Helpers.CairoTime.Now;
+            if (status == "In Progress") change.ActualStartDate = ServiceCore.Helpers.CairoTime.Now;
+            if (status == "Implemented") change.ActualEndDate = ServiceCore.Helpers.CairoTime.Now;
 
             await _db.SaveChangesAsync();
             await LogActivity(id, "Status Updated", $"Workflow status changed to {status}.");
@@ -265,10 +306,11 @@ namespace ServiceCore.Controllers
                 UserId = userId,
                 Action = action,
                 Details = details,
-                CreatedAt = DateTime.Now
+                CreatedAt = ServiceCore.Helpers.CairoTime.Now
             };
             _db.ChangeActivities.Add(activity);
             await _db.SaveChangesAsync();
         }
     }
 }
+

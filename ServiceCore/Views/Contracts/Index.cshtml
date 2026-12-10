@@ -1,8 +1,20 @@
 @model List<ServiceCore.Models.Contract>
 @{
     ViewData["Title"] = "Contract Dashboard";
-    var expiringSoon = ViewBag.ExpiringSoon ?? 0;
-    var totalValue = (decimal)(ViewBag.TotalValue ?? 0m);
+    var expiringSoon = (int)(ViewBag.ExpiringSoon ?? 0);
+    var totalEgp = (decimal)(ViewBag.TotalValueEgp ?? 0m);
+    var inactiveCount = (int)(ViewBag.InactiveCount ?? 0);
+    var rates = (Dictionary<string, decimal>)(ViewBag.Rates ?? new Dictionary<string, decimal>());
+    var paidPaymentsEgp = (decimal)(ViewBag.PaidPaymentsEgp ?? 0m);
+    var totalPaidEgp = (decimal)(ViewBag.TotalPaidEgp ?? paidPaymentsEgp);
+    var pendingPaymentsEgp = (decimal)(ViewBag.PendingPaymentsEgp ?? 0m);
+    var paymentContractsCount = (int)(ViewBag.PaymentContractsCount ?? 0);
+    var paidContractsCount = (int)(ViewBag.PaidContractsCount ?? 0);
+
+    string CurrencySymbol(string? cur) => cur switch {
+        "USD" => "$", "EUR" => "€", "GBP" => "£", "SAR" => "﷼", "AED" => "د.إ", _ => "EGP "
+    };
+    string FormatValue(decimal v, string? cur) => $"{CurrencySymbol(cur)}{v:N0}";
 }
 
 <div class="content">
@@ -11,7 +23,19 @@
             <h1 class="display-6 fw-bold mb-1">Contract Management</h1>
             <p class="text-muted mb-0">Centralized lifecycle tracking for all agreements.</p>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-action="ExtraLimit" class="btn btn-outline-success shadow-sm">
+                <i class="bi bi-plus-circle me-2"></i>Extra Limits
+            </a>
+            <a asp-action="Reports" class="btn btn-outline-info shadow-sm">
+                <i class="bi bi-bar-chart-line me-2"></i>Reports
+            </a>
+            <a asp-action="ExpiringSoon" class="btn btn-outline-warning shadow-sm">
+                <i class="bi bi-clock-history me-2"></i>Expiring Soon
+            </a>
+            <a asp-action="ExpiredStopped" class="btn btn-outline-danger shadow-sm">
+                <i class="bi bi-x-circle me-2"></i>Expired / Stopped
+            </a>
             <a asp-action="Vendors" class="btn btn-outline-primary shadow-sm">
                 <i class="bi bi-briefcase me-2"></i>Vendors
             </a>
@@ -30,8 +54,8 @@
     </div>
 
     <!-- Stats Overview -->
-    <div class="row g-4 mb-5">
-        <div class="col-12 col-md-4">
+    <div class="row g-3 mb-5">
+        <div class="col-6 col-lg">
             <div class="card glass border-0 shadow-sm p-4 h-100">
                 <div class="d-flex align-items-center mb-3">
                     <div class="icon-box bg-primary-subtle text-primary me-3">
@@ -43,36 +67,71 @@
                 <div class="mt-2 smaller-1 text-success"><i class="bi bi-arrow-up me-1"></i>System is healthy</div>
             </div>
         </div>
-        <div class="col-12 col-md-4">
-            <div class="card glass border-0 shadow-sm p-4 h-100">
+        <div class="col-6 col-lg">
+            <a asp-action="ExpiringSoon" class="text-decoration-none">
+            <div class="card glass border-0 shadow-sm p-4 h-100 hover-card">
                 <div class="d-flex align-items-center mb-3">
                     <div class="icon-box bg-warning-subtle text-warning me-3">
                         <i class="bi bi-clock-history fs-4"></i>
                     </div>
                     <h6 class="mb-0 text-muted fw-600">Expiring Soon</h6>
                 </div>
-                <h2 class="fw-bold mb-0">@expiringSoon</h2>
+                <h2 class="fw-bold mb-0 @(expiringSoon > 0 ? "text-warning" : "")">@expiringSoon</h2>
                 <div class="mt-2 smaller-1 text-muted">Within 30 days</div>
             </div>
+            </a>
         </div>
-        <div class="col-12 col-md-4">
+        <div class="col-6 col-lg">
+            <a asp-action="ExpiredStopped" class="text-decoration-none">
+            <div class="card glass border-0 shadow-sm p-4 h-100 hover-card">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="icon-box bg-danger-subtle text-danger me-3">
+                        <i class="bi bi-x-circle fs-4"></i>
+                    </div>
+                    <h6 class="mb-0 text-muted fw-600">Expired / Stopped</h6>
+                </div>
+                <h2 class="fw-bold mb-0">@inactiveCount</h2>
+                <div class="mt-2 smaller-1 text-muted">Not counted in total</div>
+            </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg">
             <div class="card glass border-0 shadow-sm p-4 h-100">
                 <div class="d-flex align-items-center mb-3">
-                    <div class="icon-box bg-success-subtle text-success me-3">
-                        <i class="bi bi-currency-dollar fs-4"></i>
+                    <div class="icon-box bg-primary-subtle text-primary me-3">
+                        <i class="bi bi-cash-coin fs-4"></i>
                     </div>
                     <h6 class="mb-0 text-muted fw-600">Total Active Value</h6>
                 </div>
-                <h2 class="fw-bold mb-0">@totalValue.ToString("C")</h2>
-                <div class="mt-2 smaller-1 text-muted">Annual recurring cost</div>
+                <h2 class="fw-bold mb-0 fs-4">EGP @totalEgp.ToString("N0")</h2>
+                <div class="mt-2 smaller-2 text-muted">Base + extra limits &rarr; EGP</div>
+            </div>
+        </div>
+        <div class="col-12 col-lg">
+            <div class="card glass border-0 shadow-sm p-4 h-100 border-start border-4 border-success">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="icon-box bg-success-subtle text-success me-3">
+                        <i class="bi bi-check2-circle fs-4"></i>
+                    </div>
+                    <h6 class="mb-0 text-muted fw-600">Total Paid (Last Paid)</h6>
+                </div>
+                <h2 class="fw-bold mb-0 fs-4 text-success">EGP @totalPaidEgp.ToString("N0")</h2>
+                <div class="mt-2 smaller-2 text-muted">
+                    <span class="text-success fw-bold">@paidContractsCount contracts paid</span>
+                    @if (pendingPaymentsEgp > 0)
+                    {
+                        <span> / <span class="text-warning">EGP @pendingPaymentsEgp.ToString("N0") pend</span></span>
+                    }
+                </div>
             </div>
         </div>
     </div>
 
     <!-- Contracts Table -->
     <div class="card glass border-0 shadow-lg overflow-hidden">
-        <div class="card-header bg-transparent border-0 pt-4 px-4">
-            <h5 class="fw-700 mb-0">Active Contracts List</h5>
+        <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+            <h5 class="fw-700 mb-0">Active Contracts</h5>
+            <span class="badge bg-primary-subtle text-primary px-3">@Model.Count contracts</span>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -83,30 +142,66 @@
                             <th>VENDOR</th>
                             <th>TYPE</th>
                             <th>DATES</th>
-                            <th>VALUE</th>
-                            <th class="text-center pe-4" style="width: 150px;">ACTIONS</th>
+                            <th>TOTAL VALUE</th>
+                            <th>LAST PAID</th>
+                            <th>EGP EQUIV.</th>
+                            <th class="text-center pe-4" style="width: 140px;">ACTIONS</th>
                         </tr>
                     </thead>
                     <tbody>
                         @if (!Model.Any())
                         {
                             <tr>
-                                <td colspan="6" class="text-center py-5 text-muted italic">No active contracts found.</td>
+                                <td colspan="8" class="text-center py-5 text-muted italic">No active contracts found.</td>
                             </tr>
                         }
                         @foreach (var contract in Model)
                         {
-                            <tr>
+                            var daysLeft = (contract.EndDate - ServiceCore.Helpers.CairoTime.Now).Days;
+                            var isExpiringSoon = daysLeft <= 30;
+
+                            var latestRn = contract.Renewals?.OrderByDescending(r => r.RenewedAt).FirstOrDefault();
+                            decimal rowBase = latestRn != null ? latestRn.NewTotalCost : contract.Value;
+                            decimal rowExtra = contract.ExtraLimits?.Where(el => el.ContractRenewalId == null).Sum(el => el.Price) ?? contract.ExtraSubscriptionPrice;
+                            decimal rowTotal = rowBase + rowExtra;
+                            var egpValue = rowTotal * (rates.TryGetValue(contract.Currency ?? "EGP", out var r) ? r : 1m);
+
+                            // Calculate paid amount and date for this contract
+                            decimal paidAmt = 0m;
+                            DateTime? paidDate = null;
+                            if (latestRn != null)
+                            {
+                                if (latestRn.IsPaid)
+                                {
+                                    paidAmt = latestRn.PaidAmount > 0 ? latestRn.PaidAmount : latestRn.NewTotalCost;
+                                    paidDate = latestRn.PaidDate ?? latestRn.RenewedAt;
+                                }
+                            }
+                            else
+                            {
+                                if (contract.Payments != null && contract.Payments.Any(p => p.Status == "Paid"))
+                                {
+                                    paidAmt = contract.Payments.Where(p => p.Status == "Paid").Sum(p => p.Amount);
+                                    paidDate = contract.Payments.Where(p => p.Status == "Paid").Max(p => p.PaymentDate);
+                                }
+                                else if (contract.IsPaid && contract.LastPaidAmount.HasValue && contract.LastPaidAmount.Value > 0)
+                                {
+                                    paidAmt = contract.LastPaidAmount.Value;
+                                    paidDate = contract.LastPaidDate;
+                                }
+                            }
+
+                            <tr class="@(isExpiringSoon ? "table-warning bg-opacity-25" : "")">
                                 <td class="ps-4">
                                     <div class="fw-700 text-dark">@contract.Name</div>
                                     <div class="smaller-2 text-muted">#@contract.Number</div>
+                                    @if (isExpiringSoon)
+                                    {
+                                        <span class="badge bg-warning text-dark smaller-2 mt-1"><i class="bi bi-exclamation-triangle me-1"></i>@daysLeft days left</span>
+                                    }
                                 </td>
-                                <td>
-                                    <div class="fw-600">@contract.Vendor?.Name</div>
-                                </td>
-                                <td>
-                                    <span class="badge bg-primary-subtle text-primary smaller-2 px-2">@contract.ContractType?.Name</span>
-                                </td>
+                                <td><div class="fw-600">@contract.Vendor?.Name</div></td>
+                                <td><span class="badge bg-primary-subtle text-primary smaller-2 px-2">@contract.ContractType?.Name</span></td>
                                 <td>
                                     <div class="smaller-1">
                                         <div class="text-dark">End: @contract.EndDate.ToString("MMM dd, yyyy")</div>
@@ -114,12 +209,48 @@
                                     </div>
                                 </td>
                                 <td>
-                                    <div class="fw-700 text-success">@contract.Value.ToString("C")</div>
+                                    <div class="fw-700 text-dark">@FormatValue(rowTotal, contract.Currency)</div>
+                                    @if (contract.CanPurchaseExtraSubscription && rowExtra > 0)
+                                    {
+                                        <div class="smaller-2 text-success fw-600" title="Base: @FormatValue(rowBase, contract.Currency) + Extra: @FormatValue(rowExtra, contract.Currency)">
+                                            + Extra: @FormatValue(rowExtra, contract.Currency)
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="smaller-2 text-muted">@contract.Currency</div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (paidAmt > 0)
+                                    {
+                                        <div class="fw-700 text-success">@FormatValue(paidAmt, contract.Currency)</div>
+                                        <div class="smaller-2 text-muted">
+                                            <i class="bi bi-check-circle-fill text-success me-1"></i>@(paidDate?.ToString("MMM dd, yyyy") ?? "Paid")
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning-subtle text-warning smaller-2">Unpaid</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (contract.Currency != "EGP")
+                                    {
+                                        <div class="fw-600 text-dark">EGP @egpValue.ToString("N0")</div>
+                                    }
+                                    else
+                                    {
+                                        <div class="text-muted smaller-1">—</div>
+                                    }
                                 </td>
                                 <td class="text-center pe-4">
                                     <div class="btn-group">
                                         <a asp-action="Details" asp-route-id="@contract.Id" class="btn btn-sm btn-action" title="View Details">
                                             <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a asp-action="ExtraLimit" asp-route-contractId="@contract.Id" class="btn btn-sm btn-action text-success" title="Add Extra Limit">
+                                            <i class="bi bi-plus-circle"></i>
                                         </a>
                                         <secure-content asp-authorize="@ServiceCore.Constants.Permissions.Contracts_Manage">
                                         <a asp-action="Edit" asp-route-id="@contract.Id" class="btn btn-sm btn-action" title="Edit Contract">
@@ -138,27 +269,9 @@
 </div>
 
 <style>
-    .icon-box {
-        width: 48px;
-        height: 48px;
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    .btn-action {
-        width: 32px;
-        height: 32px;
-        padding: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 8px;
-        background: rgba(0,0,0,0.03);
-        margin: 0 2px;
-    }
-    .btn-action:hover {
-        background: var(--sc-primary);
-        color: white;
-    }
+    .icon-box { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+    .btn-action { width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: rgba(0,0,0,0.03); margin: 0 2px; }
+    .btn-action:hover { background: var(--sc-primary); color: white; }
+    .hover-card { transition: transform 0.15s, box-shadow 0.15s; }
+    .hover-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.12) !important; }
 </style>

@@ -1,0 +1,119 @@
+@model IEnumerable<ServiceCore.Models.GroupPolicy>
+@{ ViewData["Title"] = "Group Policies"; }
+
+<div class="content">
+    <div class="mb-5 d-flex justify-content-between align-items-end">
+        <div>
+            <h1 class="display-6 fw-bold mb-1">Group Policies</h1>
+            <p class="text-muted mb-0">Total of @Model.Count() synchronized Group Policies from your domain.</p>
+        </div>
+        <div class="w-25">
+            <input type="text" id="searchInput" class="form-control shadow-sm" placeholder="Search policies...">
+        </div>
+    </div>
+
+    <div class="card glass border-0 shadow-lg overflow-hidden">
+        <div class="card-body p-0">
+            <div class="table-responsive" style="max-height: 70vh;">
+                <table class="table table-hover align-middle mb-0" id="gposTable">
+                    <thead class="bg-light text-muted smaller-1 fw-700 sticky-top">
+                        <tr>
+                            <th class="ps-4">POLICY NAME</th>
+                            <th>STATUS</th>
+                            <th>LINKED OU</th>
+                            <th>WMI FILTER</th>
+                            <th>MODIFIED BY</th>
+                            <th class="pe-4 text-end">LAST MODIFIED</th>
+                            <th class="pe-4 text-end">ACTIONS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr><td colspan="6" class="text-center py-5 text-muted italic">No policies synchronized.</td></tr>
+                        }
+                        @foreach (var policy in Model)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar bg-warning-subtle text-warning fw-bold me-3 rounded d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                            <i class="bi bi-shield-lock-fill fs-5"></i>
+                                        </div>
+                                        <div>
+                                            <div class="fw-700 text-dark">@policy.Name</div>
+                                            <div class="smaller-2 text-muted font-monospace">@policy.Guid</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (policy.IsEnabled) { <span class="badge bg-success-subtle text-success border border-success-subtle">Enabled</span> }
+                                    else { <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Disabled</span> }
+                                </td>
+                                <td>
+                                    <div class="smaller-1 text-muted text-truncate" style="max-width: 200px;" title="@policy.LinkedOuDn">
+                                        @(string.IsNullOrEmpty(policy.LinkedOuDn) ? "-" : policy.LinkedOuDn.Split(';').FirstOrDefault()?.Split(',').FirstOrDefault()?.Replace("OU=", ""))
+                                        @if (!string.IsNullOrEmpty(policy.LinkedOuDn) && policy.LinkedOuDn.Contains(";"))
+                                        {
+                                            <span class="badge bg-light text-dark ms-1">+</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="smaller-1 text-muted text-truncate font-monospace" style="max-width: 150px;" title="@policy.WmiFilter">
+                                        @(string.IsNullOrEmpty(policy.WmiFilter) ? "None" : policy.WmiFilter)
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="smaller-1 text-muted">@policy.ModifiedBy</div>
+                                </td>
+                                <td class="pe-4 text-end smaller-2 text-muted">
+                                    @(policy.LastModifiedAt?.ToLocalTime().ToString("MMM dd, yyyy HH:mm") ?? "-")
+                                </td>
+                                <td class="pe-4 text-end">
+                                    <div class="form-check form-switch d-inline-block me-2">
+                                        <input class="form-check-input gpo-toggle" type="checkbox" data-id="@policy.Guid" @(policy.IsEnabled ? "checked" : "") title="Enable/Disable Policy">
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.getElementById('searchInput')?.addEventListener('keyup', function() {
+    let filter = this.value.toLowerCase();
+    let rows = document.querySelectorAll('#gposTable tbody tr');
+    rows.forEach(row => {
+        let text = row.innerText.toLowerCase();
+        row.style.display = text.includes(filter) ? '' : 'none';
+    });
+});
+
+document.querySelectorAll('.gpo-toggle').forEach(toggle => toggle.addEventListener('change', async function() {
+    const guid = this.dataset.id;
+    const enable = this.checked;
+    this.disabled = true;
+    
+    try {
+        const res = await fetch(`/api/admin/enterprise/gpo/${guid}/toggle?enable=${enable}`, { method: 'POST' });
+        if (res.ok) {
+            alert('Group Policy status updated on Domain Controller.');
+        } else {
+            alert('Failed to update GPO status.');
+            this.checked = !enable;
+        }
+    } catch (err) {
+        alert('Network error.');
+        this.checked = !enable;
+    } finally {
+        this.disabled = false;
+    }
+}));
+</script>
+}

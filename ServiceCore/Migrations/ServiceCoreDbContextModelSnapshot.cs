@@ -17,10 +17,59 @@ namespace ServiceCore.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.2")
+                .HasAnnotation("ProductVersion", "8.0.17")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FriendlyName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Xml")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DataProtectionKeys", (string)null);
+                });
+
+            modelBuilder.Entity("ProjectExecutiveMembers", b =>
+                {
+                    b.Property<int>("ExecutiveMembersId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ExecutiveMembersId", "ProjectId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ProjectExecutiveMembers", (string)null);
+                });
+
+            modelBuilder.Entity("ProjectFollowUpMembers", b =>
+                {
+                    b.Property<int>("FollowUpMembersId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.HasKey("FollowUpMembersId", "ProjectId");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ProjectFollowUpMembers", (string)null);
+                });
 
             modelBuilder.Entity("ProjectTaskUser", b =>
                 {
@@ -52,6 +101,280 @@ namespace ServiceCore.Migrations
                     b.ToTable("ProjectTeamMembers", (string)null);
                 });
 
+            modelBuilder.Entity("ServiceCore.Models.ActiveDirectoryAuditEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Actor")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime>("CollectedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DomainController")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("EventRecordId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("EventTimeUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LogonType")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Message")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ObjectName")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("RawPropertiesJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Severity")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("SourceIpAddress")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("TargetAccount")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("WorkstationName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DomainController", "EventRecordId")
+                        .IsUnique();
+
+                    b.HasIndex("EventTimeUtc", "EventId", "Category");
+
+                    b.ToTable("ActiveDirectoryAuditEvents", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.ActiveDirectoryGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("DistinguishedName")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("GroupType")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("LastSyncedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("ObjectGuid")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ObjectSid")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("SamAccountName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ObjectGuid")
+                        .IsUnique();
+
+                    b.HasIndex("SamAccountName");
+
+                    b.ToTable("ActiveDirectoryGroups", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.ActiveDirectoryOrganizationalUnit", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DistinguishedName")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("LastSyncedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LinkedGroupPolicyIds")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("ObjectGuid")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ParentDistinguishedName")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ObjectGuid")
+                        .IsUnique();
+
+                    b.ToTable("ActiveDirectoryOrganizationalUnits", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.ActiveDirectoryUser", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Department")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("DistinguishedName")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("JobTitle")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime>("LastSyncedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ManagerDn")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ObjectGuid")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ObjectSid")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("OfficeLocation")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("SamAccountName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("UserPrincipalName")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ObjectGuid")
+                        .IsUnique();
+
+                    b.HasIndex("SamAccountName");
+
+                    b.ToTable("ActiveDirectoryUsers", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.ActiveDirectoryUserGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ActiveDirectoryGroupId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ActiveDirectoryUserId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDirect")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LastSyncedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SourceDn")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActiveDirectoryGroupId");
+
+                    b.HasIndex("ActiveDirectoryUserId", "ActiveDirectoryGroupId")
+                        .IsUnique();
+
+                    b.ToTable("ActiveDirectoryUserGroups", (string)null);
+                });
+
             modelBuilder.Entity("ServiceCore.Models.ActivityLog", b =>
                 {
                     b.Property<int>("Id")
@@ -63,13 +386,22 @@ namespace ServiceCore.Migrations
                     b.Property<string>("Action")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("AssetId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TicketId")
                         .HasColumnType("int");
 
                     b.Property<int?>("UserId")
@@ -77,11 +409,228 @@ namespace ServiceCore.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AssetId");
+
+                    b.HasIndex("LocationId");
+
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("TicketId");
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("ActivityLogs");
+                    b.ToTable("ActivityLogs", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.AdComputer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DistinguishedName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("IpAddress")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastLogon")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("LastSyncedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OperatingSystem")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("OrganizationalUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationalUnitId");
+
+                    b.ToTable("AdComputers", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.AdGpoLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("GroupPolicyObjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsEnforced")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("LinkOrder")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("OrganizationalUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GroupPolicyObjectId");
+
+                    b.HasIndex("OrganizationalUnitId");
+
+                    b.ToTable("AdGpoLinks", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.AdGroupPolicyObject", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Guid")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsComputerSettingsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsUserSettingsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("WmiFilter")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AdGroupPolicyObjects", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.AdOrganizationalUnit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DistinguishedName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("LastSyncedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentId");
+
+                    b.ToTable("AdOrganizationalUnits", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.AiStudioMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ImageDataUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("InputImageUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Prompt")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SessionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId");
+
+                    b.ToTable("AiStudioMessages", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.AiStudioSession", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AiStudioSessions", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Approval", b =>
@@ -134,7 +683,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("RequesterId");
 
-                    b.ToTable("Approvals");
+                    b.ToTable("Approvals", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Article", b =>
@@ -150,7 +699,7 @@ namespace ServiceCore.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Articles");
+                    b.ToTable("Articles", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Asset", b =>
@@ -160,6 +709,10 @@ namespace ServiceCore.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CPU")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int?>("CategoryId")
                         .HasColumnType("int");
@@ -177,13 +730,19 @@ namespace ServiceCore.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<string>("Location")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                    b.Property<string>("GraphicsCard")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Model")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("MonitoringAgentId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -193,12 +752,20 @@ namespace ServiceCore.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("OperatingSystem")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<decimal?>("PurchaseCost")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<DateTime?>("PurchaseDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("RAM")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<decimal?>("ResidualValue")
                         .HasPrecision(18, 2)
@@ -208,7 +775,15 @@ namespace ServiceCore.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("SpecificLocation")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<string>("Status")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Storage")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -237,9 +812,13 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("DepartmentId");
 
+                    b.HasIndex("LocationId");
+
+                    b.HasIndex("MonitoringAgentId");
+
                     b.HasIndex("UserId");
 
-                    b.ToTable("Assets");
+                    b.ToTable("Assets", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.AssetAssignment", b =>
@@ -282,7 +861,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("AssetAssignments");
+                    b.ToTable("AssetAssignments", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.AssetCategory", b =>
@@ -304,7 +883,7 @@ namespace ServiceCore.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("AssetCategories");
+                    b.ToTable("AssetCategories", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.AssetHistory", b =>
@@ -343,7 +922,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("AssetId");
 
-                    b.ToTable("AssetHistories");
+                    b.ToTable("AssetHistories", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.AssetMaintenance", b =>
@@ -383,7 +962,25 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("AssetId");
 
-                    b.ToTable("AssetMaintenances");
+                    b.ToTable("AssetMaintenances", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.AssetStatus", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AssetStatuses", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Attachment", b =>
@@ -400,8 +997,18 @@ namespace ServiceCore.Migrations
                     b.Property<string>("FilePath")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("ProjectTaskId")
                         .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UploadSessionId")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("UploadedAt")
                         .HasColumnType("datetime2");
@@ -415,7 +1022,50 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Attachments");
+                    b.ToTable("Attachments", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.AuditLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Actor")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EntityId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("EntityType")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NewValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OldValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AuditLogs", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.ChangeActivity", b =>
@@ -449,7 +1099,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("ChangeActivities");
+                    b.ToTable("ChangeActivities", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.ChangeApproval", b =>
@@ -485,7 +1135,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("ChangeRequestId");
 
-                    b.ToTable("ChangeApprovals");
+                    b.ToTable("ChangeApprovals", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.ChangeAsset", b =>
@@ -511,7 +1161,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("ChangeRequestId");
 
-                    b.ToTable("ChangeAssets");
+                    b.ToTable("ChangeAssets", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.ChangeRequest", b =>
@@ -553,6 +1203,9 @@ namespace ServiceCore.Migrations
 
                     b.Property<string>("ImplementationPlan")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("PlannedEndDate")
                         .HasColumnType("datetime2");
@@ -600,9 +1253,11 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("CategoryId");
 
+                    b.HasIndex("LocationId");
+
                     b.HasIndex("RequestedById");
 
-                    b.ToTable("ChangeRequests");
+                    b.ToTable("ChangeRequests", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.ChangeTask", b =>
@@ -642,7 +1297,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("ChangeRequestId");
 
-                    b.ToTable("ChangeTasks");
+                    b.ToTable("ChangeTasks", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Comment", b =>
@@ -652,6 +1307,12 @@ namespace ServiceCore.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AttachmentFileName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AttachmentPath")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Content")
                         .HasColumnType("nvarchar(max)");
@@ -671,7 +1332,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Comments");
+                    b.ToTable("Comments", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Contract", b =>
@@ -704,6 +1365,9 @@ namespace ServiceCore.Migrations
 
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -754,9 +1418,11 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("DepartmentId");
 
+                    b.HasIndex("LocationId");
+
                     b.HasIndex("VendorId");
 
-                    b.ToTable("Contracts");
+                    b.ToTable("Contracts", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.ContractApproval", b =>
@@ -793,7 +1459,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("ContractId");
 
-                    b.ToTable("ContractApprovals");
+                    b.ToTable("ContractApprovals", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.ContractAttachment", b =>
@@ -836,7 +1502,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("UploadedById");
 
-                    b.ToTable("ContractAttachments");
+                    b.ToTable("ContractAttachments", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.ContractHistory", b =>
@@ -870,7 +1536,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("ContractId");
 
-                    b.ToTable("ContractHistories");
+                    b.ToTable("ContractHistories", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.ContractPayment", b =>
@@ -907,7 +1573,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("ContractId");
 
-                    b.ToTable("ContractPayments");
+                    b.ToTable("ContractPayments", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.ContractType", b =>
@@ -929,7 +1595,7 @@ namespace ServiceCore.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ContractTypes");
+                    b.ToTable("ContractTypes", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Department", b =>
@@ -947,7 +1613,217 @@ namespace ServiceCore.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Departments");
+                    b.ToTable("Departments", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.EffectivePermissionSnapshot", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CalculatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsAllowed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("SourceName")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserKey")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("UserKey", "Module", "Action");
+
+                    b.ToTable("EffectivePermissionSnapshots", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.GroupPolicy", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DistinguishedName")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Guid")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("LastSyncedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LinkedOuDn")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("SecurityFiltering")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("WmiFilter")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Guid")
+                        .IsUnique();
+
+                    b.ToTable("GroupPolicies", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.HelpChatAttachment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("MessageId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MessageId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("HelpChatAttachments", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.HelpChatConversation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("HelpChatConversations", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.HelpChatMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ConversationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId");
+
+                    b.ToTable("HelpChatMessages", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.KanbanCard", b =>
@@ -966,7 +1842,29 @@ namespace ServiceCore.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("KanbanCards");
+                    b.ToTable("KanbanCards", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.Location", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Locations", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Milestone", b =>
@@ -992,7 +1890,98 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("ProjectId");
 
-                    b.ToTable("Milestones");
+                    b.ToTable("Milestones", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.MonitoringAgent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AuthKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DeviceName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("HelporaUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("IpAddress")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LastPing")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LatestStateJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OsPlatform")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("SystemUser")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Version")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HelporaUserId");
+
+                    b.ToTable("MonitoringAgents", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.MonitoringLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AgentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LogType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Metadata")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Severity")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AgentId");
+
+                    b.ToTable("MonitoringLogs", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Notification", b =>
@@ -1012,6 +2001,9 @@ namespace ServiceCore.Migrations
                     b.Property<string>("LinkAction")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Message")
                         .HasColumnType("nvarchar(max)");
 
@@ -1023,9 +2015,91 @@ namespace ServiceCore.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("LocationId");
+
                     b.HasIndex("UserId");
 
-                    b.ToTable("Notifications");
+                    b.ToTable("Notifications", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.Permission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("Permissions", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.PolicyMapping", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ActiveDirectoryGroupId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ApplicationModule")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("GroupPolicyId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PermissionAction")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActiveDirectoryGroupId");
+
+                    b.HasIndex("GroupPolicyId", "ActiveDirectoryGroupId", "ApplicationModule", "PermissionAction");
+
+                    b.ToTable("PolicyMappings", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Problem", b =>
@@ -1065,6 +2139,9 @@ namespace ServiceCore.Migrations
 
                     b.Property<string>("InvestigationNotes")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("int");
 
                     b.Property<string>("PermanentFix")
                         .HasColumnType("nvarchar(max)");
@@ -1111,7 +2188,9 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("CreatedById");
 
-                    b.ToTable("Problems");
+                    b.HasIndex("LocationId");
+
+                    b.ToTable("Problems", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.ProblemActivity", b =>
@@ -1144,7 +2223,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("ProblemActivities");
+                    b.ToTable("ProblemActivities", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.ProblemIncident", b =>
@@ -1170,7 +2249,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("TicketId");
 
-                    b.ToTable("ProblemIncidents");
+                    b.ToTable("ProblemIncidents", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Project", b =>
@@ -1184,6 +2263,12 @@ namespace ServiceCore.Migrations
                     b.Property<int?>("ContractId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatorId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
@@ -1192,6 +2277,9 @@ namespace ServiceCore.Migrations
 
                     b.Property<string>("Lead")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1215,15 +2303,22 @@ namespace ServiceCore.Migrations
                     b.Property<int?>("TeamLeadId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ContractId");
+
+                    b.HasIndex("CreatorId");
+
+                    b.HasIndex("LocationId");
 
                     b.HasIndex("OwnerId");
 
                     b.HasIndex("TeamLeadId");
 
-                    b.ToTable("Projects");
+                    b.ToTable("Projects", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.ProjectTask", b =>
@@ -1235,6 +2330,12 @@ namespace ServiceCore.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int?>("AssigneeId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedById")
                         .HasColumnType("int");
 
                     b.Property<string>("Description")
@@ -1253,6 +2354,11 @@ namespace ServiceCore.Migrations
                     b.Property<int>("ProjectId")
                         .HasColumnType("int");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<string>("Status")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -1262,15 +2368,20 @@ namespace ServiceCore.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AssigneeId");
+
+                    b.HasIndex("CreatedById");
 
                     b.HasIndex("MilestoneId");
 
                     b.HasIndex("ProjectId");
 
-                    b.ToTable("ProjectTasks");
+                    b.ToTable("ProjectTasks", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Role", b =>
@@ -1285,14 +2396,24 @@ namespace ServiceCore.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<bool>("IsActiveDirectoryManaged")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("SourceAdGroupSid")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.HasKey("Id");
 
-                    b.ToTable("Roles");
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Roles", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.RolePermission", b =>
@@ -1308,17 +2429,37 @@ namespace ServiceCore.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<bool>("IsActiveDirectoryInherited")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsAllowed")
                         .HasColumnType("bit");
+
+                    b.Property<int?>("PermissionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RoleId")
+                        .HasColumnType("int");
 
                     b.Property<string>("RoleName")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("Source")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.HasKey("Id");
 
-                    b.ToTable("RolePermissions");
+                    b.HasIndex("PermissionId");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("RoleName", "FeatureKey")
+                        .IsUnique();
+
+                    b.ToTable("RolePermissions", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Setting", b =>
@@ -1339,7 +2480,7 @@ namespace ServiceCore.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Settings");
+                    b.ToTable("Settings", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Solution", b =>
@@ -1365,6 +2506,9 @@ namespace ServiceCore.Migrations
 
                     b.Property<string>("Keywords")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("int");
 
                     b.Property<int?>("OwnerId")
                         .HasColumnType("int");
@@ -1392,11 +2536,13 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("CreatedBy");
 
+                    b.HasIndex("LocationId");
+
                     b.HasIndex("OwnerId");
 
                     b.HasIndex("TopicId");
 
-                    b.ToTable("Solutions");
+                    b.ToTable("Solutions", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.SolutionAttachment", b =>
@@ -1432,7 +2578,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("SolutionAttachments");
+                    b.ToTable("SolutionAttachments", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.SolutionTopic", b =>
@@ -1461,7 +2607,132 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("ParentId");
 
-                    b.ToTable("SolutionTopics");
+                    b.ToTable("SolutionTopics", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.SyncJob", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("GposSynced")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GroupsSynced")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MappingsGenerated")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MembershipsSynced")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OusSynced")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("UsersSynced")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SyncJobs", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.TaskUploadSession", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(36)
+                        .HasColumnType("nvarchar(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("FileExtension")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("FinalPath")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<int>("ProjectTaskId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReceivedChunks")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RetryCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Sha256Destination")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Sha256Source")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TempPath")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<int>("TotalChunks")
+                        .HasColumnType("int");
+
+                    b.Property<long>("TotalSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectTaskId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("TaskUploadSessions", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Ticket", b =>
@@ -1481,6 +2752,9 @@ namespace ServiceCore.Migrations
                     b.Property<int>("CategoryId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("ContractId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -1490,6 +2764,9 @@ namespace ServiceCore.Migrations
 
                     b.Property<DateTime?>("DueDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("int");
 
                     b.Property<int>("PriorityId")
                         .HasColumnType("int");
@@ -1519,13 +2796,17 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("CategoryId");
 
+                    b.HasIndex("ContractId");
+
+                    b.HasIndex("LocationId");
+
                     b.HasIndex("PriorityId");
 
                     b.HasIndex("RequesterId");
 
                     b.HasIndex("StatusId");
 
-                    b.ToTable("Tickets");
+                    b.ToTable("Tickets", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.TicketAttachment", b =>
@@ -1560,7 +2841,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("TicketAttachments");
+                    b.ToTable("TicketAttachments", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.TicketCategory", b =>
@@ -1583,7 +2864,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("ParentId");
 
-                    b.ToTable("TicketCategories");
+                    b.ToTable("TicketCategories", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.TicketComment", b =>
@@ -1613,7 +2894,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("TicketComments");
+                    b.ToTable("TicketComments", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.TicketLink", b =>
@@ -1644,7 +2925,7 @@ namespace ServiceCore.Migrations
 
                     b.HasIndex("TargetTicketId");
 
-                    b.ToTable("TicketLinks");
+                    b.ToTable("TicketLinks", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.TicketPriority", b =>
@@ -1660,9 +2941,12 @@ namespace ServiceCore.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<int>("SlaHours")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
-                    b.ToTable("TicketPriorities");
+                    b.ToTable("TicketPriorities", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.TicketStatus", b =>
@@ -1680,7 +2964,7 @@ namespace ServiceCore.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("TicketStatuses");
+                    b.ToTable("TicketStatuses", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.User", b =>
@@ -1690,6 +2974,16 @@ namespace ServiceCore.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdUsername")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("ApprovalManagerId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("AutoAssignEnabled")
+                        .HasColumnType("bit");
 
                     b.Property<string>("AvatarUrl")
                         .HasMaxLength(255)
@@ -1713,6 +3007,9 @@ namespace ServiceCore.Migrations
                     b.Property<DateTime?>("LastLoginAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("LocationId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1731,7 +3028,112 @@ namespace ServiceCore.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Users");
+                    b.HasIndex("ApprovalManagerId");
+
+                    b.HasIndex("LocationId");
+
+                    b.ToTable("Users", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.UserLoginAttempt", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AttemptedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("IsSuccessful")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserLoginAttempts", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.UserMfaOtp", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserMfaOtps", (string)null);
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.UserRole", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActiveDirectoryInherited")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceAdGroupSid")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("UserId", "RoleId")
+                        .IsUnique();
+
+                    b.ToTable("UserRoles", (string)null);
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Vendor", b =>
@@ -1775,7 +3177,67 @@ namespace ServiceCore.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Vendors");
+                    b.ToTable("Vendors", (string)null);
+                });
+
+            modelBuilder.Entity("TaskExecutiveMembers", b =>
+                {
+                    b.Property<int>("ExecutiveMembersId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProjectTaskId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ExecutiveMembersId", "ProjectTaskId");
+
+                    b.HasIndex("ProjectTaskId");
+
+                    b.ToTable("TaskExecutiveMembers", (string)null);
+                });
+
+            modelBuilder.Entity("TaskFollowUpMembers", b =>
+                {
+                    b.Property<int>("FollowUpMembersId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProjectTaskId")
+                        .HasColumnType("int");
+
+                    b.HasKey("FollowUpMembersId", "ProjectTaskId");
+
+                    b.HasIndex("ProjectTaskId");
+
+                    b.ToTable("TaskFollowUpMembers", (string)null);
+                });
+
+            modelBuilder.Entity("ProjectExecutiveMembers", b =>
+                {
+                    b.HasOne("ServiceCore.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("ExecutiveMembersId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ServiceCore.Models.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ProjectFollowUpMembers", b =>
+                {
+                    b.HasOne("ServiceCore.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("FollowUpMembersId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ServiceCore.Models.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ProjectTaskUser", b =>
@@ -1808,19 +3270,105 @@ namespace ServiceCore.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ServiceCore.Models.ActiveDirectoryUserGroup", b =>
+                {
+                    b.HasOne("ServiceCore.Models.ActiveDirectoryGroup", "ActiveDirectoryGroup")
+                        .WithMany("Users")
+                        .HasForeignKey("ActiveDirectoryGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ServiceCore.Models.ActiveDirectoryUser", "ActiveDirectoryUser")
+                        .WithMany("Groups")
+                        .HasForeignKey("ActiveDirectoryUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ActiveDirectoryGroup");
+
+                    b.Navigation("ActiveDirectoryUser");
+                });
+
             modelBuilder.Entity("ServiceCore.Models.ActivityLog", b =>
                 {
+                    b.HasOne("ServiceCore.Models.Asset", "Asset")
+                        .WithMany()
+                        .HasForeignKey("AssetId");
+
+                    b.HasOne("ServiceCore.Models.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("ServiceCore.Models.Project", "Project")
                         .WithMany()
                         .HasForeignKey("ProjectId");
+
+                    b.HasOne("ServiceCore.Models.Ticket", "Ticket")
+                        .WithMany()
+                        .HasForeignKey("TicketId");
 
                     b.HasOne("ServiceCore.Models.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId");
 
+                    b.Navigation("Asset");
+
+                    b.Navigation("Location");
+
                     b.Navigation("Project");
 
+                    b.Navigation("Ticket");
+
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.AdComputer", b =>
+                {
+                    b.HasOne("ServiceCore.Models.AdOrganizationalUnit", "OrganizationalUnit")
+                        .WithMany()
+                        .HasForeignKey("OrganizationalUnitId");
+
+                    b.Navigation("OrganizationalUnit");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.AdGpoLink", b =>
+                {
+                    b.HasOne("ServiceCore.Models.AdGroupPolicyObject", "GroupPolicyObject")
+                        .WithMany("Links")
+                        .HasForeignKey("GroupPolicyObjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ServiceCore.Models.AdOrganizationalUnit", "OrganizationalUnit")
+                        .WithMany("LinkedPolicies")
+                        .HasForeignKey("OrganizationalUnitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("GroupPolicyObject");
+
+                    b.Navigation("OrganizationalUnit");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.AdOrganizationalUnit", b =>
+                {
+                    b.HasOne("ServiceCore.Models.AdOrganizationalUnit", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId");
+
+                    b.Navigation("Parent");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.AiStudioMessage", b =>
+                {
+                    b.HasOne("ServiceCore.Models.AiStudioSession", "Session")
+                        .WithMany("Messages")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Session");
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Approval", b =>
@@ -1855,8 +3403,18 @@ namespace ServiceCore.Migrations
                         .WithMany()
                         .HasForeignKey("DepartmentId");
 
+                    b.HasOne("ServiceCore.Models.Location", "Location")
+                        .WithMany("Assets")
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ServiceCore.Models.MonitoringAgent", "MonitoringAgent")
+                        .WithMany("Assets")
+                        .HasForeignKey("MonitoringAgentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("ServiceCore.Models.User", "User")
-                        .WithMany()
+                        .WithMany("Assets")
                         .HasForeignKey("UserId");
 
                     b.Navigation("Category");
@@ -1864,6 +3422,10 @@ namespace ServiceCore.Migrations
                     b.Navigation("Contract");
 
                     b.Navigation("Department");
+
+                    b.Navigation("Location");
+
+                    b.Navigation("MonitoringAgent");
 
                     b.Navigation("User");
                 });
@@ -2000,6 +3562,10 @@ namespace ServiceCore.Migrations
                         .WithMany()
                         .HasForeignKey("CategoryId");
 
+                    b.HasOne("ServiceCore.Models.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId");
+
                     b.HasOne("ServiceCore.Models.User", "RequestedBy")
                         .WithMany()
                         .HasForeignKey("RequestedById")
@@ -2009,6 +3575,8 @@ namespace ServiceCore.Migrations
                     b.Navigation("AssignedTo");
 
                     b.Navigation("Category");
+
+                    b.Navigation("Location");
 
                     b.Navigation("RequestedBy");
                 });
@@ -2070,6 +3638,10 @@ namespace ServiceCore.Migrations
                         .WithMany()
                         .HasForeignKey("DepartmentId");
 
+                    b.HasOne("ServiceCore.Models.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId");
+
                     b.HasOne("ServiceCore.Models.Vendor", "Vendor")
                         .WithMany("Contracts")
                         .HasForeignKey("VendorId")
@@ -2083,6 +3655,8 @@ namespace ServiceCore.Migrations
                     b.Navigation("CreatedBy");
 
                     b.Navigation("Department");
+
+                    b.Navigation("Location");
 
                     b.Navigation("Vendor");
                 });
@@ -2152,6 +3726,56 @@ namespace ServiceCore.Migrations
                     b.Navigation("Contract");
                 });
 
+            modelBuilder.Entity("ServiceCore.Models.EffectivePermissionSnapshot", b =>
+                {
+                    b.HasOne("ServiceCore.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.HelpChatAttachment", b =>
+                {
+                    b.HasOne("ServiceCore.Models.HelpChatMessage", "Message")
+                        .WithMany("Attachments")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ServiceCore.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Message");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.HelpChatConversation", b =>
+                {
+                    b.HasOne("ServiceCore.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.HelpChatMessage", b =>
+                {
+                    b.HasOne("ServiceCore.Models.HelpChatConversation", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
+                });
+
             modelBuilder.Entity("ServiceCore.Models.Milestone", b =>
                 {
                     b.HasOne("ServiceCore.Models.Project", "Project")
@@ -2163,15 +3787,60 @@ namespace ServiceCore.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("ServiceCore.Models.MonitoringAgent", b =>
+                {
+                    b.HasOne("ServiceCore.Models.User", "HelporaUser")
+                        .WithMany()
+                        .HasForeignKey("HelporaUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("HelporaUser");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.MonitoringLog", b =>
+                {
+                    b.HasOne("ServiceCore.Models.MonitoringAgent", "Agent")
+                        .WithMany()
+                        .HasForeignKey("AgentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Agent");
+                });
+
             modelBuilder.Entity("ServiceCore.Models.Notification", b =>
                 {
+                    b.HasOne("ServiceCore.Models.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("ServiceCore.Models.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("Location");
+
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.PolicyMapping", b =>
+                {
+                    b.HasOne("ServiceCore.Models.ActiveDirectoryGroup", "ActiveDirectoryGroup")
+                        .WithMany("PolicyMappings")
+                        .HasForeignKey("ActiveDirectoryGroupId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ServiceCore.Models.GroupPolicy", "GroupPolicy")
+                        .WithMany("PolicyMappings")
+                        .HasForeignKey("GroupPolicyId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("ActiveDirectoryGroup");
+
+                    b.Navigation("GroupPolicy");
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Problem", b =>
@@ -2196,6 +3865,10 @@ namespace ServiceCore.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("ServiceCore.Models.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId");
+
                     b.Navigation("Asset");
 
                     b.Navigation("AssignedTo");
@@ -2203,6 +3876,8 @@ namespace ServiceCore.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("Creator");
+
+                    b.Navigation("Location");
                 });
 
             modelBuilder.Entity("ServiceCore.Models.ProblemActivity", b =>
@@ -2250,6 +3925,15 @@ namespace ServiceCore.Migrations
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("ServiceCore.Models.User", "Creator")
+                        .WithMany()
+                        .HasForeignKey("CreatorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ServiceCore.Models.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId");
+
                     b.HasOne("ServiceCore.Models.User", "Owner")
                         .WithMany()
                         .HasForeignKey("OwnerId")
@@ -2262,6 +3946,10 @@ namespace ServiceCore.Migrations
 
                     b.Navigation("Contract");
 
+                    b.Navigation("Creator");
+
+                    b.Navigation("Location");
+
                     b.Navigation("Owner");
 
                     b.Navigation("TeamLead");
@@ -2272,6 +3960,11 @@ namespace ServiceCore.Migrations
                     b.HasOne("ServiceCore.Models.User", "Assignee")
                         .WithMany()
                         .HasForeignKey("AssigneeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ServiceCore.Models.User", "Creator")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("ServiceCore.Models.Milestone", "Milestone")
@@ -2286,9 +3979,28 @@ namespace ServiceCore.Migrations
 
                     b.Navigation("Assignee");
 
+                    b.Navigation("Creator");
+
                     b.Navigation("Milestone");
 
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.RolePermission", b =>
+                {
+                    b.HasOne("ServiceCore.Models.Permission", "Permission")
+                        .WithMany()
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ServiceCore.Models.Role", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Permission");
+
+                    b.Navigation("Role");
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Solution", b =>
@@ -2298,6 +4010,10 @@ namespace ServiceCore.Migrations
                         .HasForeignKey("CreatedBy")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("ServiceCore.Models.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId");
 
                     b.HasOne("ServiceCore.Models.User", "Owner")
                         .WithMany()
@@ -2311,6 +4027,8 @@ namespace ServiceCore.Migrations
                         .IsRequired();
 
                     b.Navigation("Creator");
+
+                    b.Navigation("Location");
 
                     b.Navigation("Owner");
 
@@ -2346,6 +4064,25 @@ namespace ServiceCore.Migrations
                     b.Navigation("Parent");
                 });
 
+            modelBuilder.Entity("ServiceCore.Models.TaskUploadSession", b =>
+                {
+                    b.HasOne("ServiceCore.Models.ProjectTask", "ProjectTask")
+                        .WithMany()
+                        .HasForeignKey("ProjectTaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ServiceCore.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ProjectTask");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("ServiceCore.Models.Ticket", b =>
                 {
                     b.HasOne("ServiceCore.Models.Asset", "Asset")
@@ -2361,6 +4098,16 @@ namespace ServiceCore.Migrations
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("ServiceCore.Models.Contract", "Contract")
+                        .WithMany("Tickets")
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ServiceCore.Models.Location", "Location")
+                        .WithMany("Tickets")
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("ServiceCore.Models.TicketPriority", "Priority")
                         .WithMany()
@@ -2384,6 +4131,10 @@ namespace ServiceCore.Migrations
                     b.Navigation("Assigned");
 
                     b.Navigation("Category");
+
+                    b.Navigation("Contract");
+
+                    b.Navigation("Location");
 
                     b.Navigation("Priority");
 
@@ -2458,6 +4209,122 @@ namespace ServiceCore.Migrations
                     b.Navigation("TargetTicket");
                 });
 
+            modelBuilder.Entity("ServiceCore.Models.User", b =>
+                {
+                    b.HasOne("ServiceCore.Models.User", "ApprovalManager")
+                        .WithMany()
+                        .HasForeignKey("ApprovalManagerId");
+
+                    b.HasOne("ServiceCore.Models.Location", "Location")
+                        .WithMany("Users")
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("ApprovalManager");
+
+                    b.Navigation("Location");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.UserLoginAttempt", b =>
+                {
+                    b.HasOne("ServiceCore.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.UserMfaOtp", b =>
+                {
+                    b.HasOne("ServiceCore.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.UserRole", b =>
+                {
+                    b.HasOne("ServiceCore.Models.Role", "Role")
+                        .WithMany("UserRoles")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ServiceCore.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TaskExecutiveMembers", b =>
+                {
+                    b.HasOne("ServiceCore.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("ExecutiveMembersId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ServiceCore.Models.ProjectTask", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectTaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TaskFollowUpMembers", b =>
+                {
+                    b.HasOne("ServiceCore.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("FollowUpMembersId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ServiceCore.Models.ProjectTask", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectTaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.ActiveDirectoryGroup", b =>
+                {
+                    b.Navigation("PolicyMappings");
+
+                    b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.ActiveDirectoryUser", b =>
+                {
+                    b.Navigation("Groups");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.AdGroupPolicyObject", b =>
+                {
+                    b.Navigation("Links");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.AdOrganizationalUnit", b =>
+                {
+                    b.Navigation("Children");
+
+                    b.Navigation("LinkedPolicies");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.AiStudioSession", b =>
+                {
+                    b.Navigation("Messages");
+                });
+
             modelBuilder.Entity("ServiceCore.Models.Asset", b =>
                 {
                     b.Navigation("Assignments");
@@ -2491,11 +4358,42 @@ namespace ServiceCore.Migrations
                     b.Navigation("History");
 
                     b.Navigation("Payments");
+
+                    b.Navigation("Tickets");
                 });
 
             modelBuilder.Entity("ServiceCore.Models.ContractType", b =>
                 {
                     b.Navigation("Contracts");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.GroupPolicy", b =>
+                {
+                    b.Navigation("PolicyMappings");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.HelpChatConversation", b =>
+                {
+                    b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.HelpChatMessage", b =>
+                {
+                    b.Navigation("Attachments");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.Location", b =>
+                {
+                    b.Navigation("Assets");
+
+                    b.Navigation("Tickets");
+
+                    b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.MonitoringAgent", b =>
+                {
+                    b.Navigation("Assets");
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Problem", b =>
@@ -2517,6 +4415,11 @@ namespace ServiceCore.Migrations
                     b.Navigation("Attachments");
 
                     b.Navigation("Comments");
+                });
+
+            modelBuilder.Entity("ServiceCore.Models.Role", b =>
+                {
+                    b.Navigation("UserRoles");
                 });
 
             modelBuilder.Entity("ServiceCore.Models.Solution", b =>
@@ -2549,6 +4452,8 @@ namespace ServiceCore.Migrations
 
             modelBuilder.Entity("ServiceCore.Models.User", b =>
                 {
+                    b.Navigation("Assets");
+
                     b.Navigation("AssignedTickets");
 
                     b.Navigation("SubmittedTickets");

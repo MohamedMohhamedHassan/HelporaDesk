@@ -1,0 +1,121 @@
+@model List<ServiceCore.Models.OpenVacancy>
+@{
+    ViewData["Title"] = "SG Group - Open Vacancies";
+    int? selectedId = ViewBag.SelectedVacancyId as int?;
+}
+
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <h1 class="display-6 fw-bold text-primary mb-2">SG Group — Open Vacancies</h1>
+        <p class="text-muted">Explore current opportunities and submit your application.</p>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <h5 class="fw-bold mb-3">Available Positions (@Model.Count)</h5>
+            @if (!Model.Any())
+            {
+                <div class="card border-0 shadow-sm p-5 text-center text-muted">
+                    No open vacancies at the moment.
+                </div>
+            }
+            @foreach (var vac in Model)
+            {
+                <div class="card border-0 shadow-sm mb-3 @(selectedId == vac.Id ? "border border-primary" : "")">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h5 class="fw-bold mb-1">@vac.JobTitle</h5>
+                                <div class="small text-muted">
+                                    @(vac.Department ?? "General") · @(vac.LocationName ?? "All Branches")
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-primary" onclick="selectJob(@vac.Id)">Apply Now</button>
+                        </div>
+                        <div class="mt-3">
+                            <div class="small fw-bold text-secondary">Responsibilities</div>
+                            <div class="small text-muted mb-2" style="white-space: pre-line;">@vac.Responsibilities</div>
+                            <div class="small fw-bold text-secondary">Requirements</div>
+                            <div class="small text-muted" style="white-space: pre-line;">@vac.Requirements</div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm sticky-top" style="top: 1.5rem;">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-send me-2"></i>Submit Job Application</h5>
+                </div>
+                <form asp-action="SubmitApplication" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <div class="card-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Job Position <span class="text-danger">*</span></label>
+                            <select name="openVacancyId" id="applyVacancySelect" class="form-select" required>
+                                <option value="">-- Select Position --</option>
+                                @foreach (var vac in Model)
+                                {
+                                    <option value="@vac.Id" selected="@(selectedId == vac.Id)">@vac.JobTitle</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Full Name <span class="text-danger">*</span></label>
+                            <input type="text" name="applicantName" class="form-control" required />
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-4">
+                                <label class="form-label small fw-bold">Age</label>
+                                <input type="number" name="age" class="form-control" min="16" max="99" />
+                            </div>
+                            <div class="col-8">
+                                <label class="form-label small fw-bold">Phone Number <span class="text-danger">*</span></label>
+                                <input type="text" name="phoneNumber" class="form-control" required />
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Email</label>
+                            <input type="email" name="email" class="form-control" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Upload CV (PDF / DOC / DOCX)</label>
+                            <input type="file" name="cvFile" class="form-control" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Notes / Cover Message</label>
+                            <textarea name="notes" class="form-control" rows="2"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 fw-bold">Submit Application</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function selectJob(id) {
+        const sel = document.getElementById('applyVacancySelect');
+        if (sel) {
+            sel.value = id;
+            sel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+</script>

@@ -30,8 +30,6 @@ namespace ServiceCore.Services
                 var controller = context.RouteData.Values["controller"]?.ToString();
                 var action = context.RouteData.Values["action"]?.ToString();
 
-                // Map controllers to FeatureKeys
-                // Ideally this mapping should be more robust (attribute based?), but for now map broadly
                 string featureKey = GetFeatureKeyForRequest(controller, action);
 
                 if (!string.IsNullOrEmpty(featureKey))
@@ -62,25 +60,35 @@ namespace ServiceCore.Services
                              action == "Details" ? Permissions.Tickets_View : 
                              action == "Create" ? Permissions.Tickets_Create :
                              action == "Edit" ? Permissions.Tickets_Edit :
-                             action == "Delete" ? Permissions.Tickets_Delete : Permissions.Tickets_Manage,
+                             action == "Delete" ? Permissions.Tickets_Delete :
+                             action == "ViewAttachment" ? Permissions.Tickets_ViewAttachment :
+                             action == "DeleteAttachment" ? Permissions.Tickets_DeleteAttachment : Permissions.Tickets_Manage,
                 "TicketsManager" => Permissions.Tickets_Manage,
-                "Projects" => action == "Index" ? Permissions.Projects_View : Permissions.Projects_Manage,
+                "Projects" => (action == "Index" || action == "Details") ? Permissions.Projects_View : 
+                              action == "Create" ? Permissions.Projects_Create :
+                              action == "Edit" ? Permissions.Projects_Edit :
+                              action == "Delete" ? Permissions.Projects_Delete : 
+                              Permissions.Projects_Manage,
                 "Kanban" => Permissions.Kanban_View,
                 "Users" => action == "Index" || action == "Details" ? Permissions.Users_View : 
                            action == "Create" || action == "Register" ? Permissions.Users_Create :
                            action == "Edit" ? Permissions.Users_Edit :
                            action == "Delete" ? Permissions.Users_Delete : Permissions.Users_Manage,
                 "UsersManager" => Permissions.Users_Manage,
-                "Reports" => Permissions.Reports_View,
-                "Assets" => action == "Index" || action == "Details" ? Permissions.Assets_View : 
+                "Reports" => action == "TeamPerformance" || action == "ExportTeamPerformanceCsv"
+                    ? Permissions.Reports_TeamPerformance
+                    : Permissions.Reports_View,
+                "Assets" => action == "Index" || action == "Details" || action == "DownloadCustodyDoc" ? Permissions.Assets_View : 
                             action == "Create" ? Permissions.Assets_Create :
                             action == "Edit" ? Permissions.Assets_Edit :
+                            action == "Assign" || action == "ReturnAsset" || action == "LogMaintenance" || action == "UploadCustodyDoc" || action == "DeleteCustodyDoc" ? Permissions.Assets_Edit :
+                            action == "ExportExcel" ? Permissions.Assets_Export :
                             action == "Delete" ? Permissions.Assets_Delete : Permissions.Assets_Manage,
                 "Approvals" => Permissions.Approvals_View,
                 "Admin" => action == "ManagePermissions" ? Permissions.Admin_Permissions : Permissions.Admin_Settings,
-                "Contracts" => action == "Index" || action == "Details" ? Permissions.Contracts_View : 
+                "Contracts" => action == "Index" || action == "Details" || action == "ExpiredStopped" || action == "ExpiringSoon" || action == "Reports" || action == "ReportPrint" || action == "ExportReportExcel" ? Permissions.Contracts_View : 
                                action == "Create" ? Permissions.Contracts_Create :
-                               action == "Edit" ? Permissions.Contracts_Edit :
+                               action == "Edit" || action == "CancelSubscription" || action == "RenewSubscription" || action == "SetFinancialPaid" ? Permissions.Contracts_Edit :
                                action == "Delete" ? Permissions.Contracts_Delete : Permissions.Contracts_Manage,
                 "Solutions" => action == "Index" || action == "Details" ? Permissions.Solutions_View : 
                                action == "Create" ? Permissions.Solutions_Create :
@@ -90,7 +98,12 @@ namespace ServiceCore.Services
                 "Tasks" => action == "Index" || action == "Details" ? Permissions.Tasks_View : 
                            action == "Create" ? Permissions.Tasks_Create :
                            action == "Edit" ? Permissions.Tasks_Edit :
-                           action == "Delete" ? Permissions.Tasks_Delete : Permissions.Tasks_Manage,
+                           action == "Delete" ? Permissions.Tasks_Delete :
+                           action == "UploadAttachment" ? Permissions.Tasks_UploadAttachment :
+                           action == "DownloadAttachment" ? Permissions.Tasks_DownloadAttachment :
+                           action == "PreviewAttachment" ? Permissions.Tasks_PreviewAttachment :
+                           action == "DeleteAttachment" ? Permissions.Tasks_DeleteAttachment :
+                           Permissions.Tasks_Manage,
                 "ProjectsManager" => Permissions.Projects_Manage,
                 "Settings" => Permissions.Admin_Settings,
                 "Problems" => action == "Index" || action == "Details" ? Permissions.Problems_View : 
@@ -101,6 +114,28 @@ namespace ServiceCore.Services
                             action == "Create" ? Permissions.Changes_Create :
                             action == "Edit" ? Permissions.Changes_Edit :
                             action == "Delete" ? Permissions.Changes_Delete : Permissions.Changes_Manage,
+                "Monitoring" => action == "Index" || action == "Details" || action == "AIUsage" || action == "AppsAndSites" || action == "Alerts"
+                    ? Permissions.Monitoring_View
+                    : Permissions.Monitoring_Manage,
+                "Locations" => action == "Index" || action == "Details" ? Permissions.Locations_View :
+                              action == "Delete" ? Permissions.Locations_Delete :
+                              Permissions.Locations_Manage,
+                "Activities" => Permissions.Activities_View,
+                "Notifications" => Permissions.Notifications_View,
+                "Profile" => action == "Edit" ? Permissions.Profile_Edit : Permissions.Profile_View,
+                "Search" => Permissions.Search_Global,
+                "AIChat" => Permissions.AIChat_View,
+                "OrgChart" => action == "Index" || action == "Profile" ? Permissions.OrgChart_View :
+                              action == "AddMember" || action == "Create" ? Permissions.OrgChart_Create :
+                              action == "UpdateMember" || action == "Edit" || action == "SetTop" ? Permissions.OrgChart_Edit :
+                              action == "RemoveMember" || action == "Delete" ? Permissions.OrgChart_Delete :
+                              Permissions.OrgChart_View,
+                "Vacancies" => action == "Apply" || action == "SubmitApplication" ? string.Empty :
+                               action == "Index" || action == "DownloadCv" ? Permissions.Vacancies_View :
+                               action == "Create" || action == "AddApplication" ? Permissions.Vacancies_Create :
+                               action == "Edit" || action == "UpdateApplicationStatus" ? Permissions.Vacancies_Edit :
+                               action == "Delete" || action == "DeleteApplication" ? Permissions.Vacancies_Delete :
+                               Permissions.Vacancies_View,
                 _ => string.Empty
             };
         }

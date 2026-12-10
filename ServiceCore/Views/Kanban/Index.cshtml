@@ -35,7 +35,7 @@
                                 <div class="avatar-xs bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width:24px;height:24px;font-size:10px;">
                                     @if(item.Assignee != null) { @item.Assignee.Name.Substring(0,1) } else { <span>?</span> }
                                 </div>
-                                <small class="@(item.DueDate < DateTime.Now ? "text-danger fw-bold" : "text-muted")" style="font-size: 0.75rem;">
+                                <small class="@(item.DueDate < ServiceCore.Helpers.CairoTime.Now ? "text-danger fw-bold" : "text-muted")" style="font-size: 0.75rem;">
                                     @item.DueDate?.ToString("MMM dd")
                                 </small>
                             </div>
@@ -105,3 +105,4 @@
         .draggable.dragging { opacity: 0.5; }
     </style>
 }
+

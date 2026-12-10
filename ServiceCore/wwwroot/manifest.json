@@ -1,0 +1,24 @@
+{
+    "name": "Helpora Desk",
+    "short_name": "Helpora",
+    "start_url": ".",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#0d6efd",
+    "description": "Helpora Desk IT Service and Project Management Suite",
+    "icons": [
+        {
+            "src": "/images/helpora-desk-logo.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/images/helpora-desk-logo.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}

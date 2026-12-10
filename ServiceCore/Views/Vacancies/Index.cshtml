@@ -1,0 +1,608 @@
+@model List<ServiceCore.Models.OpenVacancy>
+@{
+    ViewData["Title"] = "Open Vacancies Management";
+    bool canCreate = ViewBag.CanCreate == true;
+    bool canEdit = ViewBag.CanEdit == true;
+    bool canDelete = ViewBag.CanDelete == true;
+    var allVacancies = ViewBag.AllVacancies as List<ServiceCore.Models.OpenVacancy> ?? new List<ServiceCore.Models.OpenVacancy>();
+    var departments = ViewBag.Departments as List<string> ?? new List<string>();
+    var locations = ViewBag.Locations as List<ServiceCore.Models.Location> ?? new List<ServiceCore.Models.Location>();
+    var applications = ViewBag.Applications as List<ServiceCore.Models.VacancyApplication> ?? new List<ServiceCore.Models.VacancyApplication>();
+
+    var appStatuses = new[] { "New", "Reviewed", "Shortlisted", "Interview", "Hired", "Rejected" };
+    string StatusBadge(string s) => s switch {
+        "Open" => "bg-success-subtle text-success",
+        "On Hold" => "bg-warning-subtle text-warning",
+        "Closed" => "bg-secondary-subtle text-secondary",
+        "New" => "bg-primary-subtle text-primary",
+        "Reviewed" => "bg-info-subtle text-info",
+        "Shortlisted" => "bg-warning-subtle text-warning",
+        "Interview" => "bg-purple-subtle text-primary",
+        "Hired" => "bg-success-subtle text-success",
+        "Rejected" => "bg-danger-subtle text-danger",
+        _ => "bg-light text-dark"
+    };
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1"><i class="bi bi-person-workspace me-2 text-primary"></i>@Localizer["Open Vacancies Management"]</h1>
+            <p class="text-muted small mb-0">@Localizer["Manage job openings, responsibilities, requirements, notification emails, and candidate Data Central."]</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Apply" target="_blank" class="btn btn-outline-primary btn-sm shadow-sm">
+                <i class="bi bi-box-arrow-up-right me-1"></i>@Localizer["Public Careers / Apply Page"]
+            </a>
+            @if (canCreate)
+            {
+                <button type="button" class="btn btn-outline-success btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#addApplicationModal">
+                    <i class="bi bi-file-earmark-person me-1"></i>@Localizer["Add Candidate Request"]
+                </button>
+                <button type="button" class="btn btn-primary btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#createVacancyModal">
+                    <i class="bi bi-plus-lg me-1"></i>@Localizer["Add New Vacancy"]
+                </button>
+            }
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card glass border-0 shadow-sm p-3">
+                <div class="text-muted small">@Localizer["Open Vacancies"]</div>
+                <div class="h3 fw-bold text-success mb-0">@Model.Count(v => v.Status == "Open")</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card glass border-0 shadow-sm p-3">
+                <div class="text-muted small">@Localizer["Total Vacancies"]</div>
+                <div class="h3 fw-bold text-dark mb-0">@Model.Count</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card glass border-0 shadow-sm p-3">
+                <div class="text-muted small">@Localizer["Total Requests (Data Central)"]</div>
+                <div class="h3 fw-bold text-primary mb-0">@applications.Count</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card glass border-0 shadow-sm p-3">
+                <div class="text-muted small">@Localizer["New Requests"]</div>
+                <div class="h3 fw-bold text-warning mb-0">@applications.Count(a => a.Status == "New")</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 1: Open Vacancies List -->
+    <div class="card glass border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h5 class="fw-bold mb-0"><i class="bi bi-briefcase me-2 text-primary"></i>@Localizer["Open Vacancies"]</h5>
+            <form method="get" class="d-flex gap-2 align-items-center">
+                <input type="hidden" name="search" value="@ViewBag.Search" />
+                <input type="hidden" name="vacancyId" value="@ViewBag.VacancyId" />
+                <input type="hidden" name="minAge" value="@ViewBag.MinAge" />
+                <input type="hidden" name="maxAge" value="@ViewBag.MaxAge" />
+                <input type="hidden" name="appStatus" value="@ViewBag.AppStatus" />
+                <select name="vacancyStatus" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">@Localizer["All Vacancy Statuses"]</option>
+                    <option value="Open" selected="@((string?)ViewBag.VacancyStatus == "Open")">Open</option>
+                    <option value="On Hold" selected="@((string?)ViewBag.VacancyStatus == "On Hold")">On Hold</option>
+                    <option value="Closed" selected="@((string?)ViewBag.VacancyStatus == "Closed")">Closed</option>
+                </select>
+            </form>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light text-muted small">
+                        <tr>
+                            <th class="ps-4">@Localizer["Job Title"]</th>
+                            <th>@Localizer["Department"]</th>
+                            <th>@Localizer["Location"]</th>
+                            <th>@Localizer["Notification Email"]</th>
+                            <th class="text-center">@Localizer["Requests"]</th>
+                            <th>@Localizer["Status"]</th>
+                            <th class="text-end pe-4">@Localizer["Actions"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center py-4 text-muted">@Localizer["No vacancies created yet."]</td>
+                            </tr>
+                        }
+                        @foreach (var v in Model)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-bold text-dark">@v.JobTitle</div>
+                                    <div class="smaller-2 text-muted">@Localizer["Created"] @v.CreatedAt.ToString("MMM dd, yyyy")</div>
+                                </td>
+                                <td>@(v.Department ?? "-")</td>
+                                <td>@(v.LocationName ?? v.Location?.Name ?? "All / Any")</td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(v.NotificationEmail))
+                                    {
+                                        <a href="mailto:@v.NotificationEmail" class="small text-decoration-none">
+                                            <i class="bi bi-envelope me-1"></i>@v.NotificationEmail
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">-</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2">@v.Applications.Count</span>
+                                </td>
+                                <td>
+                                    <span class="badge @StatusBadge(v.Status) px-2">@v.Status</span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group">
+                                        <button type="button" class="btn btn-sm btn-outline-info"
+                                                onclick="openVacancyDetails(this)"
+                                                data-id="@v.Id"
+                                                data-title="@v.JobTitle"
+                                                data-dept="@(v.Department ?? "-")"
+                                                data-loc="@(v.LocationName ?? v.Location?.Name ?? "All / Any")"
+                                                data-email="@(v.NotificationEmail ?? "-")"
+                                                data-status="@v.Status"
+                                                data-resp="@v.Responsibilities"
+                                                data-req="@v.Requirements"
+                                                title="@Localizer["View Details"]">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                        <a asp-action="Apply" asp-route-id="@v.Id" target="_blank" class="btn btn-sm btn-outline-primary" title="@Localizer["Public Apply Link"]">
+                                            <i class="bi bi-link-45deg"></i>
+                                        </a>
+                                        @if (canEdit)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                    onclick="openEditVacancy(this)"
+                                                    data-id="@v.Id"
+                                                    data-title="@v.JobTitle"
+                                                    data-dept="@(v.Department ?? "")"
+                                                    data-loc-id="@(v.LocationId?.ToString() ?? "0")"
+                                                    data-email="@(v.NotificationEmail ?? "")"
+                                                    data-status="@v.Status"
+                                                    data-resp="@v.Responsibilities"
+                                                    data-req="@v.Requirements"
+                                                    title="@Localizer["Edit"]">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                        }
+                                        @if (canDelete)
+                                        {
+                                            <form asp-action="Delete" asp-route-id="@v.Id" method="post" onsubmit="return confirm('@Localizer["Delete this vacancy and all its applications?"]');" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="@Localizer["Delete"]">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 2: Data Central (Candidate Requests Filter & Ledger) -->
+    <div class="card glass border-0 shadow-sm">
+        <div class="card-header bg-transparent border-0 pt-4 px-4">
+            <h5 class="fw-bold mb-1"><i class="bi bi-database-check me-2 text-primary"></i>@Localizer["Data Central — Candidate Requests"]</h5>
+            <p class="text-muted small mb-0">@Localizer["Filter job requester submissions by name, age, phone number, job submitted, status, and CV."]</p>
+        </div>
+        <div class="card-body px-4 pt-3">
+            <!-- Data Central Filter Bar -->
+            <form method="get" class="row g-2 align-items-end mb-4 p-3 rounded bg-light border">
+                <input type="hidden" name="vacancyStatus" value="@ViewBag.VacancyStatus" />
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-secondary mb-1">@Localizer["Name / Phone / Email"]</label>
+                    <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm" placeholder="@Localizer["Search requester..."]" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-secondary mb-1">@Localizer["Job Submitted"]</label>
+                    <select name="vacancyId" class="form-select form-select-sm">
+                        <option value="">@Localizer["All Jobs"]</option>
+                        @foreach (var vac in allVacancies)
+                        {
+                            <option value="@vac.Id" selected="@((int?)ViewBag.VacancyId == vac.Id)">@vac.JobTitle</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label small fw-bold text-secondary mb-1">@Localizer["Min Age"]</label>
+                    <input type="number" name="minAge" value="@ViewBag.MinAge" class="form-control form-control-sm" min="16" max="99" placeholder="18" />
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label small fw-bold text-secondary mb-1">@Localizer["Max Age"]</label>
+                    <input type="number" name="maxAge" value="@ViewBag.MaxAge" class="form-control form-control-sm" min="16" max="99" placeholder="60" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold text-secondary mb-1">@Localizer["Status"]</label>
+                    <select name="appStatus" class="form-select form-select-sm">
+                        <option value="">@Localizer["All Statuses"]</option>
+                        @foreach (var st in appStatuses)
+                        {
+                            <option value="@st" selected="@((string?)ViewBag.AppStatus == st)">@st</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-1">
+                    <button type="submit" class="btn btn-primary btn-sm flex-grow-1">@Localizer["Filter"]</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">@Localizer["Reset"]</a>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light text-muted small">
+                        <tr>
+                            <th>@Localizer["Requester Name"]</th>
+                            <th>@Localizer["Age"]</th>
+                            <th>@Localizer["Phone Number"]</th>
+                            <th>@Localizer["Job Submitted"]</th>
+                            <th>@Localizer["CV"]</th>
+                            <th>@Localizer["Status"]</th>
+                            <th>@Localizer["Submitted"]</th>
+                            <th class="text-end">@Localizer["Actions"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!applications.Any())
+                        {
+                            <tr>
+                                <td colspan="8" class="text-center py-4 text-muted">@Localizer["No candidate requests match the current filter."]</td>
+                            </tr>
+                        }
+                        @foreach (var app in applications)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-bold text-dark">@app.ApplicantName</div>
+                                    @if (!string.IsNullOrWhiteSpace(app.Email))
+                                    {
+                                        <div class="smaller-2 text-muted">@app.Email</div>
+                                    }
+                                </td>
+                                <td>@(app.Age.HasValue ? app.Age.Value.ToString() : "-")</td>
+                                <td>
+                                    <a href="tel:@app.PhoneNumber" class="text-decoration-none fw-medium">
+                                        <i class="bi bi-telephone me-1"></i>@app.PhoneNumber
+                                    </a>
+                                </td>
+                                <td>
+                                    <span class="fw-semibold text-primary">@(app.OpenVacancy?.JobTitle ?? "-")</span>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(app.CvFilePath) || (app.CvData != null && app.CvData.Length > 0))
+                                    {
+                                        <a asp-action="DownloadCv" asp-route-id="@app.Id" target="_blank" class="btn btn-sm btn-outline-success py-0 px-2">
+                                            <i class="bi bi-file-earmark-arrow-down me-1"></i>@Localizer["Download CV"]
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">@Localizer["No CV"]</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (canEdit)
+                                    {
+                                        <form asp-action="UpdateApplicationStatus" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@app.Id" />
+                                            <select name="status" class="form-select form-select-sm" style="width: 130px;" onchange="this.form.submit()">
+                                                @foreach (var st in appStatuses)
+                                                {
+                                                    <option value="@st" selected="@(app.Status == st)">@st</option>
+                                                }
+                                            </select>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge @StatusBadge(app.Status)">@app.Status</span>
+                                    }
+                                </td>
+                                <td class="small text-muted">@app.SubmittedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td class="text-end">
+                                    @if (canDelete)
+                                    {
+                                        <form asp-action="DeleteApplication" asp-route-id="@app.Id" method="post" onsubmit="return confirm('@Localizer["Delete this candidate request?"]');" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="@Localizer["Delete"]">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Vacancy Details -->
+<div class="modal fade" id="vacancyDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <div class="modal-header border-0 bg-primary text-white" style="border-radius: 16px 16px 0 0;">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="detVacTitle">Job Title</h5>
+                    <div class="small opacity-75" id="detVacMeta">Department · Location</div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="mb-3">
+                    <span class="text-muted small fw-bold">@Localizer["Notification / Details Email"]: </span>
+                    <span class="fw-semibold text-primary" id="detVacEmail">-</span>
+                </div>
+                <div class="mb-4">
+                    <h6 class="fw-bold text-uppercase small text-secondary">@Localizer["Responsibilities"]</h6>
+                    <div class="p-3 rounded bg-light border small" id="detVacResp" style="white-space: pre-line;"></div>
+                </div>
+                <div>
+                    <h6 class="fw-bold text-uppercase small text-secondary">@Localizer["Requirements"]</h6>
+                    <div class="p-3 rounded bg-light border small" id="detVacReq" style="white-space: pre-line;"></div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                <a href="#" id="detVacApplyLink" target="_blank" class="btn btn-outline-primary">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>@Localizer["Open Apply Form"]
+                </a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Localizer["Close"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (canCreate)
+{
+    <!-- Modal: Create Vacancy -->
+    <div class="modal fade" id="createVacancyModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                <div class="modal-header border-0 bg-primary text-white" style="border-radius: 16px 16px 0 0;">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle me-2"></i>@Localizer["Add New Vacancy"]</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Job Title"] <span class="text-danger">*</span></label>
+                                <input type="text" name="jobTitle" class="form-control" required placeholder="e.g. Senior Graphic Designer" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Notification / Details Email"]</label>
+                                <input type="email" name="notificationEmail" class="form-control" placeholder="hr@sggroupglobal.com" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-600 small">@Localizer["Department"]</label>
+                                <select name="department" class="form-select">
+                                    <option value="">-- Optional --</option>
+                                    @foreach (var d in departments)
+                                    {
+                                        <option value="@d">@d</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-600 small">@Localizer["Location"]</label>
+                                <select name="locationId" class="form-select">
+                                    <option value="0">-- All / Any --</option>
+                                    @foreach (var l in locations)
+                                    {
+                                        <option value="@l.Id">@l.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-600 small">@Localizer["Status"]</label>
+                                <select name="status" class="form-select">
+                                    <option value="Open">Open</option>
+                                    <option value="On Hold">On Hold</option>
+                                    <option value="Closed">Closed</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-600 small">@Localizer["Responsibilities"] <span class="text-danger">*</span></label>
+                                <textarea name="responsibilities" class="form-control" rows="4" required placeholder="List key job responsibilities..."></textarea>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-600 small">@Localizer["Requirements"] <span class="text-danger">*</span></label>
+                                <textarea name="requirements" class="form-control" rows="4" required placeholder="List required skills, experience, and qualifications..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Localizer["Cancel"]</button>
+                        <button type="submit" class="btn btn-primary px-4">@Localizer["Create Vacancy"]</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Add Candidate Request -->
+    <div class="modal fade" id="addApplicationModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                <div class="modal-header border-0 bg-success text-white" style="border-radius: 16px 16px 0 0;">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-person me-2"></i>@Localizer["Add Candidate Request"]</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form asp-action="AddApplication" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label class="form-label fw-600 small">@Localizer["Job Submitted"] <span class="text-danger">*</span></label>
+                                <select name="openVacancyId" class="form-select" required>
+                                    <option value="">-- @Localizer["Select Vacancy"] --</option>
+                                    @foreach (var vac in allVacancies)
+                                    {
+                                        <option value="@vac.Id">@vac.JobTitle (@vac.Status)</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Full Name"] <span class="text-danger">*</span></label>
+                                <input type="text" name="applicantName" class="form-control" required />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-600 small">@Localizer["Age"]</label>
+                                <input type="number" name="age" class="form-control" min="16" max="99" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-600 small">@Localizer["Phone Number"] <span class="text-danger">*</span></label>
+                                <input type="text" name="phoneNumber" class="form-control" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Email"]</label>
+                                <input type="email" name="email" class="form-control" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Upload CV"] (PDF / DOC / DOCX)</label>
+                                <input type="file" name="cvFile" class="form-control" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-600 small">@Localizer["Notes"]</label>
+                                <textarea name="notes" class="form-control" rows="2"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Localizer["Cancel"]</button>
+                        <button type="submit" class="btn btn-success px-4">@Localizer["Submit Request"]</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@if (canEdit)
+{
+    <!-- Modal: Edit Vacancy -->
+    <div class="modal fade" id="editVacancyModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                <div class="modal-header border-0 bg-primary text-white" style="border-radius: 16px 16px 0 0;">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2"></i>@Localizer["Edit Vacancy"]</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" id="editVacId" />
+                    <div class="modal-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Job Title"] <span class="text-danger">*</span></label>
+                                <input type="text" name="jobTitle" id="editVacTitle" class="form-control" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-600 small">@Localizer["Notification / Details Email"]</label>
+                                <input type="email" name="notificationEmail" id="editVacEmail" class="form-control" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-600 small">@Localizer["Department"]</label>
+                                <select name="department" id="editVacDept" class="form-select">
+                                    <option value="">-- Optional --</option>
+                                    @foreach (var d in departments)
+                                    {
+                                        <option value="@d">@d</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-600 small">@Localizer["Location"]</label>
+                                <select name="locationId" id="editVacLoc" class="form-select">
+                                    <option value="0">-- All / Any --</option>
+                                    @foreach (var l in locations)
+                                    {
+                                        <option value="@l.Id">@l.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-600 small">@Localizer["Status"]</label>
+                                <select name="status" id="editVacStatus" class="form-select">
+                                    <option value="Open">Open</option>
+                                    <option value="On Hold">On Hold</option>
+                                    <option value="Closed">Closed</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-600 small">@Localizer["Responsibilities"] <span class="text-danger">*</span></label>
+                                <textarea name="responsibilities" id="editVacResp" class="form-control" rows="4" required></textarea>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-600 small">@Localizer["Requirements"] <span class="text-danger">*</span></label>
+                                <textarea name="requirements" id="editVacReq" class="form-control" rows="4" required></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Localizer["Cancel"]</button>
+                        <button type="submit" class="btn btn-primary px-4">@Localizer["Save Changes"]</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+<script>
+    function openVacancyDetails(btn) {
+        const d = btn.dataset;
+        document.getElementById('detVacTitle').textContent = d.title;
+        document.getElementById('detVacMeta').textContent = d.dept + ' · ' + d.loc + ' · ' + d.status;
+        document.getElementById('detVacEmail').textContent = d.email;
+        document.getElementById('detVacResp').textContent = d.resp;
+        document.getElementById('detVacReq').textContent = d.req;
+        document.getElementById('detVacApplyLink').href = '/Vacancies/Apply/' + d.id;
+        new bootstrap.Modal(document.getElementById('vacancyDetailsModal')).show();
+    }
+
+    function openEditVacancy(btn) {
+        const d = btn.dataset;
+        document.getElementById('editVacId').value = d.id;
+        document.getElementById('editVacTitle').value = d.title;
+        document.getElementById('editVacEmail').value = d.email;
+        document.getElementById('editVacDept').value = d.dept;
+        document.getElementById('editVacLoc').value = d.locId || '0';
+        document.getElementById('editVacStatus').value = d.status || 'Open';
+        document.getElementById('editVacResp').value = d.resp;
+        document.getElementById('editVacReq').value = d.req;
+        new bootstrap.Modal(document.getElementById('editVacancyModal')).show();
+    }
+</script>

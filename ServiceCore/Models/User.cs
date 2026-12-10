@@ -19,6 +19,9 @@ namespace ServiceCore.Models
         [StringLength(150)]
         public string Email { get; set; } = string.Empty;
 
+        [StringLength(100)]
+        public string? AdUsername { get; set; }
+
         public string? PasswordHash { get; set; }
 
         [StringLength(50)]
@@ -27,6 +30,9 @@ namespace ServiceCore.Models
         [StringLength(100)]
         public string? Department { get; set; }
 
+        [StringLength(150)]
+        public string? Position { get; set; }
+
         [StringLength(50)]
         public string? PhoneNumber { get; set; }
 
@@ -34,10 +40,29 @@ namespace ServiceCore.Models
         public string? AvatarUrl { get; set; }
 
         public bool IsActive { get; set; } = true;
+        public bool AutoAssignEnabled { get; set; } = true;
 
         public string? InviteToken { get; set; }
         
+        [StringLength(100)]
+        public string? SecurityStamp { get; set; }
+        
         public DateTime? LastLoginAt { get; set; }
+        public DateTime? LastSeenAt { get; set; }
+
+        public int? ApprovalManagerId { get; set; }
+        public User? ApprovalManager { get; set; }
+
+        public int? ReportsToId { get; set; }
+        public User? ReportsTo { get; set; }
+
+        public bool IsOrgTop { get; set; } = false;
+        public bool IsHiddenFromOrgChart { get; set; } = false;
+        public int OrgChartOrder { get; set; } = 0;
+
+        public int? LocationId { get; set; }
+        public Location? Location { get; set; }
+
 
         // Navigation properties
         public ICollection<Ticket> SubmittedTickets { get; set; } = new List<Ticket>();

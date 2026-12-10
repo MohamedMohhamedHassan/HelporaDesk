@@ -19,6 +19,7 @@ namespace ServiceCore.Models
         public int? ChangedById { get; set; }
         public User? ChangedBy { get; set; }
 
-        public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+        public DateTime Timestamp { get; set; } = ServiceCore.Helpers.CairoTime.Now;
     }
 }
+

@@ -1,0 +1,65 @@
+﻿[
+  {
+    "ObjectCategory": "Schema",
+    "SchemaName": "db_accessadmin",
+    "ObjectName": null,
+    "ObjectType": null,
+    "DefinitionHash": null
+  },
+  {
+    "ObjectCategory": "Schema",
+    "SchemaName": "db_backupoperator",
+    "ObjectName": null,
+    "ObjectType": null,
+    "DefinitionHash": null
+  },
+  {
+    "ObjectCategory": "Schema",
+    "SchemaName": "db_datareader",
+    "ObjectName": null,
+    "ObjectType": null,
+    "DefinitionHash": null
+  },
+  {
+    "ObjectCategory": "Schema",
+    "SchemaName": "db_datawriter",
+    "ObjectName": null,
+    "ObjectType": null,
+    "DefinitionHash": null
+  },
+  {
+    "ObjectCategory": "Schema",
+    "SchemaName": "db_ddladmin",
+    "ObjectName": null,
+    "ObjectType": null,
+    "DefinitionHash": null
+  },
+  {
+    "ObjectCategory": "Schema",
+    "SchemaName": "db_denydatareader",
+    "ObjectName": null,
+    "ObjectType": null,
+    "DefinitionHash": null
+  },
+  {
+    "ObjectCategory": "Schema",
+    "SchemaName": "db_denydatawriter",
+    "ObjectName": null,
+    "ObjectType": null,
+    "DefinitionHash": null
+  },
+  {
+    "ObjectCategory": "Schema",
+    "SchemaName": "db_owner",
+    "ObjectName": null,
+    "ObjectType": null,
+    "DefinitionHash": null
+  },
+  {
+    "ObjectCategory": "Schema",
+    "SchemaName": "db_securityadmin",
+    "ObjectName": null,
+    "ObjectType": null,
+    "DefinitionHash": null
+  }
+]

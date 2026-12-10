@@ -1,0 +1,618 @@
+﻿[
+  {
+    "SchemaName": "dbo",
+    "TableName": "__EFMigrationsHistory",
+    "ObjectId": 1422628111,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ActiveDirectoryAuditEvents",
+    "ObjectId": 933578364,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ActiveDirectoryGroups",
+    "ObjectId": 965578478,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ActiveDirectoryOrganizationalUnits",
+    "ObjectId": 997578592,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ActiveDirectoryUserGroups",
+    "ObjectId": 1797581442,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ActiveDirectoryUsers",
+    "ObjectId": 1029578706,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ActivityLogs",
+    "ObjectId": 478624748,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AdComputers",
+    "ObjectId": 1861581670,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AdGpoLinks",
+    "ObjectId": 1909581841,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AdGroupPolicyObjects",
+    "ObjectId": 1061578820,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AdOrganizationalUnits",
+    "ObjectId": 1093578934,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AiStudioMessages",
+    "ObjectId": 1973582069,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AiStudioSessions",
+    "ObjectId": 1141579105,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Approvals",
+    "ObjectId": 66099276,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Articles",
+    "ObjectId": 1173579219,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AspNetCache",
+    "ObjectId": 1390627997,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AssetAssignments",
+    "ObjectId": 1954106002,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AssetCategories",
+    "ObjectId": 1205579333,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AssetHistories",
+    "ObjectId": 2034106287,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AssetMaintenances",
+    "ObjectId": 2082106458,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Assets",
+    "ObjectId": 1410104064,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AssetStatuses",
+    "ObjectId": 1237579447,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Attachments",
+    "ObjectId": 846626059,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "AuditLogs",
+    "ObjectId": 1269579561,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ChangeActivities",
+    "ObjectId": 818101955,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ChangeApprovals",
+    "ObjectId": 882102183,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ChangeAssets",
+    "ObjectId": 2130106629,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ChangeRequests",
+    "ObjectId": 130099504,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ChangeTasks",
+    "ObjectId": 946102411,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Comments",
+    "ObjectId": 910626287,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ContractApprovals",
+    "ObjectId": 1010102639,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ContractAttachments",
+    "ObjectId": 1074102867,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ContractExtraLimits",
+    "ObjectId": 1067150847,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ContractHistories",
+    "ObjectId": 1138103095,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ContractPayments",
+    "ObjectId": 1202103323,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ContractRenewals",
+    "ObjectId": 827149992,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Contracts",
+    "ObjectId": 226099846,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ContractTypes",
+    "ObjectId": 1301579675,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "DataProtectionKeys",
+    "ObjectId": 1333579789,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Departments",
+    "ObjectId": 1365579903,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "EffectivePermissionSnapshots",
+    "ObjectId": 354100302,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "GroupPolicies",
+    "ObjectId": 1397580017,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "HelpChatAttachments",
+    "ObjectId": 1890105774,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "HelpChatConversations",
+    "ObjectId": 402100473,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "HelpChatMessages",
+    "ObjectId": 1362103893,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "KanbanCards",
+    "ObjectId": 1429580131,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Locations",
+    "ObjectId": 1461580245,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Milestones",
+    "ObjectId": 1650104919,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "MonitoringAgents",
+    "ObjectId": 450100644,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "MonitoringLogs",
+    "ObjectId": 1538104520,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Notifications",
+    "ObjectId": 498100815,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "OpenVacancies",
+    "ObjectId": 807673925,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Permissions",
+    "ObjectId": 885578193,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "PolicyMappings",
+    "ObjectId": 2021582240,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ProblemActivities",
+    "ObjectId": 414624520,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ProblemIncidents",
+    "ObjectId": 590625147,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Problems",
+    "ObjectId": 46623209,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ProjectExecutiveMembers",
+    "ObjectId": 1698105090,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ProjectFollowUpMembers",
+    "ObjectId": 1762105318,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Projects",
+    "ObjectId": 1250103494,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ProjectTasks",
+    "ObjectId": 318624178,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "ProjectTeamMembers",
+    "ObjectId": 1826105546,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "RoleAccessScopes",
+    "ObjectId": 1175675236,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "RolePermissions",
+    "ObjectId": 2099048,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Roles",
+    "ObjectId": 1509580416,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Settings",
+    "ObjectId": 1541580530,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "SolutionAttachments",
+    "ObjectId": 1586104691,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Solutions",
+    "ObjectId": 562101043,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "SolutionTopics",
+    "ObjectId": 1573580644,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "SyncJobs",
+    "ObjectId": 1621580815,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TaskAssignees",
+    "ObjectId": 974626515,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TaskExecutiveMembers",
+    "ObjectId": 1038626743,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TaskFollowUpMembers",
+    "ObjectId": 1102626971,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TaskUploadSessions",
+    "ObjectId": 1166627199,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TicketAttachments",
+    "ObjectId": 654625375,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TicketCategories",
+    "ObjectId": 1653580929,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TicketComments",
+    "ObjectId": 718625603,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TicketLinks",
+    "ObjectId": 782625831,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TicketPriorities",
+    "ObjectId": 1701581100,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Tickets",
+    "ObjectId": 158623608,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "TicketStatuses",
+    "ObjectId": 1733581214,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "UserAccessScopes",
+    "ObjectId": 1063674837,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "UserLoginAttempts",
+    "ObjectId": 658101385,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "UserMfaOtps",
+    "ObjectId": 706101556,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "UserRoles",
+    "ObjectId": 754101727,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Users",
+    "ObjectId": 2085582468,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "VacancyApplications",
+    "ObjectId": 871674153,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  },
+  {
+    "SchemaName": "dbo",
+    "TableName": "Vendors",
+    "ObjectId": 1765581328,
+    "ObjectType": "USER_TABLE",
+    "IsMemoryOptimized": false
+  }
+]

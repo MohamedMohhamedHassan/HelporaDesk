@@ -20,6 +20,13 @@
                     </div>
 
                     <div class="mb-3">
+                        <label for="adUsername" class="form-label">Domain Username (AD)</label>
+                        <input type="text" name="adUsername" class="form-control"
+                               placeholder="e.g. m.hassan" />
+                        <div class="form-text">Optional: Link this invite to an Active Directory account.</div>
+                    </div>
+
+                    <div class="mb-3">
                         <label for="role" class="form-label">Role</label>
                         @{
                             var roles = ViewBag.Roles as List<string> ?? (ViewBag.Roles as string[])?.ToList() ?? new
@@ -43,6 +50,20 @@
                             @foreach (var d in depts)
                             {
                                 <option value="@d">@d</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="locationId" class="form-label">Location (Optinal)</label>
+                        @{
+                            var locs = ViewBag.Locations as IEnumerable<ServiceCore.Models.Location> ?? new List<ServiceCore.Models.Location>();
+                        }
+                        <select name="locationId" class="form-select">
+                            <option value="">-- No Location / All --</option>
+                            @foreach (var l in locs)
+                            {
+                                <option value="@l.Id">@l.Name</option>
                             }
                         </select>
                     </div>
