@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 using ServiceCore.Data;
 using ServiceCore.Models;
 using System.Text.Json;
+using System.Security.Cryptography;
+using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.SignalR;
 using ServiceCore.Hubs;
 
@@ -12,7 +14,7 @@ namespace ServiceCore.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [AllowAnonymous]
+    [Authorize]
     public class MonitoringApiController : ControllerBase
     {
         [HttpPost("notify_watch")]
@@ -41,12 +43,14 @@ namespace ServiceCore.Controllers
         }
 
         [HttpGet("debug/watchers")]
+        [Authorize(Roles = "Admin")]
         public IActionResult GetWatchers()
         {
             return Ok(Hubs.MonitoringHub.WatcherCounts);
         }
 
         [HttpGet("debug/forcejoin")]
+        [Authorize(Roles = "Admin")]
         public IActionResult ForceJoin(string id)
         {
             Hubs.MonitoringHub.WatcherCounts.AddOrUpdate(id, 1, (k, v) => v + 1);
@@ -54,6 +58,7 @@ namespace ServiceCore.Controllers
         }
 
         [HttpGet("debug/testrelay")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> TestHubRelay(string id)
         {
             await _hub.Clients.Group($"Agent_{id}").SendAsync("ReceiveFrame", "BASE64_TEST_DATA_HEARTBEAT");
@@ -61,6 +66,7 @@ namespace ServiceCore.Controllers
         }
 
         [HttpGet("debug/broadcast")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> BroadcastTest(string msg)
         {
             await _hub.Clients.All.SendAsync("ReceiveFrame", "BROADCAST_TEST_" + msg);
@@ -68,6 +74,7 @@ namespace ServiceCore.Controllers
         }
 
         [HttpGet("debug/listagents")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> ListAgents()
         {
             var agents = await _db.MonitoringAgents.Select(a => new { a.Id, a.DeviceName, a.SystemUser, a.LastPing, a.Version }).ToListAsync();
@@ -76,6 +83,7 @@ namespace ServiceCore.Controllers
 
         // POST: api/MonitoringApi/screenshot_json
         [HttpPost("screenshot_json")]
+        [AllowAnonymous]
         public async Task<IActionResult> UploadScreenshotJson([FromBody] ScreenshotJsonModel model)
         {
             var agent = await _db.MonitoringAgents.AsNoTracking().FirstOrDefaultAsync(a => a.AuthKey == model.AuthKey);
@@ -99,18 +107,30 @@ namespace ServiceCore.Controllers
         private readonly ServiceCoreDbContext _db;
         private readonly IWebHostEnvironment _env;
         private readonly IHubContext<MonitoringHub> _hub;
+        private readonly IConfiguration _configuration;
 
-        public MonitoringApiController(ServiceCoreDbContext db, IWebHostEnvironment env, IHubContext<MonitoringHub> hub)
+        public MonitoringApiController(ServiceCoreDbContext db, IWebHostEnvironment env, IHubContext<MonitoringHub> hub, IConfiguration configuration)
         {
             _db = db;
             _env = env;
             _hub = hub;
+            _configuration = configuration;
         }
 
         // POST: api/MonitoringApi/ping
         [HttpPost("ping")]
+        [AllowAnonymous]
         public async Task<IActionResult> Ping([FromBody] AgentPingModel model)
         {
+            var enrollmentKey = _configuration["Monitoring:AgentEnrollmentKey"];
+            var suppliedKey = Request.Headers["X-Agent-Enrollment-Key"].ToString();
+            if (string.IsNullOrWhiteSpace(enrollmentKey)
+                || string.IsNullOrWhiteSpace(suppliedKey)
+                || !CryptographicOperations.FixedTimeEquals(
+                    System.Text.Encoding.UTF8.GetBytes(enrollmentKey),
+                    System.Text.Encoding.UTF8.GetBytes(suppliedKey)))
+                return Unauthorized();
+
             var agent = await _db.MonitoringAgents.FirstOrDefaultAsync(a => a.DeviceName == model.DeviceName && a.SystemUser == model.SystemUser);
 
             if (agent == null)
@@ -149,6 +169,7 @@ namespace ServiceCore.Controllers
 
         // POST: api/MonitoringApi/log
         [HttpPost("log")]
+        [AllowAnonymous]
         public async Task<IActionResult> Log([FromBody] AgentLogModel model)
         {
             var agent = await _db.MonitoringAgents.AsNoTracking().FirstOrDefaultAsync(a => a.AuthKey == model.AuthKey);
@@ -183,6 +204,7 @@ namespace ServiceCore.Controllers
 
         // POST: api/MonitoringApi/telemetry
         [HttpPost("telemetry")]
+        [AllowAnonymous]
         public async Task<IActionResult> Telemetry([FromBody] JsonElement model)
         {
             var authKey = model.GetProperty("AuthKey").GetString();
@@ -200,6 +222,7 @@ namespace ServiceCore.Controllers
 
         // POST: api/MonitoringApi/screenshot
         [HttpPost("screenshot")]
+        [AllowAnonymous]
         public async Task<IActionResult> UploadScreenshot()
         {
             var authKey = Request.Headers["X-Auth-Key"].ToString();
@@ -221,6 +244,7 @@ namespace ServiceCore.Controllers
         }
 
         [HttpPost("file_explorer_response")]
+        [AllowAnonymous]
         public async Task<IActionResult> FileExplorerResponse([FromBody] JsonElement model)
         {
             try
@@ -258,6 +282,7 @@ namespace ServiceCore.Controllers
             public string? Metadata { get; set; }
         }
         [HttpGet("commands")]
+        [AllowAnonymous]
         public async Task<IActionResult> GetCommands(string authKey)
         {
             var agent = await _db.MonitoringAgents.AsNoTracking().FirstOrDefaultAsync(a => a.AuthKey == authKey);

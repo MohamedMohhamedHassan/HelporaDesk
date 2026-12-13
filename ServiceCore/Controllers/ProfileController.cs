@@ -5,6 +5,7 @@ using ServiceCore.Helpers;
 using Microsoft.EntityFrameworkCore;
 using ServiceCore.Data;
 using ServiceCore.Models;
+using ServiceCore.Services;
 using System.Security.Claims;
 
 namespace ServiceCore.Controllers
@@ -44,12 +45,17 @@ namespace ServiceCore.Controllers
             if (user == null) return NotFound();
 
             ViewBag.Departments = _db.Departments.OrderBy(d => d.Name).Select(d => d.Name).ToList();
-            return View(user);
+            return View(new ProfileEditInputModel
+            {
+                Name = user.Name,
+                PhoneNumber = user.PhoneNumber,
+                Department = user.Department
+            });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(User model)
+        public async Task<IActionResult> Edit(ProfileEditInputModel model)
         {
             var userId = GetUserId();
             var user = await _db.Users.FindAsync(userId);
@@ -92,9 +98,16 @@ namespace ServiceCore.Controllers
                 return View();
             }
 
+            if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 12)
+            {
+                ModelState.AddModelError("newPassword", "Password must be at least 12 characters.");
+                return View();
+            }
+
             // Verify current password
             var verificationResult = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash ?? "", currentPassword);
-            if (verificationResult == PasswordVerificationResult.Failed)
+            if (verificationResult == PasswordVerificationResult.Failed
+                && !LegacyPasswordVerifier.Verify(currentPassword, user.PasswordHash))
             {
                 ModelState.AddModelError("currentPassword", "Incorrect current password.");
                 return View();

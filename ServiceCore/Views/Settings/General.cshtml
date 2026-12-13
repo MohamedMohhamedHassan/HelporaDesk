@@ -5,6 +5,7 @@
 <h1>General</h1>
 
 <form id="settingsForm">
+    @Html.AntiForgeryToken()
     <div class="mb-3">
         <label class="form-label">Site name</label>
         <input id="siteName" class="form-control" />
@@ -44,11 +45,15 @@ document.addEventListener('DOMContentLoaded', function () {
             { key: 'DefaultTimezone', value: document.getElementById('timezone').value }
         ];
 
+        const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
         for (const p of payloads) {
             try {
                 await fetch('/api/SettingsApi', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': token
+                    },
                     body: JSON.stringify(p)
                 });
             } catch (e) {

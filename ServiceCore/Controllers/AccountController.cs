@@ -17,6 +17,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace ServiceCore.Controllers
 {
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class AccountController : Controller
     {
         private readonly ServiceCoreDbContext _db;
@@ -62,9 +63,9 @@ namespace ServiceCore.Controllers
                 return View();
             }
 
-            if (password.Length < 6)
+            if (password.Length < 12)
             {
-                ViewBag.Error = "Password must be at least 6 characters.";
+                ViewBag.Error = "Password must be at least 12 characters.";
                 return View();
             }
 
@@ -223,7 +224,7 @@ namespace ServiceCore.Controllers
                 // Support legacy SHA256 hashed passwords (User.VerifyPassword) and re-hash
                 if (verifyResult == PasswordVerificationResult.Failed)
                 {
-                    if (user.VerifyPassword(password))
+                    if (LegacyPasswordVerifier.Verify(password, user.PasswordHash))
                     {
                         user.PasswordHash = _passwordHasher.HashPassword(user, password);
                         _db.Users.Update(user);
@@ -739,6 +740,7 @@ namespace ServiceCore.Controllers
 
             // Hash password using IPasswordHasher to ensure a secure, standard hash
             user.PasswordHash = _passwordHasher.HashPassword(user, model.Password);
+            user.SecurityStamp = Guid.NewGuid().ToString("N");
             user.Name = model.FullName;
             user.PhoneNumber = model.PhoneNumber;
             user.IsActive = true;

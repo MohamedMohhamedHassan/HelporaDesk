@@ -8,86 +8,86 @@
     <p>@Localizer["Generated on"] @ServiceCore.Helpers.CairoTime.Now.ToString("f")</p>
 </div>
 
-<div class="container-fluid py-4">
+<div class="container-fluid py-3">
 
     @* Page Header *@
-    <div class="d-flex align-items-center justify-content-between mb-4">
+    <div class="arb-page-header">
         <div>
-            <h2 class="fw-bold mb-0 fs-4" id="departmentName">@ViewBag.DepartmentName</h2>
-            <p class="text-muted small mb-0">
+            <h1 class="arb-page-title" id="departmentName">@ViewBag.DepartmentName</h1>
+            <p class="arb-page-subtitle">
                 @Localizer["Projects and tasks for your department"]
                 <span class="text-primary fw-semibold">(@ViewBag.DepartmentUsersCount @Localizer["users"])</span>
             </p>
         </div>
         <a asp-controller="Projects" asp-action="Index" class="btn btn-primary btn-sm">
-            <i class="bi bi-folder2-open me-2"></i>@Localizer["View All Projects"]
+            <i class="bi bi-folder2-open"></i>@Localizer["View All Projects"]
         </a>
     </div>
 
     @* Summary Cards *@
-    <div class="row g-3 mb-4">
+    <div class="row g-3 mb-3">
         <div class="col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100">
+            <div class="card h-100">
                 <div class="card-body d-flex align-items-center gap-3">
-                    <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center" style="width:52px;height:52px;flex-shrink:0;">
-                        <i class="bi bi-folder2 text-primary fs-4"></i>
+                    <div class="rounded-3 bg-primary-subtle d-flex align-items-center justify-content-center" style="width:46px;height:46px;flex-shrink:0;">
+                        <i class="bi bi-folder2 text-primary fs-5"></i>
                     </div>
                     <div>
-                        <div class="fs-2 fw-bold lh-1" id="totalProjects">@ViewBag.TotalProjects</div>
-                        <div class="text-muted small">@Localizer["Total Projects"]</div>
+                        <div class="fs-3 fw-bold lh-1 tabular-nums" id="totalProjects">@ViewBag.TotalProjects</div>
+                        <div class="text-muted small mt-1">@Localizer["Total Projects"]</div>
                     </div>
                 </div>
             </div>
         </div>
         <div class="col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100">
+            <div class="card h-100">
                 <div class="card-body d-flex align-items-center gap-3">
-                    <div class="rounded-circle bg-success bg-opacity-10 d-flex align-items-center justify-content-center" style="width:52px;height:52px;flex-shrink:0;">
-                        <i class="bi bi-folder-check text-success fs-4"></i>
+                    <div class="rounded-3 bg-success-subtle d-flex align-items-center justify-content-center" style="width:46px;height:46px;flex-shrink:0;">
+                        <i class="bi bi-folder-check text-success fs-5"></i>
                     </div>
                     <div>
-                        <div class="fs-2 fw-bold lh-1 text-success" id="activeProjects">@ViewBag.ActiveProjects</div>
-                        <div class="text-muted small">@Localizer["Active Projects"]</div>
+                        <div class="fs-3 fw-bold lh-1 text-success tabular-nums" id="activeProjects">@ViewBag.ActiveProjects</div>
+                        <div class="text-muted small mt-1">@Localizer["Active Projects"]</div>
                     </div>
                 </div>
             </div>
         </div>
         <div class="col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100">
+            <div class="card h-100">
                 <div class="card-body d-flex align-items-center gap-3">
-                    <div class="rounded-circle bg-info bg-opacity-10 d-flex align-items-center justify-content-center" style="width:52px;height:52px;flex-shrink:0;">
-                        <i class="bi bi-list-task text-info fs-4"></i>
+                    <div class="rounded-3 bg-primary-subtle d-flex align-items-center justify-content-center" style="width:46px;height:46px;flex-shrink:0;">
+                        <i class="bi bi-list-task text-primary fs-5"></i>
                     </div>
                     <div>
-                        <div class="fs-2 fw-bold lh-1" id="totalTasks">@ViewBag.TotalTasks</div>
-                        <div class="text-muted small">@Localizer["Total Tasks"]</div>
+                        <div class="fs-3 fw-bold lh-1 tabular-nums" id="totalTasks">@ViewBag.TotalTasks</div>
+                        <div class="text-muted small mt-1">@Localizer["Total Tasks"]</div>
                     </div>
                 </div>
             </div>
         </div>
         <div class="col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100">
+            <div class="card h-100">
                 <div class="card-body d-flex align-items-center gap-3">
-                    <div class="rounded-circle bg-danger bg-opacity-10 d-flex align-items-center justify-content-center" style="width:52px;height:52px;flex-shrink:0;">
-                        <i class="bi bi-exclamation-triangle text-danger fs-4"></i>
+                    <div class="rounded-3 bg-danger-subtle d-flex align-items-center justify-content-center" style="width:46px;height:46px;flex-shrink:0;">
+                        <i class="bi bi-exclamation-triangle text-danger fs-5"></i>
                     </div>
                     <div>
-                        <div class="fs-2 fw-bold lh-1 text-danger" id="overdueTasks">@ViewBag.OverdueTasks</div>
-                        <div class="text-muted small">@Localizer["Overdue Tasks"]</div>
+                        <div class="fs-3 fw-bold lh-1 text-danger tabular-nums" id="overdueTasks">@ViewBag.OverdueTasks</div>
+                        <div class="text-muted small mt-1">@Localizer["Overdue Tasks"]</div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="row g-4">
+    <div class="row g-3">
         @* Long-Running Tasks *@
         <div class="col-xl-7">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-header bg-white border-0 py-3 d-flex align-items-center justify-content-between">
+            <div class="card h-100">
+                <div class="card-header d-flex align-items-center justify-content-between">
                     <h6 class="fw-bold mb-0">
                         <i class="bi bi-clock-history text-warning me-2"></i>@Localizer["Long-Running Tasks"]
-                        <span class="badge bg-warning text-dark ms-2 fw-normal" style="font-size:0.7rem;">@Localizer["over 7 days open"]</span>
+                        <span class="badge bg-warning-subtle ms-2">@Localizer["over 7 days open"]</span>
                     </h6>
                 </div>
                 <div class="card-body p-0">

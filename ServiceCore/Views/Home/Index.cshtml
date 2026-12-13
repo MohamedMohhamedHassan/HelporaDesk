@@ -1,395 +1,142 @@
+@using System.Globalization
 @model List<ServiceCore.Models.Ticket>
 @{
-  ViewData["Title"] = "Dashboard";
-  Layout = "_Layout";
-  var longTimeTickets = (List<ServiceCore.Models.Ticket>)ViewBag.LongTimeTickets;
+    ViewData["Title"] = "Dashboard";
+    Layout = "_Layout";
+    var totalTickets = Convert.ToInt32(ViewBag.TotalTickets ?? 0, CultureInfo.InvariantCulture);
+    var openTickets = Convert.ToInt32(ViewBag.OpenTickets ?? 0, CultureInfo.InvariantCulture);
+    var totalProjects = Convert.ToInt32(ViewBag.TotalProjects ?? 0, CultureInfo.InvariantCulture);
+    var activeProjects = Convert.ToInt32(ViewBag.ActiveProjects ?? 0, CultureInfo.InvariantCulture);
+    var totalTasks = Convert.ToInt32(ViewBag.TotalTasks ?? 0, CultureInfo.InvariantCulture);
+    var overdueTasks = Convert.ToInt32(ViewBag.OverdueTasks ?? 0, CultureInfo.InvariantCulture);
+    var longTimeTickets = ViewBag.LongTimeTickets as List<ServiceCore.Models.Ticket> ?? new List<ServiceCore.Models.Ticket>();
+    var selectedPeriod = Convert.ToString(ViewBag.DashboardPeriod, CultureInfo.InvariantCulture) ?? "30";
+    var selectedStartDate = Convert.ToString(ViewBag.DashboardStartDate, CultureInfo.InvariantCulture) ?? "";
+    var selectedEndDate = Convert.ToString(ViewBag.DashboardEndDate, CultureInfo.InvariantCulture) ?? "";
+    var maxDashboardDate = Convert.ToString(ViewBag.DashboardMaxDate, CultureInfo.InvariantCulture) ?? "";
+    var ticketActivity = ViewBag.TicketActivity as List<ServiceCore.Models.TicketActivityPoint> ?? new List<ServiceCore.Models.TicketActivityPoint>();
+    var completionRate = totalTasks > 0 ? Math.Clamp((double)(totalTasks - overdueTasks) / totalTasks * 100, 0, 100) : 100;
+    var openRate = totalTickets > 0 ? Math.Clamp((double)openTickets / totalTickets * 100, 0, 100) : 0;
 }
 
-<div class="content">
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-5">
-    <div>
-      <h1 class="display-6 fw-bold mb-1">Dashboard</h1>
-      <p class="text-muted mb-0">Live overview of tickets, projects, and delivery health.</p>
-    </div>
-    <div class="d-flex gap-2">
-      <a href="~/TicketsManager" class="btn btn-primary">
-        <i class="bi bi-ticket-perforated"></i> Manage Tickets
-      </a>
-    </div>
-  </div>
-
-  <!-- Main Metrics -->
-  <div class="row g-4 mb-4">
-    <div class="col-12 col-md-6 col-xl-3">
-      <div class="card card-metric glass h-100">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start mb-3">
-            <div class="avatar bg-primary-subtle text-primary">
-              <i class="bi bi-layers"></i>
+<div class="arb-dashboard" data-testid="arb-dashboard">
+    <header class="arb-dashboard__header">
+        <div>
+            <div class="arb-eyebrow"><span class="arb-live-dot"></span> Operations console</div>
+            <h1 class="arb-dashboard__title">Good morning, @User.Identity?.Name</h1>
+            <p class="arb-dashboard__subtitle">A clear view of what happened, what needs attention, and where to go next.</p>
+        </div>
+        <form class="arb-dashboard__actions arb-period-form" method="get" asp-controller="Home" asp-action="Index" aria-label="Dashboard reporting period">
+            <label class="visually-hidden" for="dashboard-period">Reporting period</label>
+            <div class="arb-period-picker">
+                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                <select class="arb-period-select" id="dashboard-period" name="period" aria-label="Reporting period">
+                    <option value="7" selected="@(selectedPeriod == "7")">Last 7 days</option>
+                    <option value="30" selected="@(selectedPeriod == "30")">Last 30 days</option>
+                    <option value="60" selected="@(selectedPeriod == "60")">Last 60 days</option>
+                    <option value="90" selected="@(selectedPeriod == "90")">Last 90 days</option>
+                    <option value="365" selected="@(selectedPeriod == "365")">Last 365 days</option>
+                    <option value="all" selected="@(selectedPeriod == "all")">All time</option>
+                    <option value="custom" selected="@(selectedPeriod == "custom")">Custom dates</option>
+                </select>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
             </div>
-            <span class="badge text-bg-success">Live</span>
-          </div>
-          <div class="text-muted small fw-600 text-uppercase letter-spacing-1">Total Tickets</div>
-          <div class="h3 fw-700 mb-0" id="total-tickets-metric">@ViewBag.TotalTickets</div>
-        </div>
-      </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-3">
-      <div class="card card-metric h-100" style="background: linear-gradient(135deg, hsla(221, 83%, 53%, 0.1), transparent);">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start mb-3">
-            <div class="avatar bg-warning-subtle text-warning">
-              <i class="bi bi-lightning-charge"></i>
+            <div id="dashboard-custom-dates" class="arb-period-custom @(selectedPeriod == "custom" ? "" : "d-none")">
+                <label class="visually-hidden" for="dashboard-start-date">Start date</label>
+                <input class="arb-date-input" type="date" id="dashboard-start-date" name="startDate" value="@selectedStartDate" aria-label="Start date" />
+                <span aria-hidden="true">to</span>
+                <label class="visually-hidden" for="dashboard-end-date">End date</label>
+                <input class="arb-date-input" type="date" id="dashboard-end-date" name="endDate" value="@selectedEndDate" max="@maxDashboardDate" aria-label="End date" />
             </div>
-            <span class="badge text-bg-warning">Pending</span>
-          </div>
-          <div class="text-muted small fw-600 text-uppercase letter-spacing-1">Open Tickets</div>
-          <div class="h3 fw-700 mb-0" id="open-tickets-metric">@ViewBag.OpenTickets</div>
-        </div>
-      </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-3">
-      <div class="card card-metric glass h-100">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start mb-3">
-            <div class="avatar bg-info-subtle text-info">
-              <i class="bi bi-shield-check"></i>
-            </div>
-            <span class="badge text-bg-primary">Analysis</span>
-          </div>
-          <div class="text-muted small fw-600 text-uppercase letter-spacing-1">SLA Compliance</div>
-          <div class="h3 fw-700 mb-0" id="sla-compliance-metric">@ViewBag.SlaCompliance.ToString("0.0")%</div>
-        </div>
-      </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-3">
-      <div class="card card-metric glass h-100">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start mb-3">
-            <div class="avatar bg-danger-subtle text-danger">
-              <i class="bi bi-exclamation-triangle"></i>
-            </div>
-            <span class="badge text-bg-danger">Stale</span>
-          </div>
-          <div class="text-muted small fw-600 text-uppercase letter-spacing-1">Long Time Tickets</div>
-          <div class="h3 fw-700 mb-0">@longTimeTickets?.Count</div>
-        </div>
-      </div>
-    </div>
-  </div>
+            <button id="dashboard-period-apply" class="arb-button arb-button--quiet arb-period-apply @(selectedPeriod == "custom" ? "" : "d-none")" type="submit">Apply</button>
+            <noscript><button class="arb-button arb-button--quiet arb-period-apply" type="submit">Apply</button></noscript>
+            <a class="arb-button arb-button--primary" href="~/TicketsManager"><i class="bi bi-ticket-perforated" aria-hidden="true"></i><span>Manage Tickets</span></a>
+        </form>
+    </header>
 
-  <!-- Project Analysis -->
-  <div class="row g-4 mb-4">
-    <div class="col-12 col-md-6 col-xl-3">
-      <div class="card glass border-0 shadow-sm p-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="avatar-sm bg-primary text-white rounded p-2">
-            <i class="bi bi-briefcase"></i>
-          </div>
-          <div>
-            <div class="small text-muted">Total Projects</div>
-            <div class="fw-bold fs-5">@ViewBag.TotalProjects</div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-3">
-      <div class="card glass border-0 shadow-sm p-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="avatar-sm bg-success text-white rounded p-2">
-            <i class="bi bi-play-circle"></i>
-          </div>
-          <div>
-            <div class="small text-muted">Active Projects</div>
-            <div class="fw-bold fs-5">@ViewBag.ActiveProjects</div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-3">
-      <div class="card glass border-0 shadow-sm p-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="avatar-sm bg-info text-white rounded p-2">
-            <i class="bi bi-check2-square"></i>
-          </div>
-          <div>
-            <div class="small text-muted">Total Tasks</div>
-            <div class="fw-bold fs-5">@ViewBag.TotalTasks</div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-2">
-      <div class="card glass border-0 shadow-sm p-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="avatar-sm bg-danger text-white rounded p-1">
-            <i class="bi bi-shield-exclamation fs-5"></i>
-          </div>
-          <div>
-            <div class="small text-muted">Active Problems</div>
-            <div class="fw-bold fs-6">@ViewBag.ActiveProblems</div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-2">
-      <div class="card glass border-0 shadow-sm p-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="avatar-sm bg-warning text-white rounded p-1">
-            <i class="bi bi-journal-check fs-5"></i>
-          </div>
-          <div>
-            <div class="small text-muted">Known Errors</div>
-            <div class="fw-bold fs-6">@ViewBag.KnownErrors</div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-2">
-      <div class="card glass border-0 shadow-sm p-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="avatar-sm bg-brand-blue text-white rounded p-1">
-            <i class="bi bi-file-earmark-diff fs-5"></i>
-          </div>
-          <div>
-            <div class="small text-muted">Active Changes</div>
-            <div class="fw-bold fs-6">@ViewBag.ActiveChanges</div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-2">
-      <div class="card glass border-0 shadow-sm p-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="avatar-sm bg-danger text-white rounded p-1">
-            <i class="bi bi-lightning-fill fs-5"></i>
-          </div>
-          <div>
-            <div class="small text-muted">Emergency</div>
-            <div class="fw-bold fs-6">@ViewBag.EmergencyChanges</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+    <section class="arb-filter-bar" aria-label="Dashboard filters"><div class="arb-filter-bar__context"><i class="bi bi-buildings" aria-hidden="true"></i><span>Workspace</span><strong>All locations</strong></div><div class="arb-filter-bar__meta"><i class="bi bi-calendar-range" aria-hidden="true"></i> @ViewBag.DashboardPeriodLabel</div></section>
+    @if (!string.IsNullOrWhiteSpace(Convert.ToString(ViewBag.DashboardRangeError)))
+    {
+        <div class="alert alert-warning py-2" role="alert">@ViewBag.DashboardRangeError</div>
+    }
 
-  <!-- Inventory & Knowledge Metrics -->
-  <div class="row g-4 mb-4">
-    <div class="col-12 col-md-4 col-xl-4">
-      <div class="card glass border-0 shadow-sm p-3 h-100">
-        <div class="d-flex align-items-center gap-3">
-          <div class="avatar-sm bg-success text-white rounded p-2">
-            <i class="bi bi-pc-display fs-4"></i>
-          </div>
-          <div>
-            <div class="small text-muted fw-bold">Total Assets</div>
-            <div class="h4 mb-0 fw-bold">@ViewBag.TotalAssets</div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-12 col-md-4 col-xl-4">
-      <div class="card glass border-0 shadow-sm p-3 h-100">
-        <div class="d-flex align-items-center gap-3">
-          <div class="avatar-sm bg-primary text-white rounded p-2">
-            <i class="bi bi-file-earmark-ruled fs-4"></i>
-          </div>
-          <div>
-            <div class="small text-muted fw-bold">Active Contracts</div>
-            <div class="h4 mb-0 fw-bold">@ViewBag.ActiveContracts</div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-12 col-md-4 col-xl-4">
-      <div class="card glass border-0 shadow-sm p-3 h-100">
-        <div class="d-flex align-items-center gap-3">
-          <div class="avatar-sm bg-info text-white rounded p-2">
-            <i class="bi bi-journal-text fs-4"></i>
-          </div>
-          <div>
-            <div class="small text-muted fw-bold">Published Solutions</div>
-            <div class="h4 mb-0 fw-bold">@ViewBag.PublishedSolutions</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+    <section class="arb-metric-grid" aria-label="Key metrics">
+        <article class="arb-metric-card arb-metric-card--blue"><div class="arb-metric-card__top"><span class="arb-icon arb-icon--blue"><i class="bi bi-ticket-perforated" aria-hidden="true"></i></span><span class="arb-status arb-status--positive">Live</span></div><div class="arb-metric-card__label">Total tickets</div><div class="arb-metric-card__value" id="total-tickets-metric">@totalTickets.ToString("N0")</div><div class="arb-metric-card__hint"><i class="bi bi-activity" aria-hidden="true"></i> Across your workspace</div></article>
+        <article class="arb-metric-card arb-metric-card--amber"><div class="arb-metric-card__top"><span class="arb-icon arb-icon--amber"><i class="bi bi-lightning-charge" aria-hidden="true"></i></span><span class="arb-status arb-status--attention">Needs attention</span></div><div class="arb-metric-card__label">Open tickets</div><div class="arb-metric-card__value" id="open-tickets-metric">@openTickets.ToString("N0")</div><div class="arb-metric-card__hint">@openRate.ToString("0")% of total ticket volume</div></article>
+        <article class="arb-metric-card arb-metric-card--green"><div class="arb-metric-card__top"><span class="arb-icon arb-icon--green"><i class="bi bi-kanban" aria-hidden="true"></i></span><span class="arb-status arb-status--positive">On track</span></div><div class="arb-metric-card__label">Active projects</div><div class="arb-metric-card__value">@activeProjects.ToString("N0")</div><div class="arb-metric-card__hint">@totalProjects.ToString("N0") projects in total</div></article>
+        <article class="arb-metric-card arb-metric-card--red"><div class="arb-metric-card__top"><span class="arb-icon arb-icon--red"><i class="bi bi-clock-history" aria-hidden="true"></i></span><span class="arb-status arb-status--critical">Review now</span></div><div class="arb-metric-card__label">Overdue tasks</div><div class="arb-metric-card__value">@overdueTasks.ToString("N0")</div><div class="arb-metric-card__hint">@totalTasks.ToString("N0") tasks tracked</div></article>
+    </section>
 
-  <div class="row g-4">
-    <div class="col-12 col-lg-8">
-      <!-- Long Time Tickets List -->
-      <div class="card glass h-100">
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <span class="fw-bold"><i class="bi bi-clock-history me-2"></i>Long Time Tickets (Older than 7 days)</span>
-          <span class="badge bg-danger rounded-pill">Critical Focus</span>
-        </div>
-        <div class="card-body p-0">
-          <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-              <thead class="bg-light smaller-1 text-muted">
-                <tr>
-                  <th class="ps-4">Ticket</th>
-                  <th>Created</th>
-                  <th>Status</th>
-                  <th class="pe-4 text-end">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                @if (longTimeTickets != null && longTimeTickets.Any())
+    <section class="arb-dashboard-grid arb-dashboard-grid--primary">
+        <article class="arb-panel arb-panel--wide"><div class="arb-panel__header"><div><h2>Priority queue</h2><p>Items that are waiting for a decision or follow-up.</p></div><a class="arb-link" href="~/TicketsManager">View all <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div><div class="arb-table-wrap"><table class="arb-table"><caption class="visually-hidden">Tickets older than seven days</caption><thead><tr><th>Ticket</th><th>Created</th><th>Status</th><th class="arb-table__action">Action</th></tr></thead><tbody>
+            @if (longTimeTickets.Any())
+            {
+                foreach (var ticket in longTimeTickets)
                 {
-                  foreach (var ticket in longTimeTickets)
-                  {
-                    <tr>
-                      <td class="ps-4">
-                        <div class="fw-600">#@ticket.Id - @ticket.Subject</div>
-                        <div class="smaller text-muted">@ticket.Category?.Name</div>
-                      </td>
-                      <td>@ticket.CreatedAt.ToString("MMM dd, yyyy")</td>
-                      <td>
-                        <span class="badge @(ticket.Priority?.Name == "High" ? "bg-danger" : "bg-warning")">@ticket.Status?.Name</span>
-                      </td>
-                      <td class="pe-4 text-end">
-                        <a href="~/TicketsManager/Details/@ticket.Id" class="btn btn-sm btn-outline-primary">Review</a>
-                      </td>
-                    </tr>
-                  }
+                    var status = ticket.Status?.Name ?? "Open";
+                    var priorityClass = ticket.Priority?.Name?.Equals("High", StringComparison.OrdinalIgnoreCase) == true ? "arb-status--critical" : "arb-status--attention";
+                    <tr><td><div class="arb-table__primary">#@ticket.Id · @ticket.Subject</div><div class="arb-table__secondary">@(ticket.Category?.Name ?? "Uncategorized")</div></td><td>@ticket.CreatedAt.ToString("MMM dd, yyyy")</td><td><span class="arb-status @priorityClass">@status</span></td><td class="arb-table__action"><a class="arb-table__link" href="~/TicketsManager/Details/@ticket.Id">Review <i class="bi bi-arrow-right" aria-hidden="true"></i></a></td></tr>
                 }
-                else
-                {
-                  <tr>
-                    <td colspan="4" class="text-center py-4 text-muted">No stale tickets found. Great job!</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
+            }
+            else
+            {
+                <tr><td colspan="4"><div class="arb-empty"><i class="bi bi-check2-circle" aria-hidden="true"></i><span>No stale tickets. Your queue is clear.</span></div></td></tr>
+            }
+        </tbody></table></div></article>
 
-    <div class="col-12 col-lg-4">
-      <div class="card glass-elevated h-100">
-        <div class="card-header">
-          <span class="fw-bold">Resources & Projects Analysis</span>
-        </div>
-        <div class="card-body">
-            <div class="mb-4">
-                <div class="d-flex justify-content-between mb-1">
-                    <span class="smaller fw-bold">Task Completion Rate</span>
-                    <span class="smaller text-primary">@(ViewBag.TotalTasks > 0 ? (100 - (double)ViewBag.OverdueTasks / ViewBag.TotalTasks * 100).ToString("0") : "100")%</span>
-                </div>
-                <div class="progress" style="height: 6px;">
-                    <div class="progress-bar bg-primary" style="width: @(ViewBag.TotalTasks > 0 ? (100 - (double)ViewBag.OverdueTasks / ViewBag.TotalTasks * 100) : 100)%"></div>
+        <article class="arb-panel"><div class="arb-panel__header"><div><h2>Workload health</h2><p>Current delivery signals.</p></div><span class="arb-panel__menu" aria-hidden="true"><i class="bi bi-three-dots"></i></span></div><div class="arb-health-list"><div class="arb-health-item"><div class="arb-health-item__heading"><span>Task completion</span><strong>@completionRate.ToString("0")%</strong></div><div class="arb-progress"><span style="width: @completionRate.ToString("0", CultureInfo.InvariantCulture)%"></span></div><small>@overdueTasks overdue tasks need review</small></div><div class="arb-health-item"><div class="arb-health-item__heading"><span>Project momentum</span><strong class="arb-value--green">@(totalProjects > 0 ? (activeProjects * 100 / totalProjects).ToString("0") : "0")%</strong></div><div class="arb-progress arb-progress--green"><span style="width: @(totalProjects > 0 ? Math.Clamp((double)activeProjects / totalProjects * 100, 0, 100).ToString("0", CultureInfo.InvariantCulture) : "0")%"></span></div><small>@activeProjects active projects in motion</small></div><div class="arb-health-callout"><i class="bi bi-info-circle" aria-hidden="true"></i><span>Keep priority work visible and assign a clear next step.</span></div></div><a class="arb-button arb-button--outline arb-button--full" href="~/Projects"><i class="bi bi-kanban" aria-hidden="true"></i> Open projects</a></article>
+    </section>
+
+    <section class="arb-dashboard-grid arb-dashboard-grid--secondary">
+        <article class="arb-panel arb-panel--trend">
+            <div class="arb-panel__header"><div><h2>Ticket activity</h2><p>Volume for @ViewBag.DashboardPeriodLabel</p></div></div>
+            <div class="arb-chart" role="img" aria-label="Ticket activity chart for the selected reporting period">
+                <div class="arb-chart__y-axis"><span>More</span><span>Tickets</span><span>Less</span></div>
+                <div class="arb-chart__plot">
+                    <div class="arb-chart__grid"></div>
+                    <div class="arb-bars">
+                        @foreach (var point in ticketActivity)
+                        {
+                            <span style="height: @point.HeightPercent%" title="@point.Label: @point.Count tickets" aria-label="@point.Label: @point.Count tickets"></span>
+                        }
+                    </div>
+                    <div class="arb-chart__x-axis">
+                        @foreach (var point in ticketActivity)
+                        {
+                            <span>@point.Label</span>
+                        }
+                    </div>
                 </div>
             </div>
-
-            <div class="mb-4">
-                <div class="d-flex justify-content-between mb-1">
-                    <span class="smaller fw-bold">Project Health</span>
-                    <span class="smaller text-success">Positive</span>
-                </div>
-                <div class="progress" style="height: 6px;">
-                    <div class="progress-bar bg-success" style="width: 85%"></div>
-                </div>
-            </div>
-
-            <div class="mt-4">
-                <div class="alert alert-info border-0 glass smaller-1">
-                    <i class="bi bi-info-circle me-2"></i>
-                    <strong>System Hint:</strong> Found @ViewBag.OverdueTasks overdue tasks in @ViewBag.ActiveProjects active projects. Review project timelines to improve delivery compliance.
-                </div>
-            </div>
-            
-            <div class="d-grid mt-3">
-                <a href="~/Projects" class="btn btn-primary btn-sm rounded-pill shadow-sm">
-                    Open Projects Dashboard
-                </a>
-            </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Online Users Section -->
-  <div class="row g-4 mb-4 mt-2">
-    <div class="col-12">
-      <div class="card glass-elevated">
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <span class="fw-bold"><i class="bi bi-people text-success"></i> @Localizer["Online Users (Last 5 Mins)"]</span>
-          <span class="badge bg-success rounded-pill" id="online-users-count">@ViewBag.OnlineUsersCount</span>
-        </div>
-        <div class="card-body p-0">
-          <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0 custom-table">
-              <thead class="table-light">
-                <tr>
-                  <th class="ps-4">@Localizer["User"]</th>
-                  <th>@Localizer["Role"]</th>
-                  <th>@Localizer["Department"]</th>
-                  <th class="pe-4 text-end">@Localizer["Last Active"]</th>
-                </tr>
-              </thead>
-              <tbody id="online-users-tbody">
-                @if (ViewBag.OnlineUsers != null && ViewBag.OnlineUsersCount > 0)
-                {
-                  foreach (var user in ViewBag.OnlineUsers)
-                  {
-                    <tr>
-                      <td class="ps-4">
-                        <div class="d-flex align-items-center">
-                          <img src="@(string.IsNullOrEmpty(user.AvatarUrl) ? "/images/default-avatar.png" : user.AvatarUrl)" class="rounded-circle me-3 border shadow-sm" width="40" height="40" style="object-fit: cover;" alt="Avatar" />
-                          <div>
-                            <div class="fw-bold">@user.Name</div>
-                            <div class="smaller text-muted">@user.Email</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <span class="badge bg-secondary-subtle text-secondary border">@(string.IsNullOrEmpty(user.Role) ? "User" : user.Role)</span>
-                      </td>
-                      <td>@(string.IsNullOrEmpty(user.Department) ? "-" : user.Department)</td>
-                      <td class="pe-4 text-end">
-                        <div class="smaller text-muted">@user.LastSeenAt?.ToString("hh:mm tt")</div>
-                      </td>
-                    </tr>
-                  }
-                }
-                else
-                {
-                  <tr>
-                    <td colspan="4" class="text-center py-4 text-muted">@Localizer["No users are currently online."]</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+        </article>
+        <article class="arb-panel"><div class="arb-panel__header"><div><h2>Workspace snapshot</h2><p>Resources available to your team.</p></div></div><div class="arb-snapshot-list"><a href="~/Assets" class="arb-snapshot-row"><span class="arb-icon arb-icon--purple"><i class="bi bi-pc-display" aria-hidden="true"></i></span><span><strong>Total assets</strong><small>Inventory and ownership</small></span><b>@Convert.ToInt32(ViewBag.TotalAssets ?? 0).ToString("N0")</b><i class="bi bi-chevron-right" aria-hidden="true"></i></a><a href="~/Contracts" class="arb-snapshot-row"><span class="arb-icon arb-icon--blue"><i class="bi bi-file-earmark-ruled" aria-hidden="true"></i></span><span><strong>Active contracts</strong><small>Renewals and obligations</small></span><b>@Convert.ToInt32(ViewBag.ActiveContracts ?? 0).ToString("N0")</b><i class="bi bi-chevron-right" aria-hidden="true"></i></a><a href="~/Solutions" class="arb-snapshot-row"><span class="arb-icon arb-icon--green"><i class="bi bi-journal-text" aria-hidden="true"></i></span><span><strong>Published solutions</strong><small>Knowledge for the team</small></span><b>@Convert.ToInt32(ViewBag.PublishedSolutions ?? 0).ToString("N0")</b><i class="bi bi-chevron-right" aria-hidden="true"></i></a></div></article>
+    </section>
 
 </div>
 
 @section Scripts {
     <script>
-        function updateLiveMetrics() {
-            fetch('/Home/GetLiveMetrics')
-                .then(response => response.json())
-                .then(data => {
-                    document.getElementById('total-tickets-metric').innerText = data.totalTickets;
-                    document.getElementById('open-tickets-metric').innerText = data.openTickets;
-                    document.getElementById('sla-compliance-metric').innerText = data.slaCompliance + '%';
-                    
-                    var onlineUsersEl = document.getElementById('online-users-count');
-                    if (onlineUsersEl) {
-                        onlineUsersEl.innerText = data.onlineUsersCount;
-                    }
-                })
-                .catch(error => console.error('Error fetching live metrics:', error));
+        const dashboardPeriod = document.getElementById('dashboard-period');
+        const customDateFields = document.getElementById('dashboard-custom-dates');
+        const applyPeriodButton = document.getElementById('dashboard-period-apply');
+        const dashboardStartDate = document.getElementById('dashboard-start-date');
+        const dashboardEndDate = document.getElementById('dashboard-end-date');
+        if (dashboardPeriod?.value === 'custom') {
+            if (dashboardStartDate) dashboardStartDate.required = true;
+            if (dashboardEndDate) dashboardEndDate.required = true;
         }
-        
-        // Update live metrics every 15 seconds
+        dashboardPeriod?.addEventListener('change', () => {
+            const isCustom = dashboardPeriod.value === 'custom';
+            customDateFields?.classList.toggle('d-none', !isCustom);
+            applyPeriodButton?.classList.toggle('d-none', !isCustom);
+            if (dashboardStartDate) dashboardStartDate.required = isCustom;
+            if (dashboardEndDate) dashboardEndDate.required = isCustom;
+            if (!isCustom) dashboardPeriod.form?.requestSubmit();
+        });
+
+        function updateLiveMetrics() {
+            fetch('/Home/GetLiveMetrics' + window.location.search).then(response => response.ok ? response.json() : null).then(data => { if (!data) return; const total = document.getElementById('total-tickets-metric'); const open = document.getElementById('open-tickets-metric'); if (total) total.innerText = Number(data.totalTickets || 0).toLocaleString(); if (open) open.innerText = Number(data.openTickets || 0).toLocaleString(); }).catch(() => { });
+        }
         setInterval(updateLiveMetrics, 15000);
     </script>
 }

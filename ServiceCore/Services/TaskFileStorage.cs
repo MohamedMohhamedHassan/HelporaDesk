@@ -16,7 +16,7 @@ namespace ServiceCore.Services
 
         public string SharedRoot => Normalize(_configuration["Storage:PhysicalSharedPath"])
             ?? Normalize(_configuration["Storage:SharedPath"])
-            ?? @"\\FS-SERVER\WData";
+            ?? Path.Combine(_env.ContentRootPath, "App_Data", "Shared");
 
         public string CanonicalSharedRoot => Normalize(_configuration["Storage:CanonicalSharedPath"])
             ?? Normalize(_configuration["Storage:SharedPath"])

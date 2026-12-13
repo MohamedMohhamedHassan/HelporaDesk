@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using ServiceCore.Helpers;
 using ServiceCore.Data;
 using ServiceCore.Models;
+using ServiceCore.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Http;
 
@@ -403,6 +404,14 @@ namespace ServiceCore.Controllers
                 return RedirectToAction(nameof(Details), new { id = assetId });
             }
 
+            if (custodyFile.Length > 10 * 1024 * 1024
+                || !FileUploadSecurity.IsAllowedExtension(custodyFile.FileName)
+                || !await FileUploadSecurity.HasKnownSignatureAsync(custodyFile))
+            {
+                TempData["Error"] = "The selected file type or content is not allowed.";
+                return RedirectToAction(nameof(Details), new { id = assetId });
+            }
+
             if (!string.IsNullOrEmpty(asset.CustodyDocumentPath))
             {
                 _fileStorage.DeleteFile(asset.CustodyDocumentPath);
@@ -411,11 +420,9 @@ namespace ServiceCore.Controllers
             var originalName = Path.GetFileName(custodyFile.FileName);
             var ext = Path.GetExtension(originalName);
             var uniqueFileName = $"{Guid.NewGuid()}{ext}";
-            var sharedAssetsFolder = Path.Combine(@"\\FS-SERVER\WData", "assets");
-            if (!Directory.Exists(@"\\FS-SERVER\WData"))
-            {
-                sharedAssetsFolder = Path.Combine(_fileStorage.SharedRoot, "assets");
-            }
+            // Storage is resolved only through the configured application storage provider.
+            // Do not fall back to a legacy server share.
+            var sharedAssetsFolder = Path.Combine(_fileStorage.SharedRoot, "assets");
             if (!Directory.Exists(sharedAssetsFolder))
             {
                 Directory.CreateDirectory(sharedAssetsFolder);

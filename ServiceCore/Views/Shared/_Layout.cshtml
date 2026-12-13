@@ -13,24 +13,26 @@
 
     <link rel="icon" type="image/jpeg" href="~/images/sg-logo.jpg" />
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#212529">
+    <meta name="theme-color" content="#0B253B">
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
 
     <link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" rel="stylesheet" />
     <link href="~/css/servicecore.css" rel="stylesheet" asp-append-version="true" /> <!-- Using main css now -->
     <link href="~/css/enterprise-polish.css" rel="stylesheet" asp-append-version="true" />
+    <link href="~/css/dashboard-arb.css" rel="stylesheet" asp-append-version="true" />
     @if (Localizer.IsArabic)
     {
         <link href="~/css/rtl.css" rel="stylesheet" asp-append-version="true" />
     }
+    <link href="~/css/arb-theme.css" rel="stylesheet" asp-append-version="true" />
     
     <script>
       (function() {
-        const theme = localStorage.getItem('theme') || 'dark';
+        const theme = localStorage.getItem('theme') || 'light';
         document.documentElement.setAttribute('data-theme', theme);
       })();
 
@@ -464,6 +466,25 @@
             }
 
             <div class="topbar__actions" data-testid="actions-topbar">
+            @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Admin"))
+            {
+                var onlineThreshold = ServiceCore.Helpers.CairoTime.Now.AddMinutes(-5);
+                var onlineCount = 0;
+                try
+                {
+                    onlineCount = await _db.Users.AsNoTracking().CountAsync(u => u.IsActive && u.LastSeenAt != null && u.LastSeenAt >= onlineThreshold);
+                }
+                catch
+                {
+                    onlineCount = 0;
+                }
+                <a asp-controller="Home" asp-action="OnlineUsers" class="btn btn-light btn-sm d-inline-flex align-items-center gap-2 me-2" title="View online users" aria-label="@onlineCount users online. Open online users report">
+                    <span class="arb-live-dot" aria-hidden="true"></span>
+                    <i class="bi bi-people" aria-hidden="true"></i>
+                    <span class="fw-semibold">@onlineCount</span>
+                    <span class="small">online</span>
+                </a>
+            }
             <button class="theme-toggle-btn" id="themeToggle" type="button" title="Toggle Light/Dark Mode" aria-label="Toggle light or dark theme">
                 <i class="bi bi-moon-stars" aria-hidden="true"></i>
             </button>

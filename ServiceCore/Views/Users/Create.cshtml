@@ -1,4 +1,4 @@
-@model ServiceCore.Models.User
+@model ServiceCore.Models.UserCreateInputModel
 @{
     ViewData["Title"] = "Create User";
     var rolesList = new SelectList(ViewBag.Roles as List<string> ?? new List<string> { "User" });

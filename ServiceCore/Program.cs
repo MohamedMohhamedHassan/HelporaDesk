@@ -35,6 +35,7 @@ System.AppDomain.CurrentDomain.AssemblyResolve += (sender, args) =>
 };
 
 var builder = WebApplication.CreateBuilder(args);
+var localPreview = builder.Configuration.GetValue<bool>("LocalPreview:Enabled");
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
@@ -68,8 +69,12 @@ builder.Services.AddHsts(options =>
 // Add services to the container.
 builder.Services.AddControllersWithViews(options =>
 {
-    options.Filters.Add<ServiceCore.Services.PermissionFilter>();
-    options.Filters.Add<ServiceCore.Filters.AuditActionFilter>();
+    if (!localPreview)
+    {
+        options.Filters.Add<ServiceCore.Services.PermissionFilter>();
+        options.Filters.Add<ServiceCore.Filters.AuditActionFilter>();
+    }
+    options.Filters.Add<ServiceCore.Filters.MvcAntiforgeryFilter>();
 });
 
 builder.Services.AddSignalR(options => {
@@ -210,7 +215,9 @@ builder.Services.AddAuthentication(options =>
     })
     .AddJwtBearer(options =>
     {
-        var jwtKey = builder.Configuration["Jwt:Key"] ?? "ServiceCore-Development-Jwt-Key-Change-Me-Immediately";
+        var jwtKey = builder.Configuration["Jwt:Key"];
+        if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+            throw new InvalidOperationException("Jwt:Key must be supplied through a secure configuration provider and be at least 32 characters long.");
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = false,
@@ -254,31 +261,29 @@ builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
 builder.Services.AddScoped<ServiceCore.Services.IAuditLogService, ServiceCore.Services.AuditLogService>();
 builder.Services.AddSingleton<ServiceCore.Services.TaskFileStorage>();
 
-// ── Database Connection Router & DbContext Factory ───────────────────────────
-// Probes Local → Peer → Cloud every ProbeIntervalSeconds and switches
-// ActiveConnectionString automatically when an endpoint goes up or down.
-builder.Services.AddSingleton<ServiceCore.Services.DatabaseConnectionRouter>();
-builder.Services.AddHostedService(sp => sp.GetRequiredService<ServiceCore.Services.DatabaseConnectionRouter>());
+var connectionString = RequireProductionConnectionString(builder.Configuration, localPreview);
 
-// HelporaDbContextFactory reads ActiveConnectionString at request time, not at startup.
-builder.Services.AddSingleton<IDbContextFactory<ServiceCoreDbContext>, ServiceCore.Services.HelporaDbContextFactory>();
+// One explicit production target only. A failed connection is allowed to fail
+// closed; no discovery, alternate endpoint, or fallback provider is registered.
+builder.Services.AddSingleton<IDbContextFactory<ServiceCoreDbContext>>(_ =>
+    new ServiceCore.Services.HelporaDbContextFactory(connectionString));
 
 // Every scoped request resolves ServiceCoreDbContext via the custom factory
 builder.Services.AddScoped<ServiceCoreDbContext>(sp =>
     sp.GetRequiredService<IDbContextFactory<ServiceCoreDbContext>>().CreateDbContext());
 
-var vacanciesConnStr = builder.Configuration.GetConnectionString("VacanciesConnection")
-    ?? builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<VacanciesDbContext>(options =>
-    options.UseSqlServer(vacanciesConnStr));
+    options.UseSqlServer(connectionString));
 // ─────────────────────────────────────────────────────────────────────────────
 
-builder.Services.AddHostedService<AdSyncHostedService>();
-builder.Services.AddHostedService<ServiceCore.Workers.ChunkMergeWorker>();
-builder.Services.AddHostedService<ServiceCore.Workers.TransferWorker>();
-builder.Services.AddHostedService<ServiceCore.Workers.FallbackUploadSyncWorker>();
-builder.Services.AddHostedService<ServiceCore.Workers.PreviewWorker>();
-builder.Services.AddHostedService<ServiceCore.Workers.DatabaseSyncWorker>();
+if (!localPreview)
+{
+    builder.Services.AddHostedService<AdSyncHostedService>();
+    builder.Services.AddHostedService<ServiceCore.Workers.ChunkMergeWorker>();
+    builder.Services.AddHostedService<ServiceCore.Workers.TransferWorker>();
+    builder.Services.AddHostedService<ServiceCore.Workers.FallbackUploadSyncWorker>();
+    builder.Services.AddHostedService<ServiceCore.Workers.PreviewWorker>();
+}
 
 builder.Services.AddScoped<ServiceCore.Services.IUserSelectionService, ServiceCore.Services.UserSelectionService>();
 builder.Services.AddSingleton<ServiceCore.Services.JsonStringLocalizer>();
@@ -300,18 +305,20 @@ builder.Services.Configure<Microsoft.AspNetCore.Builder.RequestLocalizationOptio
 // Register a password hasher for hashing user passwords when Identity isn't fully used
 builder.Services.AddScoped<IPasswordHasher<ServiceCore.Models.User>, PasswordHasher<ServiceCore.Models.User>>();
 
-// ── Startup connection string ─────────────────────────────────────────────────
-// The DatabaseConnectionRouter is built early to probe Local→Peer→Cloud and
-// select the best available endpoint synchronously before DI completes.
-var connectionString = ResolveDatabaseConnectionString(builder.Configuration);
-
-// Distributed SQL cache uses the startup-resolved connection for session state.
-builder.Services.AddDistributedSqlServerCache(options =>
+// Local visual preview has no database connection; use memory for its session cache.
+if (localPreview)
 {
-    options.ConnectionString = connectionString;
-    options.SchemaName = "dbo";
-    options.TableName = "AspNetCache";
-});
+    builder.Services.AddDistributedMemoryCache();
+}
+else
+{
+    builder.Services.AddDistributedSqlServerCache(options =>
+    {
+        options.ConnectionString = connectionString;
+        options.SchemaName = "dbo";
+        options.TableName = "AspNetCache";
+    });
+}
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromHours(8);
@@ -320,9 +327,21 @@ builder.Services.AddSession(options =>
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
 });
 
-builder.Services.AddDataProtection()
-    .SetApplicationName("HelporaDesk")
-    .PersistKeysToDbContext<ServiceCoreDbContext>();
+if (localPreview)
+{
+    // The ARB visual preview is deliberately database-free.
+    var previewKeyPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "HelporaDesk.LocalPreview.Keys");
+    System.IO.Directory.CreateDirectory(previewKeyPath);
+    builder.Services.AddDataProtection()
+        .SetApplicationName("HelporaDesk.LocalPreview")
+        .PersistKeysToFileSystem(new System.IO.DirectoryInfo(previewKeyPath));
+}
+else
+{
+    builder.Services.AddDataProtection()
+        .SetApplicationName("HelporaDesk")
+        .PersistKeysToDbContext<ServiceCoreDbContext>();
+}
 // ─────────────────────────────────────────────────────────────────────────────
 
 var app = builder.Build();
@@ -335,7 +354,8 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
-app.UseHttpsRedirection();
+if (!localPreview)
+    app.UseHttpsRedirection();
 
 app.UseStaticFiles();
 app.UseRouting();
@@ -837,60 +857,39 @@ app.MapGet("/health", () => Results.Ok(new { status = "Healthy", server = Enviro
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}");
+    pattern: localPreview ? "{controller=LocalPreview}/{action=Index}/{id?}" : "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();
 
-static string ResolveDatabaseConnectionString(IConfiguration configuration)
+static string RequireProductionConnectionString(IConfiguration configuration, bool localPreview)
 {
-    var defaultConnection = configuration.GetConnectionString("DefaultConnection")
-        ?? "Server=.\\SQLEXPRESS;Database=TickService_DB;Trusted_Connection=True;TrustServerCertificate=True";
+    if (localPreview)
+        return string.Empty;
 
-    return AddConnectionResiliencyOptions(defaultConnection, configuration);
+    var defaultConnection = configuration.GetConnectionString("DefaultConnection");
+    if (string.IsNullOrWhiteSpace(defaultConnection))
+        throw new InvalidOperationException("Production DefaultConnection is required; database selection fails closed.");
+
+    var builder = new SqlConnectionStringBuilder(defaultConnection);
+    var approvedDatabaseServer = "192.168.1.164";
+    if (!string.Equals(builder.DataSource, approvedDatabaseServer, StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Production database server must be 192.168.1.164; alternate endpoints are rejected.");
+    if (!string.Equals(builder.InitialCatalog, "SG_Portal_DB", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Production database must be SG_Portal_DB; alternate databases are rejected.");
+
+    // Require explicit values so a provider/version default cannot weaken TLS.
+    if (!string.Equals(builder["Encrypt"]?.ToString(), "True", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Production SQL connection must explicitly set Encrypt=True.");
+    if (!string.Equals(builder["TrustServerCertificate"]?.ToString(), "False", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Production SQL connection must explicitly set TrustServerCertificate=False.");
+
+    builder.ConnectTimeout = configuration.GetValue("Database:ConnectTimeoutSeconds", 30);
+    builder.ConnectRetryCount = 3;
+    builder.ConnectRetryInterval = 5;
+    builder.MultiSubnetFailover = false;
+    return builder.ConnectionString;
 }
 
 // Deliberately hard-disabled. Database schema changes require a separately
 // reviewed deployment procedure and must never occur during web startup.
 static bool LegacyStartupDatabaseInitializationEnabled() => false;
-
-static bool CanOpenSqlConnection(string connectionString, IConfiguration configuration)
-{
-    try
-    {
-        var builder = new SqlConnectionStringBuilder(connectionString)
-        {
-            ConnectTimeout = configuration.GetValue("ConnectionFailover:StartupProbeTimeoutSeconds", 3)
-        };
-
-        using var connection = new SqlConnection(builder.ConnectionString);
-        connection.Open();
-        return true;
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine($"Database connection probe failed: {ex.GetType().Name}: {ex.Message}");
-        return false;
-    }
-}
-
-static string AddConnectionResiliencyOptions(string connectionString, IConfiguration configuration)
-{
-    var builder = new SqlConnectionStringBuilder(connectionString);
-
-    builder.ConnectTimeout = configuration.GetValue("ConnectionFailover:ConnectTimeoutSeconds", 30);
-    builder.ConnectRetryCount = 3;
-    builder.ConnectRetryInterval = 5;
-
-    bool enableMultiSubnet = configuration.GetValue("ConnectionFailover:MultiSubnetFailover", false);
-    if (enableMultiSubnet && !connectionString.Contains("bsite.net", StringComparison.OrdinalIgnoreCase)
-                          && !connectionString.Contains("databaseasp.net", StringComparison.OrdinalIgnoreCase))
-    {
-        builder.MultiSubnetFailover = true;
-    }
-    else
-    {
-        builder.MultiSubnetFailover = false;
-    }
-
-    return builder.ConnectionString;
-}

@@ -1,4 +1,4 @@
-@model ServiceCore.Models.User
+@model ServiceCore.Models.ProfileEditInputModel
 @{
     ViewData["Title"] = "Edit Profile";
 }
@@ -18,9 +18,6 @@
             <div class="card-body p-4 p-lg-5">
                 <form asp-action="Edit" method="post">
                     <div asp-validation-summary="ModelOnly" class="text-danger small mb-4"></div>
-                    <input type="hidden" asp-for="Id" />
-                    <input type="hidden" asp-for="Email" />
-
                     <div class="mb-3">
                         <label asp-for="Name" class="form-label small fw-bold text-uppercase text-muted">Full Name</label>
                         <div class="input-group">

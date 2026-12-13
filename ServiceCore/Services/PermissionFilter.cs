@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using ServiceCore.Constants;
 using System.Security.Claims;
@@ -17,6 +18,12 @@ namespace ServiceCore.Services
 
         public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
         {
+            if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() != null)
+            {
+                await next();
+                return;
+            }
+
             if (context.HttpContext.User.Identity?.IsAuthenticated == true)
             {
                 var role = context.HttpContext.User.FindFirstValue(ClaimTypes.Role);
@@ -30,7 +37,24 @@ namespace ServiceCore.Services
                 var controller = context.RouteData.Values["controller"]?.ToString();
                 var action = context.RouteData.Values["action"]?.ToString();
 
+                // Signing out must remain available to every authenticated user;
+                // it is not a business permission.
+                if (string.Equals(controller, "Account", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(action, "Logout", StringComparison.OrdinalIgnoreCase))
+                {
+                    await next();
+                    return;
+                }
+
                 string featureKey = GetFeatureKeyForRequest(controller, action);
+
+                // Unknown actions must fail closed. Adding a new endpoint without
+                // adding a permission mapping must never grant access implicitly.
+                if (string.IsNullOrWhiteSpace(featureKey))
+                {
+                    context.Result = new ForbidResult();
+                    return;
+                }
 
                 if (!string.IsNullOrEmpty(featureKey))
                 {
@@ -56,7 +80,7 @@ namespace ServiceCore.Services
             return controller switch
             {
                 "Home" => Permissions.Dashboard_View,
-                "Tickets" => action == "Index" ? string.Empty :
+                "Tickets" => action == "Index" ? Permissions.Tickets_View :
                              action == "Details" ? Permissions.Tickets_View : 
                              action == "Create" ? Permissions.Tickets_Create :
                              action == "Edit" ? Permissions.Tickets_Edit :
@@ -100,7 +124,7 @@ namespace ServiceCore.Services
                            action == "Edit" ? Permissions.Tasks_Edit :
                            action == "Delete" ? Permissions.Tasks_Delete :
                            action == "UploadAttachment" ? Permissions.Tasks_UploadAttachment :
-                           action == "DownloadAttachment" ? Permissions.Tasks_DownloadAttachment :
+                           action == "DownloadAttachment" || action == "DownloadAttachmentPublic" || action == "DownloadCommentAttachment" ? Permissions.Tasks_DownloadAttachment :
                            action == "PreviewAttachment" ? Permissions.Tasks_PreviewAttachment :
                            action == "DeleteAttachment" ? Permissions.Tasks_DeleteAttachment :
                            Permissions.Tasks_Manage,

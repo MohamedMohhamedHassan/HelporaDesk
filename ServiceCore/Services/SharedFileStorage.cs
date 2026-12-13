@@ -33,17 +33,13 @@ namespace ServiceCore.Services
             {
                 // Candidates in priority order:
                 // 1. Configured Storage:PhysicalSharedPath or Storage:SharedPath
-                // 2. Normal FS-SERVER hostname (works on PDC server in LAN): \\FS-SERVER\WData
-                // 3. Normal FS-SERVER LAN IP: \\192.168.1.152\WData
+                // 2. A local application-owned folder for development or an explicitly
+                //    configured new-server deployment. No legacy host is assumed.
                 var configured = Normalize(_configuration["Storage:PhysicalSharedPath"])
                     ?? Normalize(_configuration["Storage:SharedPath"]);
 
-                var candidates = new[]
-                {
-                    configured,
-                    @"\\FS-SERVER\WData",
-                    @"\\192.168.1.152\WData"
-                };
+                var localFallback = Path.Combine(_env.ContentRootPath, "App_Data", "Shared");
+                var candidates = new[] { configured, localFallback };
 
                 foreach (var path in candidates)
                 {
@@ -61,7 +57,7 @@ namespace ServiceCore.Services
                     }
                 }
 
-                return configured ?? @"\\FS-SERVER\WData";
+                return configured ?? localFallback;
             }
         }
 
@@ -153,13 +149,8 @@ namespace ServiceCore.Services
 
             var clean = relativeOrPhysicalPath.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar);
 
-            // 2. Search all candidate shared roots
-            var candidateRoots = new[]
-            {
-                SharedRoot,
-                @"\\FS-SERVER\WData",
-                @"\\192.168.1.152\WData"
-            };
+            // 2. Search the configured/new-server root only.
+            var candidateRoots = new[] { SharedRoot };
 
             foreach (var root in candidateRoots)
             {
@@ -182,19 +173,6 @@ namespace ServiceCore.Services
             if (File.Exists(localCandidate))
                 return localCandidate;
 
-            // 4. Try PDC / SDC local node shares if available
-            try
-            {
-                var pdcCandidate = Path.Combine(@"\\26.26.152.112\HelporaDesk\wwwroot", clean);
-                if (File.Exists(pdcCandidate))
-                    return pdcCandidate;
-
-                var sdcCandidate = Path.Combine(@"\\26.63.56.214\HelporaDesk\wwwroot", clean);
-                if (File.Exists(sdcCandidate))
-                    return sdcCandidate;
-            }
-            catch { }
-
             return null;
         }
 
@@ -212,12 +190,7 @@ namespace ServiceCore.Services
 
             var clean = relativeOrPhysicalPath.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar);
 
-            var candidateRoots = new[]
-            {
-                SharedRoot,
-                @"\\FS-SERVER\WData",
-                @"\\192.168.1.152\WData"
-            };
+            var candidateRoots = new[] { SharedRoot };
 
             foreach (var root in candidateRoots)
             {
@@ -240,22 +213,6 @@ namespace ServiceCore.Services
             {
                 var localPath = Path.Combine(_env.WebRootPath, clean);
                 if (File.Exists(localPath)) { File.Delete(localPath); deleted = true; }
-            }
-            catch { }
-
-            // Delete from PDC node
-            try
-            {
-                var pdcPath = Path.Combine(@"\\26.26.152.112\HelporaDesk\wwwroot", clean);
-                if (File.Exists(pdcPath)) { File.Delete(pdcPath); deleted = true; }
-            }
-            catch { }
-
-            // Delete from SDC node
-            try
-            {
-                var sdcPath = Path.Combine(@"\\26.63.56.214\HelporaDesk\wwwroot", clean);
-                if (File.Exists(sdcPath)) { File.Delete(sdcPath); deleted = true; }
             }
             catch { }
 

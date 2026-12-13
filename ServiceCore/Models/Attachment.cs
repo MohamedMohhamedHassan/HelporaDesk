@@ -9,7 +9,7 @@ namespace ServiceCore.Models
 
         /// <summary>
         /// Relative web path (/uploads/...) for legacy files, or
-        /// full UNC path (\\FS-SERVER\WData\...) for files stored via the new pipeline.
+        /// an absolute path under configured shared storage for files stored via the new pipeline.
         /// </summary>
         public string? FilePath { get; set; }
 

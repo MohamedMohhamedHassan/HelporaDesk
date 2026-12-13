@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using ServiceCore.Helpers;
@@ -15,14 +15,12 @@ namespace ServiceCore.Controllers
         private readonly ServiceCoreDbContext _context;
         private readonly ServiceCore.Services.IEmailService _emailService;
         private readonly IPasswordHasher<User> _passwordHasher;
-        private readonly ServiceCore.Services.IAccessScopeService _accessScopeService;
 
-        public UsersController(ServiceCoreDbContext context, ServiceCore.Services.IEmailService emailService, IPasswordHasher<User> passwordHasher, ServiceCore.Services.IAccessScopeService accessScopeService)
+        public UsersController(ServiceCoreDbContext context, ServiceCore.Services.IEmailService emailService, IPasswordHasher<User> passwordHasher)
         {
             _context = context;
             _emailService = emailService;
             _passwordHasher = passwordHasher;
-            _accessScopeService = accessScopeService;
         }
 
         public async Task<IActionResult> Index()
@@ -35,12 +33,6 @@ namespace ServiceCore.Controllers
             int? userLocationId = HttpContext.ResolveEffectiveLocationId(currentUser?.LocationId);
 
             var query = _context.Users.Include(u => u.Location).AsQueryable();
-
-            if (!User.IsInRole("Admin"))
-            {
-                var scopeLocations = await _accessScopeService.GetAllowedLocationIdsAsync(User, "Users");
-                query = scopeLocations.Count == 0 ? query.Where(_ => false) : query.Where(u => u.LocationId.HasValue && scopeLocations.Contains(u.LocationId.Value));
-            }
 
             if (userLocationId.HasValue)
             {
@@ -59,6 +51,7 @@ namespace ServiceCore.Controllers
         // POST: Users/Create (Simulated Invite)
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create([Bind("Name,Email,AdUsername,Role,Department,LocationId")] User user)
         public async Task<IActionResult> Create([Bind("Name,Email,AdUsername,Role,Department,Position,PhoneNumber,LocationId,ReportsToId")] User user)
         {
             if (ModelState.IsValid)
@@ -178,6 +171,7 @@ namespace ServiceCore.Controllers
         // POST: Users/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Email,AdUsername,Role,Department,PhoneNumber,IsActive,LocationId")] User user)
         public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Email,AdUsername,Role,Department,Position,PhoneNumber,IsActive,LocationId,ReportsToId")] User user)
         {
             if (id != user.Id) return NotFound();

@@ -10,3 +10,9 @@ out/
 *.log
 email_log.txt
 wwwroot/lib/
+*.pfx
+*.pem
+*.key
+*.bak
+**/appsettings.*.local.json
+**/appsettings.*.production.json

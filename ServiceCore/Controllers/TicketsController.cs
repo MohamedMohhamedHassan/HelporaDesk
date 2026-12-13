@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using ServiceCore.Helpers;
 using ServiceCore.Models;
 using ServiceCore.Data;
+using ServiceCore.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
@@ -490,7 +491,9 @@ namespace ServiceCore.Controllers
                 var uploadsFolder = Path.Combine(_env.WebRootPath, "uploads", "tickets");
                 try { Directory.CreateDirectory(uploadsFolder); } catch { }
                 foreach (var file in files.Take(5)) {
-                    if (file.Length > 0 && file.Length <= 10 * 1024 * 1024) {
+                    if (file.Length > 0 && file.Length <= 10 * 1024 * 1024
+                        && FileUploadSecurity.IsAllowedExtension(file.FileName)
+                        && await FileUploadSecurity.HasKnownSignatureAsync(file)) {
                         var fileName = Path.GetFileName(file.FileName);
                         var uniqueFileName = $"{Guid.NewGuid()}_{fileName}";
                         var filePath = Path.Combine(uploadsFolder, uniqueFileName);
@@ -673,7 +676,9 @@ namespace ServiceCore.Controllers
 
                 foreach (var file in attachments.Take(5)) // Max 5 files
                 {
-                    if (file.Length > 0 && file.Length <= 10 * 1024 * 1024) // Max 10MB
+                    if (file.Length > 0 && file.Length <= 10 * 1024 * 1024
+                        && FileUploadSecurity.IsAllowedExtension(file.FileName)
+                        && await FileUploadSecurity.HasKnownSignatureAsync(file)) // Max 10MB
                     {
                         var fileName = Path.GetFileName(file.FileName);
                         var uniqueFileName = $"{Guid.NewGuid()}_{fileName}";

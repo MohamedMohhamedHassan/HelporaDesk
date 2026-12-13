@@ -11,11 +11,13 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using ServiceCore.Data;
 using ServiceCore.Models;
+using ServiceCore.Services;
 
 namespace ServiceCore.Controllers.Api
 {
     [Route("api/upload")]
     [ApiController]
+    [Authorize]
     [DisableRateLimiting]
     public class UploadApiController : ControllerBase
     {
@@ -60,17 +62,21 @@ namespace ServiceCore.Controllers.Api
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(request.FileName) || request.TotalSize <= 0 || request.TotalChunks <= 0)
+                if (!TryGetCurrentUserId(out var userId)
+                    || string.IsNullOrWhiteSpace(request.FileName)
+                    || request.TotalSize <= 0
+                    || request.TotalSize > 500L * 1024 * 1024
+                    || request.TotalChunks <= 0
+                    || request.TotalChunks > 5000)
                     return BadRequest("Invalid upload parameters.");
+                if (!FileUploadSecurity.IsAllowedExtension(request.FileName))
+                    return BadRequest("This file type is not allowed.");
 
-                // Resolve authenticated user id (falls back to 0 if not authenticated)
-                int userId = 0;
-                var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                if (!string.IsNullOrEmpty(userIdStr) && int.TryParse(userIdStr, out int parsedId))
-                    userId = parsedId;
-
-                var task = await _context.ProjectTasks.FindAsync(request.TaskId);
+                var task = await _context.ProjectTasks
+                    .Include(t => t.Project)
+                    .FirstOrDefaultAsync(t => t.Id == request.TaskId);
                 if (task == null) return NotFound($"Task {request.TaskId} not found.");
+                if (!CanAccessTask(task, userId)) return NotFound();
 
                 // Create session
                 var session = new TaskUploadSession
@@ -106,9 +112,9 @@ namespace ServiceCore.Controllers.Api
 
                 return Ok(new { uploadId = session.Id });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                return StatusCode(500, $"Init Error: {ex.GetType().Name}: {ex.Message} | Inner: {ex.InnerException?.Message}");
+                return StatusCode(500, "Upload initialization failed.");
             }
         }
 
@@ -185,12 +191,17 @@ namespace ServiceCore.Controllers.Api
             {
                 var session = await _context.TaskUploadSessions.FindAsync(sessionId);
                 if (session == null) return NotFound("Session not found.");
+                if (!TryGetCurrentUserId(out var userId) || !CanAccessSession(session, userId)) return NotFound();
+                if (chunkIndex < 0 || chunkIndex >= session.TotalChunks) return BadRequest("Invalid chunk index.");
 
                 if (session.Status != "Uploading")
                     return BadRequest($"Session is in '{session.Status}' state, cannot accept chunks.");
 
                 if (Request.Form.Files.Count == 0)
                     return BadRequest("No chunk data received.");
+
+                if (Request.Form.Files[0].Length <= 0 || Request.Form.Files[0].Length > 15L * 1024 * 1024)
+                    return BadRequest("Invalid chunk size.");
 
                 var tempPath = ToLocalNodePath(session.TempPath);
                 Directory.CreateDirectory(tempPath);
@@ -209,9 +220,9 @@ namespace ServiceCore.Controllers.Api
 
                 return Ok(new { success = true });
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                return StatusCode(500, $"Chunk Error: {ex.GetType().Name}: {ex.Message} | Inner: {ex.InnerException?.Message}");
+                return StatusCode(500, "Upload chunk failed.");
             }
         }
 
@@ -241,6 +252,9 @@ namespace ServiceCore.Controllers.Api
                 });
             }
 
+            if (!TryGetCurrentUserId(out var userId) || !CanAccessSession(session, userId))
+                return NotFound();
+
             return Ok(new
             {
                 status = session.Status,
@@ -256,6 +270,7 @@ namespace ServiceCore.Controllers.Api
             var session = await _context.TaskUploadSessions
                 .FirstOrDefaultAsync(s => s.Id == sessionId);
             if (session == null) return NotFound("Session not found.");
+            if (!TryGetCurrentUserId(out var userId) || !CanAccessSession(session, userId)) return NotFound();
             if (session.Status != "Uploading") return BadRequest($"Session is in '{session.Status}' state.");
 
             // Verify all chunks received
@@ -282,6 +297,9 @@ namespace ServiceCore.Controllers.Api
                     }
                 }
             }
+
+            if (new FileInfo(finalPath).Length != session.TotalSize)
+                return BadRequest("Uploaded file size does not match the declared size.");
 
             session.Status = "Completed";
             session.FinalPath = finalPath;
@@ -357,6 +375,21 @@ namespace ServiceCore.Controllers.Api
             var relativeUrl = $"/uploads/{finalFileName}";
             return Ok(new { success = true, fileUrl = relativeUrl });
         }
+
+        private bool TryGetCurrentUserId(out int userId)
+        {
+            return int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId) && userId > 0;
+        }
+
+        private bool CanAccessSession(TaskUploadSession session, int userId) =>
+            User.IsInRole("Admin") || session.UserId == userId;
+
+        private bool CanAccessTask(ProjectTask task, int userId) =>
+            User.IsInRole("Admin")
+            || task.CreatedById == userId
+            || task.AssigneeId == userId
+            || task.Project?.OwnerId == userId
+            || task.Project?.TeamLeadId == userId;
 
         // List completed uploads for a task
         [HttpGet("completed/{taskId}")]

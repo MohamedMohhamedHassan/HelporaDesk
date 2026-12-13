@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace ServiceCore.Models
 {
@@ -71,22 +69,5 @@ namespace ServiceCore.Models
         public ICollection<ProjectTask> AssignedTasks { get; set; } = new List<ProjectTask>();
         public ICollection<Asset> Assets { get; set; } = new List<Asset>();
 
-        // Helper method to hash password
-        public static string HashPassword(string password)
-        {
-            using (var sha256 = SHA256.Create())
-            {
-                var hashedBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(password));
-                return Convert.ToBase64String(hashedBytes);
-            }
-        }
-
-        // Helper method to verify password
-        public bool VerifyPassword(string password)
-        {
-            if (string.IsNullOrEmpty(PasswordHash)) return false;
-            var hash = HashPassword(password);
-            return hash == PasswordHash;
-        }
     }
 }

@@ -1141,7 +1141,6 @@ public class TasksController : Controller
 	}
 
 	[HttpPost]
-	[IgnoreAntiforgeryToken]
 	public async Task<IActionResult> UploadAttachment(int taskId, IList<IFormFile> files)
 	{
 		int uploadUserId = int.Parse(base.User.FindFirstValue("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier") ?? "0");
@@ -1260,6 +1259,11 @@ public class TasksController : Controller
 
 	private async Task<string> SaveTaskUploadAsync(IFormFile file, int taskId)
 	{
+		if (file.Length <= 0 || file.Length > 500L * 1024 * 1024
+			|| !FileUploadSecurity.IsAllowedExtension(file.FileName)
+			|| !await FileUploadSecurity.HasKnownSignatureAsync(file))
+			throw new InvalidDataException("The selected file type or content is not allowed.");
+
 		string fileName = Guid.NewGuid().ToString() + Path.GetExtension(file.FileName);
 		foreach (string folder in _taskFileStorage.GetWritableTaskFolders(taskId).Distinct<string>(StringComparer.OrdinalIgnoreCase))
 		{
@@ -1543,7 +1547,7 @@ public class TasksController : Controller
 		}
 		catch (Exception exception)
 		{
-			base.HttpContext.RequestServices.GetService<ILogger<TasksController>>()?.LogWarning(exception, "Could not delete attachment file: " + text);
+			base.HttpContext.RequestServices.GetService<ILogger<TasksController>>()?.LogWarning(exception, "Could not delete attachment file.");
 		}
 		_context.Attachments.Remove(attachment);
 		await _context.SaveChangesAsync();
@@ -1555,8 +1559,7 @@ public class TasksController : Controller
 	}
 
 	[HttpGet]
-	[IgnoreAntiforgeryToken]
-	[AllowAnonymous]
+	[ValidateAntiForgeryToken]
 	public async Task<IActionResult> DownloadAttachmentPublic(int id)
 	{
 		Attachment attachment = await _context.Attachments.FindAsync(id);
@@ -1564,6 +1567,22 @@ public class TasksController : Controller
 		{
 			return NotFound();
 		}
+		var task = await _context.ProjectTasks
+			.Include(t => t.Assignees)
+			.Include(t => t.FollowUpMembers)
+			.Include(t => t.ExecutiveMembers)
+			.Include(t => t.Project)
+				.ThenInclude(p => p.TeamMembers)
+			.Include(t => t.Project)
+				.ThenInclude(p => p.FollowUpMembers)
+			.Include(t => t.Project)
+				.ThenInclude(p => p.ExecutiveMembers)
+			.FirstOrDefaultAsync(t => t.Id == attachment.ProjectTaskId);
+		if (task == null || !UserHasAccess(task))
+		{
+			return NotFound();
+		}
+
 		string text = ResolveAttachmentPath(attachment.FilePath);
 		if (!System.IO.File.Exists(text))
 		{

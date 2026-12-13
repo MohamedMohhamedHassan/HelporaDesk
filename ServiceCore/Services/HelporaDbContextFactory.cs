@@ -5,26 +5,25 @@ using Microsoft.Extensions.DependencyInjection;
 namespace ServiceCore.Services
 {
     /// <summary>
-    /// EF Core DbContext factory that reads the currently active connection string
-    /// from <see cref="DatabaseConnectionRouter"/> at DbContext creation time, not at startup.
-    /// This allows the application to transparently switch database endpoints at runtime
-    /// without an application restart.
+    /// EF Core DbContext factory for the one validated production database target.
+    /// The connection string is immutable for the process lifetime; connection
+    /// failure does not trigger discovery or alternate endpoint selection.
     /// </summary>
     public sealed class HelporaDbContextFactory : IDbContextFactory<Data.ServiceCoreDbContext>
     {
-        private readonly DatabaseConnectionRouter _router;
+        private readonly string _connectionString;
 
-        public HelporaDbContextFactory(DatabaseConnectionRouter router)
+        public HelporaDbContextFactory(string connectionString)
         {
-            _router = router;
+            if (string.IsNullOrWhiteSpace(connectionString))
+                throw new InvalidOperationException("A validated production database connection is required.");
+            _connectionString = connectionString;
         }
 
         public Data.ServiceCoreDbContext CreateDbContext()
         {
-            var activeConnStr = _router.ActiveConnectionString;
-
             var optionsBuilder = new DbContextOptionsBuilder<Data.ServiceCoreDbContext>();
-            optionsBuilder.UseSqlServer(activeConnStr, sqlOptions =>
+            optionsBuilder.UseSqlServer(_connectionString, sqlOptions =>
             {
                 sqlOptions.CommandTimeout(30);
                 sqlOptions.EnableRetryOnFailure(

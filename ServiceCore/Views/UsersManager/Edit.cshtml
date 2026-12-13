@@ -1,4 +1,4 @@
-@model ServiceCore.Models.User
+@model ServiceCore.Models.UserEditInputModel
 @{
     ViewData["Title"] = Localizer["Edit User"];
 }
@@ -13,8 +13,6 @@
         <div class="card-body p-4">
             <form asp-action="Edit" method="post">
                 <input type="hidden" asp-for="Id" />
-                <input type="hidden" asp-for="PasswordHash" />
-                
                 <div class="row g-3">
                     <div class="col-12">
                         <label class="form-label fw-600 small">@Localizer["Full Name"]</label>
@@ -95,14 +93,6 @@
                             }
                         </select>
                         <div class="form-text smaller-2">@Localizer["Direct ticket approval requests to this manager."]</div>
-                    </div>
-
-                    <div class="col-12">
-                        <div class="form-check form-switch mb-2">
-                            <input class="form-check-input" type="checkbox" asp-for="AutoAssignEnabled" id="autoAssignSwitch">
-                            <label class="form-check-label fw-600 small" for="autoAssignSwitch">@Localizer["Allow Ticket Auto-Assignment"]</label>
-                            <p class="text-muted smaller mb-0">@Localizer["Include this user in the automatic ticket load balancing system."]</p>
-                        </div>
                     </div>
 
                     <div class="col-12 mt-4">

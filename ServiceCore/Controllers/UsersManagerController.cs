@@ -8,9 +8,11 @@ using Microsoft.EntityFrameworkCore;
 using ServiceCore.Data;
 using ServiceCore.Models;
 using ServiceCore.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ServiceCore.Controllers
 {
+    [Authorize]
     public class UsersManagerController : Controller
     {
         private readonly ServiceCoreDbContext _db;
@@ -73,7 +75,8 @@ namespace ServiceCore.Controllers
         }
 
         [HttpPost]
-        public IActionResult Create(User user, string initialPassword)
+        [ValidateAntiForgeryToken]
+        public IActionResult Create(UserCreateInputModel input)
         {
             if (!ModelState.IsValid)
             {
@@ -81,13 +84,34 @@ namespace ServiceCore.Controllers
                 ViewBag.Departments = _db.Departments.Select(d => d.Name).ToList();
                 ViewBag.Managers = _db.Users.Where(u => u.Role == "Admin" || u.Role == "Agent" || u.Role == "Technical").OrderBy(u => u.Name).ToList();
                 ViewBag.Locations = _db.Locations.OrderBy(l => l.Name).ToList();
-                return View(user);
+                return View(input);
             }
 
-            if (!string.IsNullOrWhiteSpace(initialPassword))
+            if (!User.IsInRole("Admin") && !string.IsNullOrWhiteSpace(input.Role) && !string.Equals(input.Role, "User", StringComparison.OrdinalIgnoreCase))
+                return Forbid();
+
+            var role = string.IsNullOrWhiteSpace(input.Role) ? "User" : input.Role.Trim();
+            if (!_db.Roles.Any(r => r.Name == role))
+                return BadRequest("Unknown role.");
+
+            var user = new User
             {
-                user.PasswordHash = _passwordHasher.HashPassword(user, initialPassword);
-            }
+                Name = input.Name.Trim(),
+                Email = input.Email.Trim(),
+                AdUsername = input.AdUsername,
+                Role = role,
+                Department = input.Department,
+                Position = input.Position,
+                PhoneNumber = input.PhoneNumber,
+                LocationId = input.LocationId,
+                ReportsToId = input.ReportsToId,
+                ApprovalManagerId = input.ApprovalManagerId,
+                IsActive = true,
+                AutoAssignEnabled = true
+            };
+
+            if (!string.IsNullOrWhiteSpace(input.InitialPassword))
+                user.PasswordHash = _passwordHasher.HashPassword(user, input.InitialPassword);
 
             // Auto-set LocationId if not provided
             if (user.LocationId == null)
@@ -126,7 +150,7 @@ namespace ServiceCore.Controllers
                 ViewBag.Departments = _db.Departments.Select(d => d.Name).ToList();
                 ViewBag.Managers = _db.Users.Where(u => u.Role == "Admin" || u.Role == "Agent" || u.Role == "Technical").OrderBy(u => u.Name).ToList();
                 ViewBag.Locations = _db.Locations.OrderBy(l => l.Name).ToList();
-                return View(user);
+                return View(input);
             }
 
             return RedirectToAction(nameof(Index));
@@ -143,11 +167,25 @@ namespace ServiceCore.Controllers
             ViewBag.Managers = _db.Users.Where(u => u.Role == "Admin" || u.Role == "Agent" || u.Role == "Technical").OrderBy(u => u.Name).ToList();
             ViewBag.Locations = _db.Locations.OrderBy(l => l.Name).ToList();
 
-            return View(user);
+            return View(new UserEditInputModel
+            {
+                Id = user.Id,
+                Name = user.Name,
+                Email = user.Email,
+                AdUsername = user.AdUsername,
+                Role = user.Role,
+                Department = user.Department,
+                Position = user.Position,
+                PhoneNumber = user.PhoneNumber,
+                LocationId = user.LocationId,
+                ReportsToId = user.ReportsToId,
+                ApprovalManagerId = user.ApprovalManagerId
+            });
         }
 
         [HttpPost]
-        public IActionResult Edit(User user)
+        [ValidateAntiForgeryToken]
+        public IActionResult Edit(UserEditInputModel input)
         {
             if (!ModelState.IsValid)
             {
@@ -155,24 +193,27 @@ namespace ServiceCore.Controllers
                 ViewBag.Departments = _db.Departments.Select(d => d.Name).ToList();
                 ViewBag.Managers = _db.Users.Where(u => u.Role == "Admin" || u.Role == "Agent" || u.Role == "Technical").OrderBy(u => u.Name).ToList();
                 ViewBag.Locations = _db.Locations.OrderBy(l => l.Name).ToList();
-                return View(user);
+                return View(input);
             }
 
             try
             {
                 // Replace direct Update to avoid overwriting sensitive fields (password, tokens, etc.)
-                var existing = _db.Users.Find(user.Id);
+                var existing = _db.Users.Find(input.Id);
                 if (existing == null) return NotFound();
-                existing.Name = user.Name;
-                existing.Email = user.Email;
-                existing.Role = user.Role;
-                existing.Department = user.Department;
-                existing.Position = user.Position;
-                existing.PhoneNumber = user.PhoneNumber;
-                existing.IsActive = user.IsActive;
-                existing.AutoAssignEnabled = user.AutoAssignEnabled;
-                existing.ApprovalManagerId = user.ApprovalManagerId;
-                existing.LocationId = user.LocationId;
+                if (!User.IsInRole("Admin") && !string.Equals(existing.Role, input.Role, StringComparison.OrdinalIgnoreCase))
+                    return Forbid();
+
+                existing.Name = input.Name.Trim();
+                existing.Email = input.Email.Trim();
+                existing.AdUsername = input.AdUsername;
+                existing.Role = User.IsInRole("Admin") ? input.Role : existing.Role;
+                existing.Department = input.Department;
+                existing.Position = input.Position;
+                existing.PhoneNumber = input.PhoneNumber;
+                existing.ApprovalManagerId = input.ApprovalManagerId;
+                existing.ReportsToId = input.ReportsToId == existing.Id ? null : input.ReportsToId;
+                existing.LocationId = input.LocationId;
                 _db.SaveChanges();
 
                 // Log activity
@@ -197,13 +238,14 @@ namespace ServiceCore.Controllers
                 ViewBag.Departments = _db.Departments.Select(d => d.Name).ToList();
                 ViewBag.Managers = _db.Users.Where(u => u.Role == "Admin" || u.Role == "Agent" || u.Role == "Technical").OrderBy(u => u.Name).ToList();
                 ViewBag.Locations = _db.Locations.OrderBy(l => l.Name).ToList();
-                return View(user);
+                return View(input);
             }
 
             return RedirectToAction(nameof(Index));
         }
 
         [HttpGet]
+        [Authorize(Roles = "Admin")]
         public IActionResult ChangePassword(int id)
         {
             var user = _db.Users.FirstOrDefault(u => u.Id == id);
@@ -212,18 +254,19 @@ namespace ServiceCore.Controllers
         }
 
         [HttpPost]
-        public IActionResult ChangePassword(int id, string newPassword)
+        [Authorize(Roles = "Admin")]
+        [ValidateAntiForgeryToken]
+        public IActionResult ChangePassword(UserPasswordResetInputModel input)
         {
-            var user = _db.Users.FirstOrDefault(u => u.Id == id);
+            var user = _db.Users.FirstOrDefault(u => u.Id == input.Id);
             if (user == null) return NotFound();
 
-            if (string.IsNullOrWhiteSpace(newPassword))
+            if (!ModelState.IsValid)
             {
-                ModelState.AddModelError("", "Password cannot be empty");
                 return View(user);
             }
 
-            user.PasswordHash = _passwordHasher.HashPassword(user, newPassword);
+            user.PasswordHash = _passwordHasher.HashPassword(user, input.NewPassword);
             _db.Users.Update(user);
             _db.SaveChanges();
 
@@ -251,81 +294,18 @@ namespace ServiceCore.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult Delete(int id)
         {
-            var user = _db.Users
-                .Include(u => u.SubmittedTickets)
-                .Include(u => u.AssignedTickets)
-                .Include(u => u.AssignedTasks)
-                .Include(u => u.JoinedProjects)
-                .FirstOrDefault(u => u.Id == id);
+            if (!User.IsInRole("Admin")) return Forbid();
+
+            var user = _db.Users.FirstOrDefault(u => u.Id == id);
 
             if (user == null) return NotFound();
 
-            var userName = user.Name;
-            var userEmail = user.Email;
-
-            // EXPLICIT CHECK FOR LINKS
-            var links = new List<string>();
-            if (user.SubmittedTickets.Any()) links.Add($"{user.SubmittedTickets.Count} Submitted Tickets");
-            if (user.AssignedTickets.Any()) links.Add($"{user.AssignedTickets.Count} Assigned Tickets");
-            if (user.AssignedTasks.Any()) links.Add($"{user.AssignedTasks.Count} Assigned Tasks");
-            if (user.JoinedProjects.Any()) links.Add($"{user.JoinedProjects.Count} Joined Projects");
-
-            if (links.Any())
-            {
-                // Soft Delete Fallback with Message
-                user.IsActive = false;
-                _db.Users.Update(user);
-                _db.SaveChanges();
-
-                TempData["Info"] = $"Cannot delete '{userName}' because this user is linked to: {string.Join(", ", links)}. The user has been DEACTIVATED instead to preserve your system history.";
-            }
-            else
-            {
-                try
-                {
-                    // Clear all FK references that would block deletion
-                    var activityLogs = _db.ActivityLogs.Where(a => a.UserId == id).ToList();
-                    foreach (var log in activityLogs) log.UserId = null;
-
-                    // Notifications have non-nullable UserId, so remove them
-                    var notifications = _db.Notifications.Where(n => n.UserId == id).ToList();
-                    _db.Notifications.RemoveRange(notifications);
-
-                    var comments = _db.TicketComments.Where(c => c.UserId == id).ToList();
-                    foreach (var c in comments) c.UserId = null;
-
-                    // Monitoring Agents - unlink or delete logs
-                    var agents = _db.MonitoringAgents.Where(a => a.HelporaUserId == id).ToList();
-                    foreach (var agent in agents) 
-                    {
-                        agent.HelporaUserId = null;
-                        // Optionally delete logs if they are too tied to this user
-                        // var logs = _db.MonitoringLogs.Where(l => l.AgentId == agent.Id).ToList();
-                        // _db.MonitoringLogs.RemoveRange(logs);
-                    }
-
-                    _db.SaveChanges();
-
-                    _db.Users.Remove(user);
-                    _db.SaveChanges();
-                    TempData["Success"] = $"User '{userName}' has been completely deleted. Their activity logs, comments, and monitoring links have been cleared.";
-                }
-                catch (Exception ex)
-                {
-                    // If still fails, fallback to soft delete
-                    _db.ChangeTracker.Clear();
-                    var fallbackUser = _db.Users.Find(id);
-                    if (fallbackUser != null)
-                    {
-                        fallbackUser.IsActive = false;
-                        _db.SaveChanges();
-                    }
-                    var error = ex.InnerException?.Message ?? ex.Message;
-                    TempData["Info"] = $"Could not fully delete '{userName}' ({error}). The user has been DEACTIVATED instead.";
-                }
-            }
+            user.IsActive = false;
+            _db.SaveChanges();
+            TempData["Info"] = $"User '{user.Name}' was deactivated. User records and history are retained.";
 
             // Log activity (best effort, don't crash if this fails)
             try
@@ -336,7 +316,7 @@ namespace ServiceCore.Controllers
                 _db.ActivityLogs.Add(new ActivityLog
                 {
                     Action = "User Removed/Deactivated",
-                    Description = $"Administrator attempted to delete '{userName}' ({userEmail}). Result: {(links.Any() ? "Deactivated (Linked Data)" : "Deleted")}",
+                    Description = $"Administrator deactivated user '{user.Name}'. Existing records were retained.",
                     UserId = currentUserId != 0 ? currentUserId : null,
                     LocationId = user.LocationId ?? 0 // Use 0 as fallback to avoid null/missing column issues if schema hasn't updated yet
                 });

@@ -30,23 +30,24 @@ namespace ServiceCore.Services
                 var recipients = ParseValidRecipients(to).ToList();
                 if (recipients.Count == 0)
                 {
-                    _logger?.LogWarning("SmtpEmailService: No valid recipients found for input '{To}'", to);
+                    _logger?.LogWarning("SmtpEmailService: No valid recipients found.");
                     return;
                 }
 
-                var smtpHost = _configuration["Email:SmtpHost"] ?? "smtp.gmail.com";
-                var smtpPort = int.Parse(_configuration["Email:SmtpPort"] ?? "587");
-                var smtpUsername = _configuration["Email:Username"] ?? "support.sggroup@gmail.com";
-                var smtpPassword = _configuration["Email:Password"] ?? string.Empty;
+                var smtpHost = _configuration["Email:SmtpHost"];
+                var smtpUsername = _configuration["Email:Username"];
+                var smtpPassword = _configuration["Email:Password"];
                 var fromEmail = _configuration["Email:FromEmail"];
-                if (string.IsNullOrWhiteSpace(fromEmail))
+                if (string.IsNullOrWhiteSpace(smtpHost)
+                    || !int.TryParse(_configuration["Email:SmtpPort"], out var smtpPort)
+                    || string.IsNullOrWhiteSpace(smtpUsername)
+                    || string.IsNullOrWhiteSpace(smtpPassword)
+                    || string.IsNullOrWhiteSpace(fromEmail))
                 {
-                    fromEmail = smtpUsername;
+                    _logger?.LogWarning("SmtpEmailService is not configured; email delivery was skipped.");
+                    return;
                 }
-                if (string.IsNullOrWhiteSpace(fromEmail))
-                {
-                    fromEmail = "support.sggroup@gmail.com";
-                }
+
                 var fromName = _configuration["Email:FromName"] ?? "ServiceCore Support";
 
                 for (int attempt = 1; attempt <= MaxRetries; attempt++)
@@ -75,25 +76,24 @@ namespace ServiceCore.Services
                         }
 
                         await client.SendMailAsync(mailMessage);
-                        _logger?.LogInformation("SmtpEmailService: Successfully sent email to {Recipients} with subject '{Subject}'", string.Join(", ", recipients), subject);
+                        _logger?.LogInformation("SmtpEmailService: Email delivery completed for {RecipientCount} recipient(s).", recipients.Count);
                         return; // Success — exit retry loop
                     }
                     catch (SmtpException smtpEx) when (attempt < MaxRetries && IsTransientError(smtpEx))
                     {
                         var delay = BaseDelayMs * (int)Math.Pow(2, attempt - 1);
-                        _logger?.LogWarning("SmtpEmailService: Transient SMTP error on attempt {Attempt}/{MaxRetries} to '{To}': {Message}. Retrying in {Delay}ms...",
-                            attempt, MaxRetries, to, smtpEx.Message, delay);
+                        _logger?.LogWarning("SmtpEmailService: Transient SMTP error on attempt {Attempt}/{MaxRetries}. Retrying in {Delay}ms...",
+                            attempt, MaxRetries, delay);
                         await Task.Delay(delay);
                     }
                 }
 
                 // Final attempt (no catch — let it propagate to outer handler)
-                _logger?.LogWarning("SmtpEmailService: All {MaxRetries} retry attempts exhausted for '{To}'", MaxRetries, to);
+                _logger?.LogWarning("SmtpEmailService: All {MaxRetries} retry attempts exhausted.", MaxRetries);
             }
             catch (Exception ex)
             {
-                _logger?.LogError(ex, "SmtpEmailService Error sending email to '{To}': {Message}", to, ex.Message);
-                Console.WriteLine($"SmtpEmailService Error sending email to '{to}': {ex.Message}");
+                _logger?.LogError(ex, "SmtpEmailService error while sending email.");
             }
         }
 

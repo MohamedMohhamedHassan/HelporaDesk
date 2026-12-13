@@ -1,56 +1,79 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14.0</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RollForward>LatestMajor</RollForward>
+    <RollForward>LatestPatch</RollForward>
     <AspNetCoreHostingModel>OutOfProcess</AspNetCoreHostingModel>
     <NoWarn>$(NoWarn);NU1605</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="**\bin\**;**\obj\**;**\artifacts\**" />
+    <EmbeddedResource Remove="**\bin\**;**\obj\**;**\artifacts\**" />
+    <Content Remove="**\bin\**;**\obj\**;**\artifacts\**" />
+    <None Remove="**\bin\**;**\obj\**;**\artifacts\**" />
+
     <Compile Remove="publish\**" />
     <Content Remove="publish\**" />
     <EmbeddedResource Remove="publish\**" />
     <None Remove="publish\**" />
+
+    <!-- Historical packages, generated artifacts, and prior deployment outputs
+         are evidence only and must never be copied into a new build/publish. -->
+    <Compile Remove="artifacts\**;dist*\**;TempPublish*\**;Pub_*\**;ForcedPublish\**;PatchPublish\**;phase5-build*\**;phase6-output\**;phase6.1-output\**;phase6.3-build*\**;phase6.3-output*\**" />
+    <Content Remove="artifacts\**;dist*\**;TempPublish*\**;Pub_*\**;ForcedPublish\**;PatchPublish\**;phase5-build*\**;phase6-output\**;phase6.1-output\**;phase6.3-build*\**;phase6.3-output*\**" />
+    <EmbeddedResource Remove="artifacts\**;dist*\**;TempPublish*\**;Pub_*\**;ForcedPublish\**;PatchPublish\**;phase5-build*\**;phase6-output\**;phase6.1-output\**;phase6.3-build*\**;phase6.3-output*\**" />
+    <None Remove="artifacts\**;dist*\**;TempPublish*\**;Pub_*\**;ForcedPublish\**;PatchPublish\**;phase5-build*\**;phase6-output\**;phase6.1-output\**;phase6.3-build*\**;phase6.3-output*\**" />
+
+    <!-- This checkout contains historical local publish/log/SQL artifacts.
+         They are not application content and must never enter a release package. -->
+    <Compile Remove="publish_out\**;publish_output\**;Program.cs.orig;recovered_program.cs;test_*.cs" />
+    <Content Remove="publish_out\**;publish_output\**;wwwroot\uploads\**;appsettings.Development.json;*.sql;*.txt;flatkey_payload.json;models.json;app_offline.htm" />
+    <EmbeddedResource Remove="publish_out\**;publish_output\**" />
+    <None Remove="publish_out\**;publish_output\**;wwwroot\uploads\**;appsettings.Development.json;*.sql;*.txt;flatkey_payload.json;models.json;app_offline.htm" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.17" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.Negotiate" Version="8.0.17" />
-    <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="8.0.11" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.17" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.17">
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.Negotiate" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.17" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
     <!-- Microsoft.Extensions 10.0.0 packages to align with .NET 10 SDK compiler references -->
-    <PackageReference Include="Microsoft.Extensions.Caching.SqlServer" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Primitives" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Configuration" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Caching.SqlServer" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Primitives" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Configuration" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
     <!-- Security Patched Dependencies -->
     <PackageReference Include="Azure.Identity" Version="1.13.2" />
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.0.1" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <!-- Security override: SqlClient 8.0.0 resolves Bcl.Cryptography 10.0.15;
+         10.0.16 is the patched stable version required by Phase 6.1. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="System.DirectoryServices" Version="8.0.0" />
     <PackageReference Include="System.DirectoryServices.AccountManagement" Version="8.0.1" />
     <PackageReference Include="System.DirectoryServices.Protocols" Version="8.0.2" />
     <!-- PowerShell Automation -->
     <PackageReference Include="System.Management.Automation" Version="7.4.6" />
-    <!-- Pin CodeAnalysis to resolve conflict between EFCore.Design (4.5.0) -->
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.9.2" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.9.2" />
-    <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="4.9.2" />
+    <!-- EF Core 10 Design uses the Roslyn 5.0.0 Workspaces family. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.0.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="5.0.0" />
   </ItemGroup>
 
   <Target Name="CopyWwwRootToNetwork" AfterTargets="Publish" Condition="'$(CopyWwwRoot)' == 'true'">

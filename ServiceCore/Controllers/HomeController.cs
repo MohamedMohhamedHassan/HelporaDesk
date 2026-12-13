@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -25,7 +26,7 @@ namespace ServiceCore.Controllers
             _permissionService = permissionService;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? period, DateTime? startDate, DateTime? endDate)
         {
             var userIdString = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             var userId = int.TryParse(userIdString, out int uid) ? uid : 0;
@@ -53,11 +54,64 @@ namespace ServiceCore.Controllers
             var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
             int? locationId = HttpContext.ResolveEffectiveLocationId(user?.LocationId);
 
+            // Dashboard reporting period. Date ranges are inclusive for the user and exclusive in SQL.
+            var today = CairoTime.Now.Date;
+            var selectedPeriod = period?.Trim().ToLowerInvariant() ?? "30";
+            DateTime? rangeStart = null;
+            DateTime? rangeEndExclusive = null;
+            string periodLabel;
+            string? rangeError = null;
+
+            if (selectedPeriod == "all")
+            {
+                periodLabel = "All time";
+            }
+            else if (selectedPeriod == "custom" && startDate.HasValue && endDate.HasValue && startDate.Value.Date <= endDate.Value.Date && endDate.Value.Date <= today)
+            {
+                rangeStart = startDate.Value.Date;
+                rangeEndExclusive = endDate.Value.Date.AddDays(1);
+                periodLabel = $"{rangeStart.Value:MMM d, yyyy} – {endDate.Value.Date:MMM d, yyyy}";
+            }
+            else
+            {
+                if (selectedPeriod == "custom")
+                    rangeError = endDate.HasValue && endDate.Value.Date > today
+                        ? "The end date cannot be in the future."
+                        : "Choose a valid start date and end date.";
+
+                var days = selectedPeriod switch
+                {
+                    "7" => 7,
+                    "60" => 60,
+                    "90" => 90,
+                    "365" => 365,
+                    _ => 30
+                };
+                selectedPeriod = days.ToString(CultureInfo.InvariantCulture);
+                rangeStart = today.AddDays(-(days - 1));
+                rangeEndExclusive = today.AddDays(1);
+                periodLabel = $"Last {days} days";
+            }
+
+            ViewBag.DashboardPeriod = selectedPeriod;
+            ViewBag.DashboardPeriodLabel = periodLabel;
+            ViewBag.DashboardMaxDate = today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            ViewBag.DashboardStartDate = selectedPeriod == "custom"
+                ? startDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                : rangeStart?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            ViewBag.DashboardEndDate = selectedPeriod == "custom"
+                ? endDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                : rangeEndExclusive.HasValue
+                    ? rangeEndExclusive.Value.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                    : null;
+            ViewBag.DashboardRangeError = rangeError;
+
             // Set defaults so one failed widget doesn't crash the page
             ViewBag.TotalTickets = 0;
             ViewBag.OpenTickets = 0;
             ViewBag.SlaCompliance = 100.0;
             ViewBag.LongTimeTickets = new List<Ticket>();
+            ViewBag.TicketActivity = new List<TicketActivityPoint>();
             ViewBag.TotalProjects = 0;
             ViewBag.ActiveProjects = 0;
             ViewBag.TotalTasks = 0;
@@ -76,6 +130,8 @@ namespace ServiceCore.Controllers
                 var tickets = _db.Tickets.AsQueryable();
                 if (locationId.HasValue)
                     tickets = tickets.Where(t => t.LocationId == locationId.Value);
+                if (rangeStart.HasValue && rangeEndExclusive.HasValue)
+                    tickets = tickets.Where(t => t.CreatedAt >= rangeStart.Value && t.CreatedAt < rangeEndExclusive.Value);
 
                 ViewBag.TotalTickets = await tickets.CountAsync();
                 ViewBag.OpenTickets = await tickets.CountAsync(t => t.Status != null && t.Status.Name != "Closed" && t.Status.Name != "Resolved");
@@ -93,6 +149,33 @@ namespace ServiceCore.Controllers
                     .OrderBy(t => t.CreatedAt)
                     .Take(5)
                     .ToListAsync();
+
+                var earliestTicketDate = rangeStart;
+                if (!earliestTicketDate.HasValue)
+                    earliestTicketDate = await tickets.Select(t => (DateTime?)t.CreatedAt).MinAsync();
+                var chartStart = (earliestTicketDate ?? today.AddDays(-29)).Date;
+                var chartEnd = (rangeEndExclusive ?? today.AddDays(1)).Date;
+                var chartSpanDays = Math.Max(1, (chartEnd - chartStart).Days);
+                var dailyTicketActivity = await tickets
+                    .GroupBy(t => t.CreatedAt.Date)
+                    .Select(group => new { Date = group.Key, Count = group.Count() })
+                    .ToListAsync();
+                var bucketCounts = new int[5];
+                foreach (var day in dailyTicketActivity)
+                {
+                    var dayOffset = Math.Max(0, (day.Date.Date - chartStart).Days);
+                    var bucketIndex = Math.Min(4, dayOffset * 5 / chartSpanDays);
+                    bucketCounts[bucketIndex] += day.Count;
+                }
+                var maxBucketCount = bucketCounts.Max();
+                ViewBag.TicketActivity = Enumerable.Range(0, 5)
+                    .Select(index => new TicketActivityPoint
+                    {
+                        Label = chartStart.AddDays((int)Math.Floor(chartSpanDays * index / 5d)).ToString("MMM d", CultureInfo.InvariantCulture),
+                        Count = bucketCounts[index],
+                        HeightPercent = maxBucketCount == 0 ? 0 : Math.Max(8, bucketCounts[index] * 100 / maxBucketCount)
+                    })
+                    .ToList();
             }
             catch (Exception ex)
             {
@@ -105,12 +188,16 @@ namespace ServiceCore.Controllers
                 var projects = _db.Projects.AsQueryable();
                 if (locationId.HasValue)
                     projects = projects.Where(p => p.LocationId == locationId.Value);
+                if (rangeStart.HasValue && rangeEndExclusive.HasValue)
+                    projects = projects.Where(p => p.CreatedAt >= rangeStart.Value && p.CreatedAt < rangeEndExclusive.Value);
                 ViewBag.TotalProjects = await projects.CountAsync();
                 ViewBag.ActiveProjects = await projects.CountAsync(p => p.Status == "In Progress" || p.Status == "Active");
 
                 var tasks = _db.ProjectTasks.AsQueryable();
                 if (locationId.HasValue)
                     tasks = tasks.Where(t => t.Project.LocationId == locationId.Value);
+                if (rangeStart.HasValue && rangeEndExclusive.HasValue)
+                    tasks = tasks.Where(t => t.CreatedAt >= rangeStart.Value && t.CreatedAt < rangeEndExclusive.Value);
                 ViewBag.TotalTasks = await tasks.CountAsync();
                 ViewBag.OverdueTasks = await tasks.CountAsync(t => t.Status != "Completed" && t.DueDate < ServiceCore.Helpers.CairoTime.Now);
             }
@@ -170,29 +257,18 @@ namespace ServiceCore.Controllers
                 System.Console.WriteLine($"Dashboard asset/contract/solution metrics error: {ex.Message}");
             }
 
-            // Online Users
-            try
-            {
-                var threshold = ServiceCore.Helpers.CairoTime.Now.AddMinutes(-5);
-                var onlineUsersQuery = _db.Users.AsQueryable();
-                if (locationId.HasValue)
-                    onlineUsersQuery = onlineUsersQuery.Where(u => u.LocationId == locationId.Value);
+            return View();
+        }
 
-                var onlineUsers = await onlineUsersQuery
-                    .Where(u => u.LastSeenAt != null && u.LastSeenAt >= threshold)
-                    .OrderByDescending(u => u.LastSeenAt)
-                    .Select(u => new { u.Name, u.Email, u.AvatarUrl, u.Department, u.Role, u.LastSeenAt })
-                    .ToListAsync();
-                
-                ViewBag.OnlineUsers = onlineUsers;
-                ViewBag.OnlineUsersCount = onlineUsers.Count;
-            }
-            catch (Exception ex)
-            {
-                System.Console.WriteLine($"Dashboard online users error: {ex.Message}");
-                ViewBag.OnlineUsers = new List<object>();
-                ViewBag.OnlineUsersCount = 0;
-            }
+        /// <summary>
+        /// Development-only visual preview for the ARB dashboard system.
+        /// It intentionally uses sample values and never reads from the database.
+        /// </summary>
+        [AllowAnonymous]
+        public IActionResult Preview()
+        {
+            if (!_env.IsDevelopment())
+                return NotFound();
 
             return View();
         }
@@ -371,10 +447,32 @@ namespace ServiceCore.Controllers
             return View();
         }
 
+        [Authorize(Roles = "Admin")]
+        [HttpGet]
+        public async Task<IActionResult> OnlineUsers()
+        {
+            var threshold = CairoTime.Now.AddMinutes(-5);
+            var users = await _db.Users
+                .AsNoTracking()
+                .Where(u => u.IsActive && u.LastSeenAt != null && u.LastSeenAt >= threshold)
+                .OrderByDescending(u => u.LastSeenAt)
+                .Select(u => new ServiceCore.Models.OnlineUserSummary
+                {
+                    Name = u.Name,
+                    Email = u.Email,
+                    Role = u.Role,
+                    Department = u.Department,
+                    LastSeenAt = u.LastSeenAt!.Value
+                })
+                .ToListAsync();
+
+            return View(users);
+        }
+
         public IActionResult Privacy() => View();
 
         [HttpGet]
-        public async Task<IActionResult> GetLiveMetrics()
+        public async Task<IActionResult> GetLiveMetrics(string? period, DateTime? startDate, DateTime? endDate)
         {
             var userIdString = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             var userId = int.TryParse(userIdString, out int uid) ? uid : 0;
@@ -390,6 +488,31 @@ namespace ServiceCore.Controllers
                 if (locationId.HasValue)
                     tickets = tickets.Where(t => t.LocationId == locationId.Value);
 
+                var today = CairoTime.Now.Date;
+                var selectedPeriod = period?.Trim().ToLowerInvariant() ?? "30";
+                DateTime? rangeStart = null;
+                DateTime? rangeEndExclusive = null;
+                if (selectedPeriod == "custom" && startDate.HasValue && endDate.HasValue && startDate.Value.Date <= endDate.Value.Date && endDate.Value.Date <= today)
+                {
+                    rangeStart = startDate.Value.Date;
+                    rangeEndExclusive = endDate.Value.Date.AddDays(1);
+                }
+                else if (selectedPeriod != "all")
+                {
+                    var days = selectedPeriod switch
+                    {
+                        "7" => 7,
+                        "60" => 60,
+                        "90" => 90,
+                        "365" => 365,
+                        _ => 30
+                    };
+                    rangeStart = today.AddDays(-(days - 1));
+                    rangeEndExclusive = today.AddDays(1);
+                }
+                if (rangeStart.HasValue && rangeEndExclusive.HasValue)
+                    tickets = tickets.Where(t => t.CreatedAt >= rangeStart.Value && t.CreatedAt < rangeEndExclusive.Value);
+
                 var total = await tickets.CountAsync();
                 var open = await tickets.CountAsync(t => t.Status != null && t.Status.Name != "Closed" && t.Status.Name != "Resolved");
                 var totalSla = await tickets.CountAsync(t => t.DueDate != null);
@@ -397,18 +520,12 @@ namespace ServiceCore.Controllers
                 var compliantOpen = await tickets.CountAsync(t => t.Status != null && (t.Status.Name != "Closed" && t.Status.Name != "Resolved") && ServiceCore.Helpers.CairoTime.Now <= t.DueDate);
                 var sla = totalSla > 0 ? (double)(compliantClosed + compliantOpen) / totalSla * 100 : 100;
 
-                var threshold = ServiceCore.Helpers.CairoTime.Now.AddMinutes(-5);
-                var onlineQuery = _db.Users.AsQueryable();
-                if (locationId.HasValue)
-                    onlineQuery = onlineQuery.Where(u => u.LocationId == locationId.Value);
-                var onlineUsersCount = await onlineQuery.CountAsync(u => u.LastSeenAt != null && u.LastSeenAt >= threshold);
-
-                return Json(new { totalTickets = total, openTickets = open, slaCompliance = sla.ToString("0.0"), onlineUsersCount = onlineUsersCount });
+                return Json(new { totalTickets = total, openTickets = open, slaCompliance = sla.ToString("0.0") });
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Live dashboard metrics error: {ex.Message}");
-                return Json(new { totalTickets = 0, openTickets = 0, slaCompliance = "100.0", onlineUsersCount = 0 });
+                return Json(new { totalTickets = 0, openTickets = 0, slaCompliance = "100.0" });
             }
         }
 

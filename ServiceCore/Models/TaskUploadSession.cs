@@ -5,7 +5,7 @@ namespace ServiceCore.Models
 {
     /// <summary>
     /// Tracks the lifecycle of a chunked file upload before it is moved
-    /// to shared storage (\\FS-SERVER\WData).
+    /// to the configured shared storage location.
     /// </summary>
     public class TaskUploadSession
     {
@@ -38,7 +38,7 @@ namespace ServiceCore.Models
         [MaxLength(1024)]
         public string TempPath { get; set; } = string.Empty;
 
-        /// <summary>Absolute UNC path after successful transfer (e.g. \\FS-SERVER\WData\abc.mp4).</summary>
+        /// <summary>Absolute path after successful transfer into configured shared storage.</summary>
         [MaxLength(1024)]
         public string? FinalPath { get; set; }
 
